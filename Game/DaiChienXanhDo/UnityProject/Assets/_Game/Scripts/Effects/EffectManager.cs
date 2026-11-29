@@ -123,7 +123,7 @@ namespace DaiChienXanhDo
         IEnumerator Lightning(Team team, Viewer by, int strikes)
         {
             Team enemy = team.Other();
-            Announce(CommandRouter.Effects["lightning"], team, by, strikes, null, Vector3.Lerp(CorePos(enemy), Vector3.zero, 0.5f));
+            Announce(CommandRouter.Effects["lightning"], team, by, strikes, null, EnemyCenter(enemy)); // camera nhắm đúng chỗ sét đánh (quân địch)
             int waves = Mathf.Clamp(strikes, 1, 10);
             StartCoroutine(StormDim(0.6f + waves * 0.55f)); // trời tối lại khi giông kéo tới
             yield return new WaitForSeconds(0.25f);
@@ -135,10 +135,12 @@ namespace DaiChienXanhDo
                     Strike(CorePos(enemy));
                     Core(enemy)?.TakeDamage(30f * TeamPower.Of(team), by);
                 }
+                bool firstInWave = true;
                 foreach (var f in targets)
                 {
                     Vector3 at = f.transform.position;
-                    Strike(at);
+                    Strike(at, firstInWave); // chỉ một vòng điện mỗi đợt: 5 vòng đồng tâm chồng nhau trông cứng
+                    firstInWave = false;
                     Vector2 r = Random.insideUnitCircle.normalized;
                     f.DieFlung(new Vector3(r.x * 2f, 7f, r.y * 2f)); // bị sét đánh bật tung lên
                 }
@@ -148,13 +150,13 @@ namespace DaiChienXanhDo
             }
         }
 
-        void Strike(Vector3 at)
+        void Strike(Vector3 at, bool ring = true)
         {
             StartCoroutine(Bolt(at));
             Fx.I.Flash(at + Vector3.up * 1.2f, 7f, new Color(0.6f, 0.8f, 1f));
             Fx.I.Flash(at + Vector3.up * 0.3f, 3.5f, Color.white);
             Fx.I.Dust(at, 1.8f);
-            StartCoroutine(ImpactShockwave(at, 4.2f, 0.4f, electric: true));
+            if (ring) StartCoroutine(ImpactShockwave(at, 3f, 0.35f, electric: true));
             StartCoroutine(ScorchedCrater(at, 1.6f, 3f, false));
         }
 
@@ -510,11 +512,11 @@ namespace DaiChienXanhDo
             var root = Track(new GameObject("ImpactShockwave"));
             root.transform.position = new Vector3(point.x, 0f, point.z);
 
-            var lead = MakeVfxMesh("ShockLead", root.transform, ringMesh, matSolidAdditive);
+            var lead = MakeVfxMesh("ShockLead", root.transform, seismic ? thinRingMesh : ringMesh, matSolidAdditive);
             lead.transform.localPosition = new Vector3(0f, 0.11f, 0f);
             var leadR = lead.GetComponent<Renderer>();
 
-            var trailRing = MakeVfxMesh("ShockTrail", root.transform, ringMesh, matSolidAdditive);
+            var trailRing = MakeVfxMesh("ShockTrail", root.transform, seismic ? thinRingMesh : ringMesh, matSolidAdditive);
             trailRing.transform.localPosition = new Vector3(0f, 0.105f, 0f);
             var trailR = trailRing.GetComponent<Renderer>();
 
@@ -537,8 +539,8 @@ namespace DaiChienXanhDo
                 }
                 else if (seismic)
                 {
-                    leadCol = new Color(1f, 0.78f, 0.35f, fade * 0.4f);
-                    trailCol = new Color(0.75f, 0.45f, 0.2f, fade * 0.28f);
+                    leadCol = new Color(1f, 0.85f, 0.55f, fade * 0.5f);
+                    trailCol = new Color(0.8f, 0.6f, 0.35f, fade * 0.25f);
                 }
                 else
                 {
@@ -784,10 +786,11 @@ namespace DaiChienXanhDo
                         Vector3 origin = Arena.Clamp(focus - dir * len * 0.5f);
                         cracks.Add((origin, dir, len, width));
                         StartCoroutine(QuakeFissure(origin, ang, len, width, duration + 2.5f - pulse * (duration / pulses), delay: 0f));
-                        for (int s = 0; s < 5; s++)
+                        const int slabs = 6; // xếp đều dọc hai mép khe như mặt đất bị xé lật lên
+                        for (int s = 0; s < slabs; s++)
                         {
-                            float along = Random.Range(0.12f, 0.88f) * len;
-                            float side = (s % 2 == 0 ? 1f : -1f) * width * Random.Range(0.55f, 0.8f);
+                            float along = (s + 0.5f) / slabs * len * 0.9f + len * 0.05f + Random.Range(-0.6f, 0.6f);
+                            float side = (s % 2 == 0 ? 1f : -1f) * width * Random.Range(0.6f, 0.7f);
                             StartCoroutine(RisingSlab(origin + dir * along + new Vector3(-dir.z, 0f, dir.x) * side, dir, side > 0f, duration + 1.5f - pulse * (duration / pulses)));
                         }
                     }
@@ -817,16 +820,27 @@ namespace DaiChienXanhDo
             else
             {
                 // Núi lửa: mỗi viên đá lửa có vòng cảnh báo, rơi rực cháy và để lại vũng dung nham sủi bọt
-                CameraRig.I?.Shake(0.6f, 0.35f);
+                // Mở màn: cột dung nham phun trào bùng lên giữa đám đông, rồi đá lửa rơi dồn thành từng chùm
+                Vector3 vent = Arena.Clamp(CrowdCenter());
+                CameraRig.I?.Shake(0.7f, 0.4f);
+                StartCoroutine(Eruption(vent, 1.6f));
+                yield return new WaitForSeconds(0.5f);
+
                 var victims = new List<Fighter>();
                 victims.AddRange(FighterManager.I.RandomAlive(Team.Blue, quota[0]));
                 victims.AddRange(FighterManager.I.RandomAlive(Team.Red, quota[1]));
                 for (int i = 0; i < victims.Count; i++) { int j = Random.Range(i, victims.Count); (victims[i], victims[j]) = (victims[j], victims[i]); }
                 quota[0] = quota[1] = 0;
-                float gap = duration / Mathf.Max(1, victims.Count);
-                foreach (var v in victims)
+                const int salvo = 4;
+                int salvos = Mathf.Max(1, Mathf.CeilToInt(victims.Count / (float)salvo));
+                float gap = (duration - 0.5f) / salvos;
+                for (int s = 0; s < salvos; s++)
                 {
-                    if (v != null && v.IsAlive) StartCoroutine(LavaRock(v));
+                    for (int k = s * salvo; k < Mathf.Min(victims.Count, (s + 1) * salvo); k++)
+                    {
+                        var v = victims[k];
+                        if (v != null && v.IsAlive) StartCoroutine(LavaRock(v, Random.Range(0f, 0.18f)));
+                    }
                     yield return new WaitForSeconds(gap);
                 }
                 yield return new WaitForSeconds(1f);
@@ -864,7 +878,7 @@ namespace DaiChienXanhDo
                 float rip = Mathf.Clamp01(elapsed / ripTime);
                 float curLen = Mathf.Lerp(0.4f, length, 1f - Mathf.Pow(1f - rip, 2.2f));
                 chasm.transform.localScale = new Vector3(width, 1f, curLen);
-                glow.transform.localScale = new Vector3(width * 1.12f, 1f, curLen);
+                glow.transform.localScale = new Vector3(width * 0.9f, 1f, curLen); // viền cam nằm gọn trong mép nứt, không loang ra cỏ
 
                 if (rip < 1f && Time.time >= nextDust)
                 {
@@ -877,8 +891,8 @@ namespace DaiChienXanhDo
                 float alpha = norm < 0.72f ? 1f : Mathf.Lerp(1f, 0f, (norm - 0.72f) / 0.28f);
                 float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * 10f + angleRad * 3f);
 
-                SetBlockColor(chasmR, new Color(1f, 1f, 1f, 0.94f * alpha));
-                SetBlockColor(glowR, ToLinearColor(new Color(1f, 0.52f, 0.08f, alpha), 2.15f * pulse));
+                SetBlockColor(chasmR, new Color(0.35f, 0.3f, 0.28f, alpha)); // rãnh tối đen đặc, sắc cạnh
+                SetBlockColor(glowR, ToLinearColor(new Color(1f, 0.45f, 0.06f, alpha * 0.55f), 1.15f * pulse)); // ánh dung nham dịu ở đáy rãnh
                 yield return null;
             }
             if (root != null) Destroy(root);
@@ -1157,8 +1171,25 @@ namespace DaiChienXanhDo
             return list;
         }
 
-        IEnumerator LavaRock(Fighter victim)
+        /// <summary>Cột dung nham phun thẳng lên từ miệng phun: lửa + khói + tàn lửa, để lại vũng dung nham sủi bọt.</summary>
+        IEnumerator Eruption(Vector3 vent, float seconds)
         {
+            Fx.I.Explosion(vent, 1.8f);
+            Sfx.Explosion(1f);
+            StartCoroutine(ImpactShockwave(vent, 7f, 0.5f));
+            StartCoroutine(ScorchedCrater(vent, 3.2f, seconds + 4f, true));
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = 1f - t / seconds;
+                Fx.I.LavaFountain(vent, Mathf.Lerp(0.5f, 1.2f, k));
+                yield return null;
+            }
+        }
+
+        IEnumerator LavaRock(Fighter victim, float delay = 0f)
+        {
+            if (delay > 0f) yield return new WaitForSeconds(delay);
+            if (victim == null || !victim.IsAlive) yield break;
             Vector3 at = victim.transform.position;
             yield return FallingRock(at, null, 0f, Random.Range(1.6f, 2.3f), fiery: true, volcanoSplash: true);
             if (victim != null && victim.IsAlive) victim.DieFlung(new Vector3(Random.Range(-2f, 2f), 6f, Random.Range(-2f, 2f)));
@@ -1174,7 +1205,7 @@ namespace DaiChienXanhDo
                 Amount = amount, By = by, Position = position, Target = target,
             });
             if (def.Tier >= 3) Sfx.Gift();
-            if (def.Tier >= 1)
+            if (def.Tier >= 1 && def.Tier < 4) // quà lớn đã có banner mang đúng icon đó, không thả thêm icon giữa sân
             {
                 Vector3 at = target != null ? target.position + Vector3.up * (def.Tier >= 5 ? 6f : 3.2f) : position + Vector3.up * 3f;
                 Fx.I.IconPop(GameAssets.I.EffectIcon(def.Id), at, def.Tier >= 4 ? 3.2f : 1.6f);
@@ -1201,9 +1232,9 @@ namespace DaiChienXanhDo
 
             var lines = new List<(LineRenderer lr, float width)>();
             var root = Track(new GameObject("Bolt"));
-            lines.Add((BoltLine(root.transform, path, new Color(0.35f, 0.55f, 1f, 0.28f)), 1.5f)); // quầng
-            lines.Add((BoltLine(root.transform, path, new Color(0.6f, 0.8f, 1f, 0.75f)), 0.65f)); // thân
-            lines.Add((BoltLine(root.transform, path, Color.white), 0.28f));                        // lõi
+            lines.Add((BoltLine(root.transform, path, new Color(0.35f, 0.55f, 1f, 0.28f), MainTaper), 1.5f)); // quầng
+            lines.Add((BoltLine(root.transform, path, new Color(0.6f, 0.8f, 1f, 0.75f), MainTaper), 0.65f)); // thân
+            lines.Add((BoltLine(root.transform, path, Color.white, MainTaper), 0.28f));                        // lõi
             int branches = Random.Range(2, 4);
             for (int b = 0; b < branches; b++)
             {
@@ -1212,7 +1243,7 @@ namespace DaiChienXanhDo
                 Vector3 dir = new Vector3(Random.Range(-1f, 1f), -1.1f, Random.Range(-1f, 1f)).normalized;
                 br[0] = path[from];
                 for (int k = 1; k < br.Length; k++) br[k] = br[k - 1] + dir * Random.Range(1.6f, 2.6f) + new Vector3(Random.Range(-0.8f, 0.8f), 0f, Random.Range(-0.8f, 0.8f));
-                lines.Add((BoltLine(root.transform, br, new Color(0.8f, 0.9f, 1f, 0.9f)), 0.45f));
+                lines.Add((BoltLine(root.transform, br, new Color(0.8f, 0.9f, 1f, 0.9f), BranchTaper), 0.45f));
             }
 
             const float life = 0.5f;
@@ -1230,13 +1261,18 @@ namespace DaiChienXanhDo
             if (root != null) Destroy(root);
         }
 
-        static LineRenderer BoltLine(Transform parent, Vector3[] pts, Color color)
+        // Thân sét thon từ trên mây xuống, phình nhẹ gần chỗ đánh; nhánh phụ nhọn dần về đầu mút
+        static readonly AnimationCurve MainTaper = new AnimationCurve(new Keyframe(0f, 0.45f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0.8f));
+        static readonly AnimationCurve BranchTaper = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.05f));
+
+        static LineRenderer BoltLine(Transform parent, Vector3[] pts, Color color, AnimationCurve taper)
         {
             var go = new GameObject("BoltLine");
             go.transform.SetParent(parent, false);
             var lr = go.AddComponent<LineRenderer>();
             lr.positionCount = pts.Length;
             lr.SetPositions(pts);
+            lr.widthCurve = taper;
             lr.numCapVertices = 3;
             lr.numCornerVertices = 2;
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -1382,6 +1418,7 @@ namespace DaiChienXanhDo
         // ---------------- Tài nguyên VFX tạo một lần & dùng chung ----------------
 
         static bool vfxReady;
+        static Mesh thinRingMesh;
         static Mesh ringMesh, discMesh, suctionRingMesh, plasmaConeMesh, funnelMesh, ribbonHelixMesh, fissureMesh, debrisMesh;
         static Texture2D solidWhiteTex, softDiscTex, plasmaShellTex, meteorTrailTex;
         static Texture2D craterScorchTex, craterMagmaTex, magmaSplashTex, magmaSplashGlowTex;
@@ -1400,6 +1437,7 @@ namespace DaiChienXanhDo
 
             // Meshes
             ringMesh = BuildFlatRing(0.88f, 1.0f, 48, "VfxRing");
+            thinRingMesh = BuildFlatRing(0.975f, 1.0f, 96, "VfxThinRing"); // sóng địa chấn bán kính lớn: vòng mảnh
             discMesh = BuildFlatDisc(1.0f, 40, "VfxDisc");
             suctionRingMesh = BuildPlanarAnnulus(0.18f, 1.0f, 48, "VfxSuctionAnnulus");
             plasmaConeMesh = BuildPlasmaCone(20, 14);
@@ -1435,10 +1473,11 @@ namespace DaiChienXanhDo
             matMagmaSplashGlow = CloneParticleMat("Vfx_MagmaSplashGlow", additive: true, magmaSplashGlowTex, Color.white);
 
             // Lốc xoáy: phễu hai mặt tương phản cao xanh-xám bão (#26384C) + dải gió sáng (#C8E4F8) + ruy-băng xoắn + mây bão mềm
-            matTornadoCore = CloneParticleMat("Vfx_TornadoCore", additive: false, windCoreTex, new Color(0.15f, 0.22f, 0.30f, 0.88f));
-            matTornadoMid = CloneParticleMat("Vfx_TornadoMid", additive: false, windStreakTex, new Color(0.78f, 0.89f, 0.97f, 0.78f));
-            matTornadoRibbon = CloneParticleMat("Vfx_TornadoRibbon", additive: true, ribbonTex, new Color(1.02f, 1.34f, 1.55f, 0.88f));
-            matTornadoOuter = CloneParticleMat("Vfx_TornadoOuter", additive: false, windStreakTex, new Color(0.84f, 0.94f, 1f, 0.34f));
+            // Lõi phễu đặc, ngả bụi đất; lớp gió xám đục; dải xoắn dịu (trước quá chói, nhìn từ trên như nhiều vòng tròn chồng nhau)
+            matTornadoCore = CloneParticleMat("Vfx_TornadoCore", additive: false, windCoreTex, new Color(0.26f, 0.27f, 0.29f, 0.96f));
+            matTornadoMid = CloneParticleMat("Vfx_TornadoMid", additive: false, windStreakTex, new Color(0.58f, 0.60f, 0.62f, 0.72f));
+            matTornadoRibbon = CloneParticleMat("Vfx_TornadoRibbon", additive: true, ribbonTex, new Color(0.50f, 0.60f, 0.70f, 0.42f));
+            matTornadoOuter = CloneParticleMat("Vfx_TornadoOuter", additive: false, windStreakTex, new Color(0.62f, 0.58f, 0.52f, 0.32f));
             matTornadoSuction = CloneParticleMat("Vfx_TornadoSuction", additive: false, suctionRingTex, new Color(0.62f, 0.91f, 1.0f, 0.68f));
             matTornadoKillRing = CloneParticleMat("Vfx_TornadoKillRing", additive: false, solidWhiteTex, new Color(0.32f, 0.84f, 1.0f, 0.82f));
             matTornadoShadow = CloneParticleMat("Vfx_TornadoShadow", additive: false, softDiscTex, new Color(0.08f, 0.14f, 0.22f, 0.38f));

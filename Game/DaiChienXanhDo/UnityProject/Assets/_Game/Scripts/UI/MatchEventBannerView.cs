@@ -30,7 +30,7 @@ namespace DaiChienXanhDo.UI
 
         [Header("Ảnh minh họa (tự tạo lúc chạy nếu để trống)")]
         public Image iconImage;
-        public float iconSize = 150f;
+        public float iconSize = 118f;   // 150 đè lên ô "XX lính" dưới bảng tỉ số
         readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>();
 
         Sprite LoadIcon(string id)
@@ -54,7 +54,9 @@ namespace DaiChienXanhDo.UI
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(-iconSize * 0.18f, -iconSize * 0.12f);
+            // Mép trên của ảnh thấp hơn mép trên banner một chút: không nhô lên vùng bảng tỉ số / bộ đếm lính
+            float bannerH = animatedRect != null ? animatedRect.rect.height : 52f;
+            rt.anchoredPosition = new Vector2(-iconSize * 0.22f, -(iconSize * 0.5f - bannerH * 0.5f) - 6f);
             rt.sizeDelta = new Vector2(iconSize, iconSize);
             iconImage = go.AddComponent<Image>();
             iconImage.preserveAspect = true;

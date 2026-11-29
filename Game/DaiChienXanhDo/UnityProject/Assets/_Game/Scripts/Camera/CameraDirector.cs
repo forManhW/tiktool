@@ -115,7 +115,7 @@ namespace DaiChienXanhDo
         /// <summary>Thảm họa: lùi ra gần toàn cảnh để thấy lốc xoáy / vết nứt / mưa đá lửa.</summary>
         void OnMatchEvent(MatchEventNotice n)
         {
-            if (n.Id == "disaster") Request(null, Vector3.zero, 3.5f, 5f, CameraRig.OverviewDistance * 0.8f);
+            if (n.Id == "disaster") Request(null, CameraRig.OverviewPivot, 3.5f, 5f, CameraRig.OverviewDistance * 0.95f); // giữ đủ 2 lâu đài trong khung
         }
 
         void OnMode(GameMode mode)
