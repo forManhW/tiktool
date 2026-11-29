@@ -67,12 +67,14 @@ namespace DaiChienXanhDo
             realSince = -1f;
             if (Time.time - lastActivity < QuietBeforeSpawn) return;
 
+            // Cần cả hai phe có người để mang tên thì mới có giao tranh; một phe đứng không thì không gọi
+            var donorsByTeam = new[] { DailyStore.RecentTop(Team.Blue, PerTeam), DailyStore.RecentTop(Team.Red, PerTeam) };
+            if (donorsByTeam[0].Count == 0 || donorsByTeam[1].Count == 0) return;
             for (int t = 0; t < 2; t++)
             {
                 var team = (Team)t;
                 if (fm.Count(team) > 0 || Time.time - lastSpawn[t] < RespawnCooldown) continue;
-                var donors = DailyStore.RecentTop(team, PerTeam);
-                if (donors.Count == 0) continue; // không có ai để mang tên: không tạo nhân vật vô danh
+                var donors = donorsByTeam[t];
                 lastSpawn[t] = Time.time;
                 foreach (var d in donors)
                 {

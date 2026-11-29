@@ -28,12 +28,22 @@ def catalog(payload):
     return result
 
 
+def pick_avatar_url(urls):
+    # TikTok hay để bản .webp lên đầu url_list; game Unity chỉ giải mã được JPEG/PNG nên ưu tiên các bản đó.
+    urls = [str(u) for u in urls if u]
+    for u in urls:
+        if u.split("?", 1)[0].lower().endswith((".jpeg", ".jpg", ".png")): return u
+    for u in urls:
+        if "webp" not in u.lower(): return u
+    return urls[0] if urls else ""
+
+
 def viewer(user):
     if not user: return {"id": "", "username": "", "nickname": ""}
     unique_id = str(getattr(user, "unique_id", "") or "")
     avatar = getattr(user, "avatar_thumb", None)
     urls = list(getattr(avatar, "m_urls", None) or getattr(avatar, "url_list", None) or []) if avatar else []
-    return {"id": unique_id, "username": unique_id, "nickname": str(getattr(user, "nickname", "") or unique_id), "avatarUrl": str(urls[0]) if urls else ""}
+    return {"id": unique_id, "username": unique_id, "nickname": str(getattr(user, "nickname", "") or unique_id), "avatarUrl": pick_avatar_url(urls)}
 
 
 def message_id(event):

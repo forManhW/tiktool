@@ -106,7 +106,9 @@ namespace DaiChienXanhDo
             bool ownTeam = viewer.Team == team;
             Fighter actor = null;
             bool freshActor = false; // nhân vật chính vừa được tạo bởi chính lệnh này
-            if (ownTeam)
+            // Quà lớn (bậc 4+: sét, xe tăng, thiên thạch, robot) chạy thẳng hiệu ứng, không đẻ thêm lính đi bộ
+            // để camera ăn ngay vào vũ khí; người đó vẫn được ghi nhận vào phe (điểm, MVP, ally_*).
+            if (ownTeam && def.Tier < 4)
             {
                 bool hadFighter = viewer.HasLiveFighter;
                 actor = EnsureMainFighter(viewer);

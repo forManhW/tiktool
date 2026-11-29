@@ -12,7 +12,9 @@ namespace DaiChienXanhDo
     {
         public static CameraRig I { get; private set; }
 
-        public const float OverviewDistance = 70f;
+        public const float OverviewDistance = 77f;   // 70 cắt mép lâu đài Xanh (góc dưới trái, gần camera nhất)
+        /// <summary>Tâm toàn cảnh lệch nhẹ về lâu đài Xanh: phối cảnh 55° làm góc gần camera bị cắt nhiều hơn góc xa.</summary>
+        static Vector3 OverviewPivot => Arena.CorePosition(Team.Blue) * 0.16f;
         const float MinDistance = 8f, MaxDistance = 85f, MinPitch = 25f, MaxPitch = 85f;
 
         public Camera cam;
@@ -38,7 +40,7 @@ namespace DaiChienXanhDo
         public void Overview(bool instant = false)
         {
             follow = null;
-            goalPivot = Vector3.zero; goalYaw = 0f; goalPitch = 55f; goalDistance = OverviewDistance;
+            goalPivot = OverviewPivot; goalYaw = 0f; goalPitch = 55f; goalDistance = OverviewDistance;
             if (instant) { pivot = goalPivot; yaw = goalYaw; pitch = goalPitch; distance = goalDistance; }
         }
 

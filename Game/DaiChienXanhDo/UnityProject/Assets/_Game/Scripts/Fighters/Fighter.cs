@@ -317,7 +317,7 @@ namespace DaiChienXanhDo
                 // Tiên phong không phá lõi: hết địch thì về giữ vị trí giữa sân bên phe mình
                 Vector3 home = Arena.CorePosition(Team);
                 Vector3 rally = Vector3.Lerp(home, Vector3.zero, 0.55f) + personalOffset * 1.5f;
-                range = 0f;
+                range = -1f; // đứng ở điểm tập kết thì không ra đòn vào không khí
                 aim = rally;
                 dest = rally;
             }

@@ -48,14 +48,33 @@ namespace DaiChienXanhDo.UI
         IEnumerator Load(string url)
         {
             Texture2D tex = null;
-            using (var req = UnityWebRequestTexture.GetTexture(url, true))
+            bool transient = false;
+            // Unity chỉ giải mã JPEG/PNG: URL .webp thì thử bản .jpeg trước (CDN TikTok đổi định dạng theo đuôi), rồi mới tới URL gốc
+            var candidates = new List<string>();
+            string jpeg = WebpToJpeg(url);
+            if (jpeg != null) candidates.Add(jpeg);
+            candidates.Add(url);
+            foreach (var u in candidates)
             {
-                req.timeout = 6;
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success) tex = DownloadHandlerTexture.GetContent(req);
+                using (var req = UnityWebRequestTexture.GetTexture(u, true))
+                {
+                    req.timeout = 6;
+                    yield return req.SendWebRequest();
+                    if (req.result == UnityWebRequest.Result.Success)
+                    {
+                        try { tex = DownloadHandlerTexture.GetContent(req); } catch { tex = null; } // tải được nhưng không giải mã được (webp)
+                        if (tex != null && tex.width > 8) break;
+                        tex = null;
+                    }
+                    else if (req.result == UnityWebRequest.Result.ConnectionError || req.responseCode == 0 || req.responseCode >= 500)
+                        transient = true; // mạng chập chờn / quá giờ / server lỗi: lần sau thử lại
+                }
             }
-            cache[url] = tex; // lỗi cũng nhớ (null) để không tải lại liên tục
-            order.Enqueue(url);
+            if (tex != null || !transient)
+            {
+                cache[url] = tex; // lỗi vĩnh viễn (404, không giải mã được) thì nhớ null để khỏi tải lại liên tục
+                order.Enqueue(url);
+            }
             while (order.Count > MaxCached)
             {
                 string old = order.Dequeue();
@@ -67,6 +86,16 @@ namespace DaiChienXanhDo.UI
                 waiting.Remove(url);
                 foreach (var cb in list) { try { cb?.Invoke(tex); } catch (Exception e) { Debug.LogException(e); } }
             }
+        }
+
+        /// <summary>"…/a.webp?x=1" hoặc "…format=webp" → bản .jpeg / format=jpeg; không phải webp thì null.</summary>
+        static string WebpToJpeg(string url)
+        {
+            int q = url.IndexOf('?');
+            string path = q >= 0 ? url.Substring(0, q) : url, query = q >= 0 ? url.Substring(q) : "";
+            if (path.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)) return path.Substring(0, path.Length - 5) + ".jpeg" + query;
+            if (query.IndexOf("format=webp", StringComparison.OrdinalIgnoreCase) >= 0) return path + query.Replace("format=webp", "format=jpeg");
+            return null;
         }
 
         /// <summary>Khung avatar tròn: mặt nạ tròn + ảnh + viền màu. Trả về RawImage để gán texture; root mặc định ẩn.</summary>

@@ -314,7 +314,7 @@ namespace DaiChienXanhDo
         }
 
         const float MeteorCoreZone = 8f;          // viên rơi trong bán kính này quanh lâu đài mới trừ máu lõi
-        const float MeteorCoreDamage = 12f;       // mỗi viên trúng vùng lâu đài
+        const float MeteorCoreDamage = 22f;       // mỗi viên trúng vùng lâu đài (đợt rơi sát lâu đài trống quân ~150–220)
         const float MeteorVehicleDamage = 250f;   // mỗi viên trúng xe tăng/robot địch
 
         /// <summary>Một viên thiên thạch chạm đất: phá xe tăng/robot địch gần đó; chỉ trừ lõi khi rơi trúng vùng lâu đài.</summary>
@@ -332,7 +332,7 @@ namespace DaiChienXanhDo
         static Vector3 EnemyCenter(Team enemy)
         {
             var list = FighterManager.I.List(enemy);
-            if (list.Count == 0) return Vector3.Lerp(CorePos(enemy), Vector3.zero, 0.3f);
+            if (list.Count == 0) return Vector3.Lerp(CorePos(enemy), Vector3.zero, 0.1f); // hết lính: dồn mưa sát lâu đài
             Vector3 sum = Vector3.zero;
             foreach (var f in list) sum += f.transform.position;
             return sum / list.Count;
@@ -2066,6 +2066,9 @@ namespace DaiChienXanhDo
         public void ClearAll()
         {
             StopAllCoroutines();
+            // Giông sét đang làm tối trời mà coroutine bị dừng giữa chừng: trả lại ánh nắng, không để sân tối mãi
+            if (stormDepth > 0 && RenderSettings.sun != null) RenderSettings.sun.intensity = sunBase;
+            stormDepth = 0;
             foreach (var go in spawned) if (go != null) Destroy(go);
             spawned.Clear();
         }
