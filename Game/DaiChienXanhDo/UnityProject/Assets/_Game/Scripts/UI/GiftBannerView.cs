@@ -216,10 +216,24 @@ namespace DaiChienXanhDo.UI
         GameObject avatarRoot;
         int avatarToken;
 
+        RectTransform textColumn;
+        float textColumnWidth = -1f;
+        const float AvatarReserve = 76f; // chừa lề phải cho avatar 72px để tên dài tự "…" thay vì chạm vào avatar
+
+        void SetTextColumnForAvatar(bool hasAvatar)
+        {
+            if (textColumn == null && senderText != null) textColumn = senderText.transform.parent as RectTransform;
+            if (textColumn == null) return;
+            if (textColumnWidth < 0f) textColumnWidth = textColumn.sizeDelta.x;
+            textColumn.sizeDelta = new Vector2(hasAvatar ? textColumnWidth - AvatarReserve : textColumnWidth, textColumn.sizeDelta.y);
+            if (senderText != null) senderText.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+        }
+
         void ShowAvatar(EffectNotice notice)
         {
             int token = ++avatarToken;
             if (avatarRoot != null) avatarRoot.SetActive(false);
+            SetTextColumnForAvatar(false);
             string url = notice.By != null ? notice.By.AvatarUrl : null;
             if (string.IsNullOrEmpty(url)) return;
             AvatarCache.Get(url, tex =>
@@ -238,6 +252,7 @@ namespace DaiChienXanhDo.UI
                 AvatarCache.SetRingColor(avatarRoot, notice.Team.TeamColor());
                 avatarRoot.transform.SetAsLastSibling();
                 avatarRoot.SetActive(true);
+                SetTextColumnForAvatar(true);
             });
         }
 
