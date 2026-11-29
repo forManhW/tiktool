@@ -1412,7 +1412,8 @@ namespace DaiChienXanhDo
             for (int i = 0; i <= seg; i++)
             {
                 float t = (float)i / seg;
-                float taper = Mathf.Sin(t * Mathf.PI);
+                // Sin(PI) trong float ra số âm rất nhỏ -> Pow(âm, 0.55) = NaN ở đỉnh cuối, nên kẹp về >= 0.
+                float taper = Mathf.Max(0f, Mathf.Sin(t * Mathf.PI));
                 float zig = taper * (0.28f * Mathf.Sin(t * 17.3f) + 0.14f * Mathf.Cos(t * 31.7f));
                 float hw = 0.5f * Mathf.Lerp(0.08f, 1.0f, Mathf.Pow(taper, 0.55f)) * (0.85f + 0.25f * Mathf.Abs(Mathf.Sin(t * 23f)));
                 verts[i * 2] = new Vector3(zig - hw, 0f, t);
