@@ -48,12 +48,12 @@ namespace DaiChienXanhDo
 
         public void SetHpBar(Transform bar, Transform fill) { hpBar = bar; hpFill = fill; }
 
-        /// <summary>Thanh máu: chỉ hiện khi đã mất máu, luôn quay về camera.</summary>
+        /// <summary>Thanh máu: hiện trên đầu mọi lính (kể cả lính thường Xanh/Đỏ) khi đã mất máu, luôn quay về camera.</summary>
         void UpdateHpBar()
         {
             if (hpBar == null) return;
             float ratio = MaxHp > 0f ? Mathf.Clamp01(Hp / MaxHp) : 0f;
-            bool show = IsAlive && (IsMain || IsSuper) && ratio < 0.999f; // nhân vật chính và siêu nhân
+            bool show = IsAlive && ratio < 0.999f;
             if (hpBar.gameObject.activeSelf != show) hpBar.gameObject.SetActive(show);
             if (!show) return;
             var cam = CameraRig.I != null ? CameraRig.I.cam : null;

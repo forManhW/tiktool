@@ -74,6 +74,7 @@ namespace DaiChienXanhDo
                     break;
                 case "like_power":
                     TeamPower.AddLikePower(team, amount);
+                    LikeFlash(team);
                     break;
                 case "superhero":
                     // Triệu hồi siêu nhân mang tên người tặng: to, bay, mạnh x5, chịu đòn tốt, sống tới khi bị hạ
@@ -91,6 +92,18 @@ namespace DaiChienXanhDo
                     break;
             }
             Announce(def, team, by, amount, actor != null ? actor.transform : null, actor != null ? actor.transform.position : CorePos(team));
+        }
+
+        readonly float[] nextLikeFlash = new float[2];
+
+        /// <summary>Tim tiếp sức: lính phe đó lóe sáng màu phe (tối đa 1 lần/giây) để người xem thấy phe mình vừa được tăng sức.</summary>
+        void LikeFlash(Team team)
+        {
+            if (Time.time < nextLikeFlash[(int)team]) return;
+            nextLikeFlash[(int)team] = Time.time + 1f;
+            foreach (var f in FighterManager.I.RandomAlive(team, 14))
+                Fx.I.Aura(f.transform.position, team.TeamColor());
+            Fx.I.Flash(CorePos(team) + Vector3.up * 4f, 6f, team.TeamColor());
         }
 
         /// <summary>Người tặng quà của phe khác phe mình: hiệu ứng chạy qua một lính tạm mang tên họ.</summary>
@@ -120,44 +133,105 @@ namespace DaiChienXanhDo
             }
         }
 
+        const int LightningBoltsPerWave = 6;
+        const float LightningDamage = 200f;
+        const float LightningRadius = 3.4f;
+
         IEnumerator Lightning(Team team, Viewer by, int strikes)
         {
             Team enemy = team.Other();
-            Announce(CommandRouter.Effects["lightning"], team, by, strikes, null, EnemyCenter(enemy)); // camera nhắm đúng chỗ sét đánh (quân địch)
+            Vector3 zone = EnemyCenter(enemy);
+            Announce(CommandRouter.Effects["lightning"], team, by, strikes, null, zone);
             int waves = Mathf.Clamp(strikes, 1, 10);
-            StartCoroutine(StormDim(0.6f + waves * 0.55f)); // trời tối lại khi giông kéo tới
-            yield return new WaitForSeconds(0.25f);
+            StartCoroutine(StormDim(1.1f + waves * 0.9f)); // trời tối lâu hơn tương xứng bão sét lớn
+            yield return new WaitForSeconds(0.2f);
             for (int s = 0; s < waves; s++)
             {
-                var targets = FighterManager.I.RandomAlive(enemy, 5);
-                if (targets.Count == 0)
+                if (s > 0) zone = EnemyCenter(enemy);
+                float power = TeamPower.Of(team);
+                var points = PickLightningPoints(enemy, zone, LightningBoltsPerWave);
+                bool coreHit = false;
+                bool enemyEmpty = FighterManager.I.Count(enemy) == 0;
+                for (int i = 0; i < points.Count; i++)
                 {
-                    Strike(CorePos(enemy));
-                    Core(enemy)?.TakeDamage(30f * TeamPower.Of(team), by);
-                }
-                bool firstInWave = true;
-                foreach (var f in targets)
-                {
-                    Vector3 at = f.transform.position;
-                    Strike(at, firstInWave); // chỉ một vòng điện mỗi đợt: 5 vòng đồng tâm chồng nhau trông cứng
-                    firstInWave = false;
-                    Vector2 r = Random.insideUnitCircle.normalized;
-                    f.DieFlung(new Vector3(r.x * 2f, 7f, r.y * 2f)); // bị sét đánh bật tung lên
+                    Vector3 at = points[i];
+                    Strike(at, ring: i == 0 || i == 3); // 2 vòng điện lớn, tránh 6 vòng chồng cứng
+                    ApplyLightningDamage(at, enemy, power, by, enemyEmpty, ref coreHit);
+                    if (i < points.Count - 1) yield return new WaitForSeconds(0.06f); // dồn dập trong ~0.3s
                 }
                 Sfx.Thunder();
-                if (s == 0) CameraRig.I?.Shake(0.5f, 0.3f); // chỉ rung ở cú sét đầu
-                yield return new WaitForSeconds(0.55f);
+                if (s == 0) CameraRig.I?.Shake(0.6f, 0.35f);
+                yield return new WaitForSeconds(0.75f);
+            }
+        }
+
+        /// <summary>Luôn chọn đủ count điểm đánh sét (ưu tiên chỗ có địch, thiếu thì rải rộng quanh khu vực địch).</summary>
+        static List<Vector3> PickLightningPoints(Team enemy, Vector3 zone, int count)
+        {
+            var pts = new List<Vector3>(count);
+            foreach (var v in Vehicle.Active)
+            {
+                if (pts.Count >= count) break;
+                if (v != null && v.Team == enemy && v.Alive) pts.Add(v.transform.position);
+            }
+            var fighters = FighterManager.I.RandomAlive(enemy, count);
+            foreach (var f in fighters)
+            {
+                if (pts.Count >= count) break;
+                pts.Add(f.transform.position);
+            }
+            while (pts.Count < count)
+            {
+                Vector2 r = Random.insideUnitCircle * 12f;
+                pts.Add(Arena.Clamp(zone + new Vector3(r.x, 0f, r.y)));
+            }
+            return pts;
+        }
+
+        void ApplyLightningDamage(Vector3 at, Team enemy, float power, Viewer by, bool enemyEmpty, ref bool coreHit)
+        {
+            float dmg = LightningDamage * power;
+            var list = FighterManager.I.List(enemy);
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (i >= list.Count) continue;
+                var f = list[i];
+                Vector3 d = f.transform.position - at; d.y = 0f;
+                if (d.sqrMagnitude > LightningRadius * LightningRadius) continue;
+                Vector3 outDir = d.sqrMagnitude > 0.01f ? d.normalized : new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+                if (f.IsSuper)
+                {
+                    f.TakeHit(dmg, outDir * 5f); // Siêu Chiến Binh giảm 75% dmg -> không chết 1 phát
+                }
+                else if (f.Hp <= dmg)
+                {
+                    f.DieFlung(outDir * 2.8f + Vector3.up * 7.8f);
+                }
+                else
+                {
+                    f.TakeHit(dmg, outDir * 4f);
+                }
+            }
+            foreach (var v in Vehicle.Active.ToArray())
+            {
+                if (v == null || v.Team != enemy || !v.Alive) continue;
+                if (Flat(v.transform.position - at) <= v.HitRadius + 2.5f) v.TakeDamage(dmg);
+            }
+            if (!coreHit && (enemyEmpty || Flat(CorePos(enemy) - at) <= 8f))
+            {
+                coreHit = true;
+                Core(enemy)?.TakeDamage(30f * power, by);
             }
         }
 
         void Strike(Vector3 at, bool ring = true)
         {
             StartCoroutine(Bolt(at));
-            Fx.I.Flash(at + Vector3.up * 1.2f, 7f, new Color(0.6f, 0.8f, 1f));
-            Fx.I.Flash(at + Vector3.up * 0.3f, 3.5f, Color.white);
-            Fx.I.Dust(at, 1.8f);
-            if (ring) StartCoroutine(ImpactShockwave(at, 3f, 0.35f, electric: true));
-            StartCoroutine(ScorchedCrater(at, 1.6f, 3f, false));
+            Fx.I.Flash(at + Vector3.up * 1.4f, 10f, new Color(0.55f, 0.82f, 1f));
+            Fx.I.Flash(at + Vector3.up * 0.4f, 5f, Color.white);
+            Fx.I.Dust(at, 2.4f);
+            if (ring) StartCoroutine(ImpactShockwave(at, 4.6f, 0.48f, electric: true));
+            StartCoroutine(ScorchedCrater(at, 2.2f, 3.6f, false));
         }
 
         /// <summary>Làm tối ánh nắng trong lúc giông sét rồi trả lại như cũ.</summary>
@@ -714,14 +788,14 @@ namespace DaiChienXanhDo
                         rig.funnelBody.localScale = new Vector3(horiz, Mathf.Max(0.05f, grow), horiz);
                         rig.groundSuction.localScale = new Vector3(horiz, 1f, horiz);
 
-                        // Xoay các lớp phễu + dải gió 3D + vành mây bão + vòng hút mặt đất
-                        rig.coreLayer.Rotate(0f, 380f * dt, 0f);
-                        rig.midLayer.Rotate(0f, 240f * dt, 0f);
-                        rig.ribbonLayer.Rotate(0f, 520f * dt, 0f);
-                        rig.outerLayer.Rotate(0f, -190f * dt, 0f);
-                        rig.cloudCrown.Rotate(0f, 85f * dt, 0f);
-                        rig.suctionVortex.Rotate(0f, -380f * dt, 0f);
-                        rig.killRing.Rotate(0f, 120f * dt, 0f);
+                        // Xoay các lớp phễu + dải gió 3D + vành mây bão
+                        rig.coreLayer.Rotate(0f, 400f * dt, 0f);
+                        rig.midLayer.Rotate(0f, 260f * dt, 0f);
+                        rig.ribbonLayer.Rotate(0f, 540f * dt, 0f);
+                        rig.outerLayer.Rotate(0f, -210f * dt, 0f);
+                        rig.cloudCrown.Rotate(0f, 95f * dt, 0f);
+                        if (rig.suctionVortex != null) rig.suctionVortex.Rotate(0f, -380f * dt, 0f);
+                        if (rig.killRing != null) rig.killRing.Rotate(0f, 120f * dt, 0f);
 
                         // Cuộn vân gió ngược lên trên & sang ngang tạo cảm giác cuồng phong xé gió rõ rệt
                         coreUv.x = (coreUv.x + 0.55f * dt) % 1f;
@@ -757,7 +831,7 @@ namespace DaiChienXanhDo
                         // Hết giờ mà chưa đủ số: hút nốt những người gần lốc nhất vào (không chết ngẫu nhiên ở chỗ khác)
                         sweptRest = true;
                         for (int k = 0; k < 2; k++)
-                            foreach (var f in NearestFighters((Team)k, p, quota[k])) { f.DieInVortex(eye, 1.1f); quota[k]--; }
+                            foreach (var f in NearestFighters((Team)k, p, quota[k])) { f.DieInVortex(eye, 1.35f); quota[k]--; }
                     }
                     yield return null;
                 }
@@ -819,31 +893,35 @@ namespace DaiChienXanhDo
             }
             else
             {
-                // Núi lửa: mỗi viên đá lửa có vòng cảnh báo, rơi rực cháy và để lại vũng dung nham sủi bọt
-                // Mở màn: cột dung nham phun trào bùng lên giữa đám đông, rồi đá lửa rơi dồn thành từng chùm
-                Vector3 vent = Arena.Clamp(CrowdCenter());
-                CameraRig.I?.Shake(0.7f, 0.4f);
-                StartCoroutine(Eruption(vent, 1.6f));
-                yield return new WaitForSeconds(0.5f);
+                // Núi lửa phun trào: miệng núi lửa 3D bùng to lên giữa sân, cột dung nham + khói đen cuộn cao,
+                // bắn 32 mảnh đá lửa nhiều kích cỡ bay parabol ngẫu nhiên khắp sân — rơi trúng ai người đó chết (vẫn chừa min lính/phe).
+                Vector3 vent = Arena.Clamp(CrowdCenter() * 0.4f); // gần giữa sân để toàn cảnh thấy trọn cột phun
+                quota[0] = quota[1] = 0; // không giết ngẫu nhiên ngoài chỗ đá rơi
+                CameraRig.I?.Shake(0.95f, 0.45f);
+                StartCoroutine(VolcanoConeAndPlume(vent, duration + 1.2f));
+                yield return new WaitForSeconds(0.3f);
 
-                var victims = new List<Fighter>();
-                victims.AddRange(FighterManager.I.RandomAlive(Team.Blue, quota[0]));
-                victims.AddRange(FighterManager.I.RandomAlive(Team.Red, quota[1]));
-                for (int i = 0; i < victims.Count; i++) { int j = Random.Range(i, victims.Count); (victims[i], victims[j]) = (victims[j], victims[i]); }
-                quota[0] = quota[1] = 0;
-                const int salvo = 4;
-                int salvos = Mathf.Max(1, Mathf.CeilToInt(victims.Count / (float)salvo));
-                float gap = (duration - 0.5f) / salvos;
-                for (int s = 0; s < salvos; s++)
+                const int ejectaCount = 32;
+                const int waves = 8;
+                int perWave = ejectaCount / waves;
+                float waveGap = (duration - 0.3f) / waves;
+                for (int w = 0; w < waves; w++)
                 {
-                    for (int k = s * salvo; k < Mathf.Min(victims.Count, (s + 1) * salvo); k++)
+                    if (w == 2 || w == 5) CameraRig.I?.Shake(0.55f, 0.25f);
+                    for (int k = 0; k < perWave; k++)
                     {
-                        var v = victims[k];
-                        if (v != null && v.IsAlive) StartCoroutine(LavaRock(v, Random.Range(0f, 0.18f)));
+                        Vector3 landing = new Vector3(
+                            Random.Range(-Arena.HalfSize * 0.9f, Arena.HalfSize * 0.9f),
+                            0f,
+                            Random.Range(-Arena.HalfSize * 0.9f, Arena.HalfSize * 0.9f));
+                        // Tránh rơi đè ngay trong lòng miệng núi lửa
+                        if (Flat(landing - vent) < 4.5f)
+                            landing = Arena.Clamp(vent + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized * Random.Range(6f, 14f));
+                        StartCoroutine(VolcanoEjecta(vent + Vector3.up * 4.8f, landing, Random.Range(1.15f, 2.55f), Random.Range(0f, 0.22f)));
                     }
-                    yield return new WaitForSeconds(gap);
+                    yield return new WaitForSeconds(waveGap);
                 }
-                yield return new WaitForSeconds(1f);
+                yield return new WaitForSeconds(1.2f);
             }
             // Còn thiếu thì cho chết ngẫu nhiên để đúng tỉ lệ
             for (int t = 0; t < 2; t++)
@@ -1050,45 +1128,38 @@ namespace DaiChienXanhDo
             cloudRim.transform.localRotation = Quaternion.Euler(0f, 145f, 0f);
             cloudRim.transform.localScale = new Vector3(8.2f, 1f, 8.2f);
 
-            // 9 mảnh đá và gỗ văng xoắn ốc quanh cột gió
-            const int debrisCount = 9;
+            // 28 mảnh đá, gỗ và mảnh vỡ to nhỏ bay xoay dày đặc quanh toàn thân cột lốc xoáy
+            const int debrisCount = 28;
             var debris = new DebrisOrbit[debrisCount];
             for (int i = 0; i < debrisCount; i++)
             {
                 bool wood = i % 3 == 0;
                 var chunk = MakeVfxMesh($"Debris_{i}", body, debrisMesh, wood ? matDebrisWood : matDebrisRock);
+                float sz = Random.Range(0.7f, 1.75f);
                 chunk.transform.localScale = wood
-                    ? new Vector3(0.32f, 0.22f, 1.15f)
-                    : new Vector3(0.55f, 0.45f, 0.62f) * Random.Range(0.75f, 1.25f);
+                    ? new Vector3(0.36f, 0.24f, 1.4f) * sz
+                    : new Vector3(0.62f, 0.52f, 0.7f) * sz;
                 debris[i] = new DebrisOrbit
                 {
                     tr = chunk.transform,
                     heightNorm = (float)i / debrisCount,
-                    angle = i * 1.4f,
-                    orbitSpeed = Random.Range(4.8f, 7.6f),
-                    riseSpeed = Random.Range(0.16f, 0.26f),
-                    radialOffset = Random.Range(0.65f, 1.9f),
-                    tumble = new Vector3(Random.Range(180f, 360f), Random.Range(180f, 360f), Random.Range(120f, 280f)),
+                    angle = i * 1.1f,
+                    orbitSpeed = Random.Range(5.2f, 9.2f),
+                    riseSpeed = Random.Range(0.18f, 0.34f),
+                    radialOffset = Random.Range(0.35f, 2.3f),
+                    tumble = new Vector3(Random.Range(200f, 420f), Random.Range(200f, 420f), Random.Range(140f, 320f)),
                 };
             }
 
-            // Vòng hút mặt đất khớp đúng bán kính KillNear = 5m
+            // Dưới chân lốc chỉ giữ bóng bão mờ tự nhiên, bỏ hẳn các vòng tròn 2D phẳng
             var ground = new GameObject("GroundSuction").transform;
             ground.SetParent(root.transform, false);
 
             var shadow = MakeVfxMesh("StormShadow", ground, discMesh, matTornadoShadow);
             shadow.transform.localPosition = new Vector3(0f, 0.055f, 0f);
-            shadow.transform.localScale = Vector3.one * (TornadoBaseRadius * 0.94f);
+            shadow.transform.localScale = Vector3.one * (TornadoBaseRadius * 0.9f);
 
-            var vortex = MakeVfxMesh("SuctionVortex", ground, suctionRingMesh, matTornadoSuction).transform;
-            vortex.localPosition = new Vector3(0f, 0.08f, 0f);
-            vortex.localScale = Vector3.one * TornadoBaseRadius;
-
-            var killRing = MakeVfxMesh("KillRing", ground, ringMesh, matTornadoKillRing).transform;
-            killRing.localPosition = new Vector3(0f, 0.09f, 0f);
-            killRing.localScale = Vector3.one * TornadoBaseRadius;
-
-            root.transform.localScale = Vector3.one * TornadoScale; // vòng hút sau khi phóng to = TornadoKillRadius
+            root.transform.localScale = Vector3.one * TornadoScale;
 
             return new TornadoRig
             {
@@ -1100,8 +1171,8 @@ namespace DaiChienXanhDo
                 outerLayer = outer,
                 cloudCrown = crown,
                 groundSuction = ground,
-                suctionVortex = vortex,
-                killRing = killRing,
+                suctionVortex = null,
+                killRing = null,
                 debris = debris,
             };
         }
@@ -1119,7 +1190,7 @@ namespace DaiChienXanhDo
                     Vector3 d = f.transform.position - center; d.y = 0f;
                     if (d.sqrMagnitude > radius * radius) continue;
                     Fx.I.VortexPull(f.transform.position);
-                    f.DieInVortex(vortex); // bị nhấc bổng, xoay vòng lên trời rồi văng ra
+                    f.DieInVortex(vortex, 1.35f); // bị nhấc bổng, xoay nhiều vòng bám thân phễu rồi văng ra
                     quota[t]--;
                 }
             }
@@ -1171,28 +1242,140 @@ namespace DaiChienXanhDo
             return list;
         }
 
-        /// <summary>Cột dung nham phun thẳng lên từ miệng phun: lửa + khói + tàn lửa, để lại vũng dung nham sủi bọt.</summary>
-        IEnumerator Eruption(Vector3 vent, float seconds)
+        /// <summary>Miệng núi lửa 3D low-poly trồi bùng lên ở giữa sân, phun cột dung nham + khói đen khổng lồ liên tục.</summary>
+        IEnumerator VolcanoConeAndPlume(Vector3 vent, float totalSeconds)
         {
-            Fx.I.Explosion(vent, 1.8f);
+            EnsureVfxResources();
+            var root = Track(new GameObject("VolcanoVent"));
+            root.transform.position = new Vector3(vent.x, 0f, vent.z);
+
+            var coneGo = MakeVfxMesh("ConeBody", root.transform, volcanoConeMesh, matVolcanoRock);
+            coneGo.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+
+            var calderaGo = MakeVfxMesh("CalderaLava", root.transform, discMesh, matCraterMagma);
+            calderaGo.transform.localPosition = new Vector3(0f, 5.2f, 0f);
+            calderaGo.transform.localScale = Vector3.one * 2.65f;
+            var calderaR = calderaGo.GetComponent<Renderer>();
+
+            Fx.I.Explosion(vent + Vector3.up * 2f, 2.4f);
             Sfx.Explosion(1f);
-            StartCoroutine(ImpactShockwave(vent, 7f, 0.5f));
-            StartCoroutine(ScorchedCrater(vent, 3.2f, seconds + 4f, true));
-            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            StartCoroutine(ImpactShockwave(vent, 10f, 0.55f));
+            StartCoroutine(ScorchedCrater(vent, 6.2f, totalSeconds + 3.5f, true));
+
+            const float riseDur = 0.45f, sinkDur = 0.85f;
+            float nextBurst = 0f;
+            for (float t = 0f; t < totalSeconds && root != null; t += Time.deltaTime)
             {
-                float k = 1f - t / seconds;
-                Fx.I.LavaFountain(vent, Mathf.Lerp(0.5f, 1.2f, k));
+                float yScale;
+                if (t < riseDur) yScale = 1f - Mathf.Pow(1f - t / riseDur, 3f);
+                else if (t > totalSeconds - sinkDur) yScale = Mathf.Clamp01((totalSeconds - t) / sinkDur);
+                else yScale = 1f;
+
+                root.transform.localScale = new Vector3(Mathf.Lerp(0.6f, 1f, yScale), Mathf.Max(0.05f, yScale), Mathf.Lerp(0.6f, 1f, yScale));
+
+                float pulse = 0.85f + 0.25f * Mathf.Sin(Time.time * 12f);
+                SetBlockColor(calderaR, ToLinearColor(new Color(1f, 0.72f, 0.14f, 1f), 2.8f * pulse));
+
+                if (t < totalSeconds - sinkDur)
+                {
+                    Vector3 mouth = vent + Vector3.up * (5.2f * yScale);
+                    Fx.I.LavaFountain(mouth, 1.5f);
+                    if (Time.time >= nextBurst)
+                    {
+                        nextBurst = Time.time + 0.45f;
+                        Fx.I.Explosion(mouth, 1.25f);
+                        Fx.I.SmokeTrail(mouth + Vector3.up * 1.5f, 3.6f);
+                    }
+                }
                 yield return null;
             }
+            if (root != null) Destroy(root);
         }
 
-        IEnumerator LavaRock(Fighter victim, float delay = 0f)
+        /// <summary>Mảnh đá lửa lớn nhỏ bắn vọt parabol từ miệng núi lửa lao ngẫu nhiên khắp sân; trúng ai người đó chết.</summary>
+        IEnumerator VolcanoEjecta(Vector3 from, Vector3 to, float size, float delay)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
-            if (victim == null || !victim.IsAlive) yield break;
-            Vector3 at = victim.transform.position;
-            yield return FallingRock(at, null, 0f, Random.Range(1.6f, 2.3f), fiery: true, volcanoSplash: true);
-            if (victim != null && victim.IsAlive) victim.DieFlung(new Vector3(Random.Range(-2f, 2f), 6f, Random.Range(-2f, 2f)));
+            EnsureVfxResources();
+
+            var carrier = Track(new GameObject("VolcanoBomb"));
+            var prefab = GameAssets.I.meteorPrefab;
+            var rock = prefab != null ? Instantiate(prefab, carrier.transform, false) : MakeVfxMesh("Rock", carrier.transform, debrisMesh, MeteorGlow());
+            if (prefab != null)
+            {
+                rock.transform.SetParent(carrier.transform, false);
+                foreach (var col in rock.GetComponentsInChildren<Collider>()) Destroy(col);
+                float h = FighterManager.MeasureHeight(rock);
+                rock.transform.localScale *= size / Mathf.Max(0.01f, h);
+                SetMat(rock, MeteorGlow());
+            }
+            else
+            {
+                rock.transform.localScale = Vector3.one * (size * 1.15f);
+            }
+
+            var trail = carrier.AddComponent<TrailRenderer>();
+            trail.sharedMaterial = matMeteorTrail;
+            trail.time = 0.34f;
+            trail.minVertexDistance = 0.25f;
+            trail.startWidth = size * 0.75f;
+            trail.endWidth = 0.08f;
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            trail.receiveShadows = false;
+            trail.colorGradient = meteorTrailGradient;
+
+            float dist = Flat(to - from);
+            float flight = Mathf.Lerp(0.75f, 1.25f, Mathf.InverseLerp(5f, 32f, dist));
+            float arcHeight = Mathf.Lerp(11f, 20f, Mathf.InverseLerp(5f, 32f, dist));
+            Vector3 spin = Random.onUnitSphere * 420f;
+            float fxAccum = 0f;
+
+            for (float t = 0f; t < 1f && carrier != null; t += Time.deltaTime / flight)
+            {
+                float p = Mathf.Clamp01(t);
+                Vector3 pos = Vector3.Lerp(from, to, p);
+                pos.y += Mathf.Sin(p * Mathf.PI) * arcHeight;
+                carrier.transform.position = pos;
+                if (rock != null) rock.transform.Rotate(spin * Time.deltaTime);
+
+                fxAccum += Time.deltaTime;
+                if (fxAccum >= 0.03f)
+                {
+                    fxAccum = 0f;
+                    Fx.I.FireTrail(pos, size * 0.85f);
+                    Fx.I.SmokeTrail(pos, size * 0.9f);
+                }
+                yield return null;
+            }
+
+            if (carrier != null)
+            {
+                if (rock != null) rock.SetActive(false);
+                Destroy(carrier, 0.3f);
+            }
+
+            float impactRadius = Mathf.Lerp(2.6f, 3.6f, Mathf.InverseLerp(1.1f, 2.6f, size));
+            Fx.I.Explosion(to, size * 0.72f);
+            Sfx.Explosion(0.45f);
+            StartCoroutine(ImpactShockwave(to, impactRadius * 1.55f, 0.42f));
+            StartCoroutine(ScorchedCrater(to, impactRadius * 0.9f, 4.2f, true));
+
+            // Đập trúng lính nào (cả 2 phe) trong vùng nổ thì hất văng chết ngay (chừa tối thiểu disasterMinPerTeam/phe)
+            int minKeep = GameSettings.Current != null ? GameSettings.Current.disasterMinPerTeam : 3;
+            for (int tm = 0; tm < 2; tm++)
+            {
+                var list = FighterManager.I.List((Team)tm);
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    if (list.Count <= minKeep) break;
+                    if (i >= list.Count) continue;
+                    var f = list[i];
+                    Vector3 d = f.transform.position - to; d.y = 0f;
+                    if (d.sqrMagnitude > impactRadius * impactRadius) continue;
+                    Vector3 outDir = d.sqrMagnitude > 0.01f ? d.normalized : new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+                    f.DieFlung(outDir * 4f + Vector3.up * Random.Range(7.5f, 11f));
+                }
+            }
         }
 
         // ---------------- Tiện ích ----------------
@@ -1215,46 +1398,46 @@ namespace DaiChienXanhDo
         }
 
         /// <summary>
-        /// Tia sét to rõ trên màn hình điện thoại: quầng sáng rộng + lõi trắng + 2–3 nhánh phụ,
-        /// chớp hai nhịp (sáng – tắt nhanh – sáng lại) rồi mảnh dần, tồn tại ~0,5 giây.
+        /// Tia sét khổng lồ, rộng và lâu hơn (~0,85s): quầng xanh sáng rộng + lõi trắng + 3–5 nhánh phụ tỏa rộng,
+        /// chớp mạnh hai nhịp rồi tắt mượt.
         /// </summary>
         IEnumerator Bolt(Vector3 at)
         {
-            const int n = 14;
-            Vector3 top = at + new Vector3(Random.Range(-4f, 4f), 32f, Random.Range(-4f, 4f));
+            const int n = 16;
+            Vector3 top = at + new Vector3(Random.Range(-5.5f, 5.5f), 36f, Random.Range(-5.5f, 5.5f));
             var path = new Vector3[n];
             for (int i = 0; i < n; i++)
             {
                 float t = i / (n - 1f);
                 path[i] = Vector3.Lerp(top, at, t);
-                if (i > 0 && i < n - 1) path[i] += new Vector3(Random.Range(-1.8f, 1.8f), 0f, Random.Range(-1.8f, 1.8f)) * (1f - t * 0.5f);
+                if (i > 0 && i < n - 1) path[i] += new Vector3(Random.Range(-2.4f, 2.4f), 0f, Random.Range(-2.4f, 2.4f)) * (1f - t * 0.45f);
             }
 
             var lines = new List<(LineRenderer lr, float width)>();
             var root = Track(new GameObject("Bolt"));
-            lines.Add((BoltLine(root.transform, path, new Color(0.35f, 0.55f, 1f, 0.28f), MainTaper), 1.5f)); // quầng
-            lines.Add((BoltLine(root.transform, path, new Color(0.6f, 0.8f, 1f, 0.75f), MainTaper), 0.65f)); // thân
-            lines.Add((BoltLine(root.transform, path, Color.white, MainTaper), 0.28f));                        // lõi
-            int branches = Random.Range(2, 4);
+            lines.Add((BoltLine(root.transform, path, new Color(0.30f, 0.58f, 1f, 0.36f), MainTaper), 2.4f));  // quầng rộng
+            lines.Add((BoltLine(root.transform, path, new Color(0.58f, 0.85f, 1f, 0.86f), MainTaper), 1.05f)); // thân chính
+            lines.Add((BoltLine(root.transform, path, Color.white, MainTaper), 0.45f));                         // lõi chói
+            int branches = Random.Range(3, 6);
             for (int b = 0; b < branches; b++)
             {
                 int from = Random.Range(3, n - 4);
-                var br = new Vector3[5];
-                Vector3 dir = new Vector3(Random.Range(-1f, 1f), -1.1f, Random.Range(-1f, 1f)).normalized;
+                var br = new Vector3[6];
+                Vector3 dir = new Vector3(Random.Range(-1.2f, 1.2f), -1.0f, Random.Range(-1.2f, 1.2f)).normalized;
                 br[0] = path[from];
-                for (int k = 1; k < br.Length; k++) br[k] = br[k - 1] + dir * Random.Range(1.6f, 2.6f) + new Vector3(Random.Range(-0.8f, 0.8f), 0f, Random.Range(-0.8f, 0.8f));
-                lines.Add((BoltLine(root.transform, br, new Color(0.8f, 0.9f, 1f, 0.9f), BranchTaper), 0.45f));
+                for (int k = 1; k < br.Length; k++) br[k] = br[k - 1] + dir * Random.Range(2.0f, 3.2f) + new Vector3(Random.Range(-1.1f, 1.1f), 0f, Random.Range(-1.1f, 1.1f));
+                lines.Add((BoltLine(root.transform, br, new Color(0.78f, 0.92f, 1f, 0.92f), BranchTaper), 0.65f));
             }
 
-            const float life = 0.5f;
+            const float life = 0.85f;
             for (float t = 0f; t < life && root != null; t += Time.deltaTime)
             {
-                bool off = t > 0.09f && t < 0.15f; // nháy tắt một thoáng rồi đánh lại
-                float fade = 1f - Mathf.Clamp01((t - 0.15f) / (life - 0.15f));
+                bool off = (t > 0.12f && t < 0.17f) || (t > 0.32f && t < 0.36f); // nháy mạnh 2 nhịp
+                float fade = 1f - Mathf.Clamp01((t - 0.36f) / (life - 0.36f));
                 foreach (var (lr, w) in lines)
                 {
                     lr.enabled = !off;
-                    lr.widthMultiplier = w * Mathf.Lerp(0.35f, 1f, fade);
+                    lr.widthMultiplier = w * Mathf.Lerp(0.28f, 1f, fade);
                 }
                 yield return null;
             }
@@ -1313,7 +1496,6 @@ namespace DaiChienXanhDo
             model.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z); // tâm xe về gốc, bánh chạm đất
             foreach (var c in model.GetComponentsInChildren<Collider>()) Destroy(c);
             AddHollowTeamRing(root, team, 2.35f);
-            AttachFlag(root, team, new Vector3(0.4f, 1.6f, -1.2f), 2.4f);
             return Track(root);
         }
 
@@ -1341,7 +1523,6 @@ namespace DaiChienXanhDo
             if (anim == null) anim = model.AddComponent<Animator>();
             anim.runtimeAnimatorController = a.robotController;
             anim.applyRootMotion = false;
-            AttachFlag(root, team, new Vector3(0f, a.robotHeight * 0.75f, -1.4f), 3.5f);
             return Track(root);
         }
 
@@ -1418,7 +1599,7 @@ namespace DaiChienXanhDo
         // ---------------- Tài nguyên VFX tạo một lần & dùng chung ----------------
 
         static bool vfxReady;
-        static Mesh thinRingMesh;
+        static Mesh thinRingMesh, volcanoConeMesh;
         static Mesh ringMesh, discMesh, suctionRingMesh, plasmaConeMesh, funnelMesh, ribbonHelixMesh, fissureMesh, debrisMesh;
         static Texture2D solidWhiteTex, softDiscTex, plasmaShellTex, meteorTrailTex;
         static Texture2D craterScorchTex, craterMagmaTex, magmaSplashTex, magmaSplashGlowTex;
@@ -1426,7 +1607,7 @@ namespace DaiChienXanhDo
         static Material meteorGlow, matSolidAdditive, matSolidAlpha, matPlasmaOuter, matPlasmaCore, matMeteorTrail;
         static Material matCraterScorch, matCraterMagma, matMagmaSplashBase, matMagmaSplashGlow;
         static Material matTornadoCore, matTornadoMid, matTornadoRibbon, matTornadoOuter, matTornadoSuction, matTornadoKillRing, matTornadoShadow;
-        static Material matTornadoCloudDark, matTornadoCloudRim, matDebrisRock, matDebrisWood, matFissureDark, matFissureGlow;
+        static Material matTornadoCloudDark, matTornadoCloudRim, matDebrisRock, matDebrisWood, matVolcanoRock, matFissureDark, matFissureGlow;
         static Material matTeamRingBlue, matTeamRingRed;
         static Gradient meteorTrailGradient;
 
@@ -1445,6 +1626,7 @@ namespace DaiChienXanhDo
             ribbonHelixMesh = BuildRibbonHelices(TornadoHeight, 4, 44);
             fissureMesh = BuildFissureStrip(18);
             debrisMesh = BuildDebrisChunk();
+            volcanoConeMesh = BuildVolcanoConeMesh(5.8f, 2.7f, 5.5f, 12);
 
             // Textures
             solidWhiteTex = BuildSolidWhiteTexture();
@@ -1472,20 +1654,20 @@ namespace DaiChienXanhDo
             matMagmaSplashBase = CloneParticleMat("Vfx_MagmaSplashBase", additive: false, magmaSplashTex, Color.white);
             matMagmaSplashGlow = CloneParticleMat("Vfx_MagmaSplashGlow", additive: true, magmaSplashGlowTex, Color.white);
 
-            // Lốc xoáy: phễu hai mặt tương phản cao xanh-xám bão (#26384C) + dải gió sáng (#C8E4F8) + ruy-băng xoắn + mây bão mềm
-            // Lõi phễu đặc, ngả bụi đất; lớp gió xám đục; dải xoắn dịu (trước quá chói, nhìn từ trên như nhiều vòng tròn chồng nhau)
-            matTornadoCore = CloneParticleMat("Vfx_TornadoCore", additive: false, windCoreTex, new Color(0.26f, 0.27f, 0.29f, 0.96f));
-            matTornadoMid = CloneParticleMat("Vfx_TornadoMid", additive: false, windStreakTex, new Color(0.58f, 0.60f, 0.62f, 0.72f));
-            matTornadoRibbon = CloneParticleMat("Vfx_TornadoRibbon", additive: true, ribbonTex, new Color(0.50f, 0.60f, 0.70f, 0.42f));
-            matTornadoOuter = CloneParticleMat("Vfx_TornadoOuter", additive: false, windStreakTex, new Color(0.62f, 0.58f, 0.52f, 0.32f));
+            // Lốc xoáy: màu bão xanh-xám đậm rõ nét, tương phản mạnh trên nền sân cỏ
+            matTornadoCore = CloneParticleMat("Vfx_TornadoCore", additive: false, windCoreTex, new Color(0.14f, 0.22f, 0.32f, 0.96f));
+            matTornadoMid = CloneParticleMat("Vfx_TornadoMid", additive: false, windStreakTex, new Color(0.45f, 0.68f, 0.85f, 0.84f));
+            matTornadoRibbon = CloneParticleMat("Vfx_TornadoRibbon", additive: true, ribbonTex, new Color(0.68f, 0.88f, 1.0f, 0.58f));
+            matTornadoOuter = CloneParticleMat("Vfx_TornadoOuter", additive: false, windStreakTex, new Color(0.42f, 0.54f, 0.64f, 0.44f));
             matTornadoSuction = CloneParticleMat("Vfx_TornadoSuction", additive: false, suctionRingTex, new Color(0.62f, 0.91f, 1.0f, 0.68f));
             matTornadoKillRing = CloneParticleMat("Vfx_TornadoKillRing", additive: false, solidWhiteTex, new Color(0.32f, 0.84f, 1.0f, 0.82f));
-            matTornadoShadow = CloneParticleMat("Vfx_TornadoShadow", additive: false, softDiscTex, new Color(0.08f, 0.14f, 0.22f, 0.38f));
+            matTornadoShadow = CloneParticleMat("Vfx_TornadoShadow", additive: false, softDiscTex, new Color(0.06f, 0.10f, 0.16f, 0.42f));
 
-            matTornadoCloudDark = CloneParticleMat("Vfx_TornadoCloudDark", additive: false, stormCloudTex, new Color(0.17f, 0.25f, 0.34f, 0.46f));
-            matTornadoCloudRim = CloneParticleMat("Vfx_TornadoCloudRim", additive: false, stormCloudTex, new Color(0.60f, 0.75f, 0.86f, 0.34f));
-            matDebrisRock = MakeLitMat("Vfx_DebrisRock", new Color(0.32f, 0.36f, 0.40f), 0.1f);
-            matDebrisWood = MakeLitMat("Vfx_DebrisWood", new Color(0.56f, 0.39f, 0.24f), 0.12f);
+            matTornadoCloudDark = CloneParticleMat("Vfx_TornadoCloudDark", additive: false, stormCloudTex, new Color(0.12f, 0.20f, 0.30f, 0.62f));
+            matTornadoCloudRim = CloneParticleMat("Vfx_TornadoCloudRim", additive: false, stormCloudTex, new Color(0.55f, 0.76f, 0.92f, 0.44f));
+            matDebrisRock = MakeLitMat("Vfx_DebrisRock", new Color(0.28f, 0.32f, 0.36f), 0.1f);
+            matDebrisWood = MakeLitMat("Vfx_DebrisWood", new Color(0.58f, 0.38f, 0.20f), 0.12f);
+            matVolcanoRock = MakeLitMat("Vfx_VolcanoRock", new Color(0.22f, 0.14f, 0.12f), 0.08f);
 
             matFissureDark = CloneParticleMat("Vfx_FissureDark", additive: false, fissureDarkTex, Color.white);
             matFissureGlow = CloneParticleMat("Vfx_FissureGlow", additive: true, fissureGlowTex, Color.white);
@@ -1792,6 +1974,43 @@ namespace DaiChienXanhDo
                 }
             }
             var m = new Mesh { name = "QuakeFissureStrip", vertices = verts, uv = uvs, triangles = tris };
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>Khối nón núi lửa 3D low-poly gồ ghề sắc cạnh, có miệng phun ở đỉnh để đổ dung nham sáng.</summary>
+        static Mesh BuildVolcanoConeMesh(float height, float topRadius, float bottomRadius, int sides)
+        {
+            var rawVerts = new List<Vector3>();
+            var rawTris = new List<int>();
+            const int rings = 3;
+            for (int r = 0; r <= rings; r++)
+            {
+                float k = (float)r / rings;
+                float y = k * height;
+                float baseRad = Mathf.Lerp(bottomRadius, topRadius, Mathf.Pow(k, 0.85f));
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = (float)i / sides * Mathf.PI * 2f;
+                    float jag = 1f + 0.14f * Mathf.Sin(i * 3.1f + r * 2.3f);
+                    float rr = baseRad * jag;
+                    rawVerts.Add(new Vector3(Mathf.Cos(a) * rr, y + (r == rings ? 0.35f * Mathf.Sin(i * 2.7f) : 0f), Mathf.Sin(a) * rr));
+                }
+            }
+            for (int r = 0; r < rings; r++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int next = (i + 1) % sides;
+                    int a = r * sides + i, b = r * sides + next;
+                    int c = (r + 1) * sides + i, d = (r + 1) * sides + next;
+                    rawTris.Add(a); rawTris.Add(c); rawTris.Add(b);
+                    rawTris.Add(b); rawTris.Add(c); rawTris.Add(d);
+                }
+            // Tách đỉnh theo mặt để ánh sáng low-poly nổi khối sắc cạnh
+            var verts = new Vector3[rawTris.Count];
+            var idx = new int[rawTris.Count];
+            for (int i = 0; i < rawTris.Count; i++) { verts[i] = rawVerts[rawTris[i]]; idx[i] = i; }
+            var m = new Mesh { name = "VfxVolcanoCone", vertices = verts, triangles = idx };
             m.RecalculateNormals(); m.RecalculateBounds();
             return m;
         }

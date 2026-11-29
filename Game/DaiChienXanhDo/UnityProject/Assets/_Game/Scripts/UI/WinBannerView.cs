@@ -6,8 +6,7 @@ namespace DaiChienXanhDo.UI
 {
     /// <summary>
     /// UI-4.5: Banner chiến thắng đặt giữa màn hình (chỉ hiện ở Live tự động).
-    /// Hiện "PHE XANH THẮNG!" hoặc "PHE ĐỎ THẮNG!" kèm "MVP: &lt;tên&gt;" (ẩn dòng MVP nếu null).
-    /// Duy trì trong GameSettings.Current.celebrateSeconds giây hoặc đến khi RoundReset.
+    /// Dùng dải băng 3D banner_win_blue.png / banner_win_red.png kèm "MVP: &lt;tên&gt;" và Avatar MVP viền vàng.
     /// </summary>
     public class WinBannerView : MonoBehaviour
     {
@@ -26,6 +25,10 @@ namespace DaiChienXanhDo.UI
         public GameObject mvpContainer;
         public TMP_Text mvpText;
 
+        [Header("Art Sprites (banner_win_blue / banner_win_red)")]
+        public Sprite blueWinSprite;
+        public Sprite redWinSprite;
+
         [Header("Animation")]
         public float scaleInDuration = 0.42f;
         public float fadeOutDuration = 0.35f;
@@ -33,6 +36,11 @@ namespace DaiChienXanhDo.UI
         bool isShowing;
         float elapsed;
         float duration;
+
+        // Avatar MVP viền vàng nhô lên trên đỉnh băng rôn
+        RawImage mvpPic;
+        GameObject mvpAvatarRoot;
+        int mvpToken;
 
         void Awake()
         {
@@ -75,9 +83,22 @@ namespace DaiChienXanhDo.UI
                 mvpContainer.SetActive(hasMvp);
             }
 
-            if (borderImage != null) borderImage.color = teamColor;
-            if (accentRibbonImage != null) accentRibbonImage.color = teamColor;
-            if (backgroundImage != null) backgroundImage.color = winner == Team.Blue ? BlueBgColor : RedBgColor;
+            Sprite artSprite = winner == Team.Blue ? blueWinSprite : redWinSprite;
+            if (artSprite != null && backgroundImage != null)
+            {
+                backgroundImage.sprite = artSprite;
+                backgroundImage.type = Image.Type.Simple;
+                backgroundImage.preserveAspect = true;
+                backgroundImage.color = Color.white;
+                if (borderImage != null) borderImage.gameObject.SetActive(false);
+                if (accentRibbonImage != null) accentRibbonImage.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (borderImage != null) { borderImage.gameObject.SetActive(true); borderImage.color = teamColor; }
+                if (accentRibbonImage != null) { accentRibbonImage.gameObject.SetActive(true); accentRibbonImage.color = teamColor; }
+                if (backgroundImage != null) backgroundImage.color = winner == Team.Blue ? BlueBgColor : RedBgColor;
+            }
 
             duration = GameSettings.Current != null && GameSettings.Current.celebrateSeconds > 0f
                 ? GameSettings.Current.celebrateSeconds
@@ -90,16 +111,11 @@ namespace DaiChienXanhDo.UI
                 bannerRoot.SetActive(true);
             }
 
-            ShowMvpAvatar(hasMvp ? mvp.AvatarUrl : null);
+            ShowMvpAvatar(hasMvp ? mvp.AvatarUrl : null, artSprite != null);
             ApplyAnimation(0f);
         }
 
-        // Avatar MVP viền vàng, nhô lên trên mép banner (tạo lúc chạy)
-        RawImage mvpPic;
-        GameObject mvpAvatarRoot;
-        int mvpToken;
-
-        void ShowMvpAvatar(string url)
+        void ShowMvpAvatar(string url, bool usingArtBanner)
         {
             int token = ++mvpToken;
             if (mvpAvatarRoot != null) mvpAvatarRoot.SetActive(false);
@@ -110,11 +126,11 @@ namespace DaiChienXanhDo.UI
                 if (mvpAvatarRoot == null)
                 {
                     Transform parent = animatedRect != null ? animatedRect : transform;
-                    mvpPic = AvatarCache.BuildWidget(parent, "MvpAvatar", 120f, MvpGoldColor, out mvpAvatarRoot);
+                    mvpPic = AvatarCache.BuildWidget(parent, "MvpAvatar", 112f, MvpGoldColor, out mvpAvatarRoot);
                     var rt = (RectTransform)mvpAvatarRoot.transform;
                     rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
                     rt.pivot = new Vector2(0.5f, 0f);
-                    rt.anchoredPosition = new Vector2(0f, -18f);
+                    rt.anchoredPosition = new Vector2(0f, usingArtBanner ? -12f : -18f);
                 }
                 mvpPic.texture = tex;
                 mvpAvatarRoot.transform.SetAsLastSibling();
@@ -131,6 +147,8 @@ namespace DaiChienXanhDo.UI
         {
             isShowing = false;
             elapsed = 0f;
+            mvpToken++;
+            if (mvpAvatarRoot != null) mvpAvatarRoot.SetActive(false);
             if (canvasGroup != null) canvasGroup.alpha = 0f;
             if (animatedRect != null) animatedRect.localScale = Vector3.one;
             if (bannerRoot != null && bannerRoot != gameObject)
@@ -164,7 +182,6 @@ namespace DaiChienXanhDo.UI
             if (t < inDur)
             {
                 float p = Mathf.Clamp01(t / inDur);
-                // EaseOutBack phóng to ăn mừng
                 const float c1 = 1.70158f;
                 const float c3 = c1 + 1f;
                 float pm1 = p - 1f;
@@ -180,7 +197,6 @@ namespace DaiChienXanhDo.UI
             }
             else
             {
-                // Nhịp thở nhẹ trong lúc ăn mừng
                 scale = 1f + 0.02f * Mathf.Sin((t - inDur) * 4f);
             }
 

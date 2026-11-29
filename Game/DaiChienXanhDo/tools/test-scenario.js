@@ -56,9 +56,9 @@ const NAMES = ["Nguyễn Thảo Uyên", "Trần Minh Quân", "Lê Hoàng Yến",
     const gifts = { "9001": "blue_spawn", "9002": "red_spawn", "9003": "blue_superhero", "9004": "red_superhero", "9005": "blue_lightning", "9006": "red_meteor", "9007": "red_tank", "9008": "red_giant_robot", "9009": "blue_spawn" };
     for (const [giftId, action] of Object.entries(gifts))
       await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "gift", giftId, action, params: { amount: action.endsWith("spawn") ? 3 : 1 } });
-    // game không còn cài sẵn comment vào phe: test tự cài để gọi nhanh nhiều người vào sân
-    await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: ["xanh"], action: "blue_join", params: {} });
-    await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: ["đỏ"], action: "red_join", params: {} });
+    // Bỏ hẳn comment vào phe: test dùng blue_spawn / red_spawn (amount: 1) qua quà 1 xu
+    await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: ["xanh"], action: "blue_spawn", params: { amount: 1 } });
+    await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: ["đỏ"], action: "red_spawn", params: { amount: 1 } });
 
     // B1: đánh nhỏ, 8 người mỗi phe vào bằng comment
     for (let i = 0; i < 16; i++) await ev({ type: "comment", text: i % 2 ? "đỏ" : "xanh", user: user(i) });

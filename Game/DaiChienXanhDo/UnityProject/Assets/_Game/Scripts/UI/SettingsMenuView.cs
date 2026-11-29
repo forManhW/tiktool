@@ -57,6 +57,13 @@ namespace DaiChienXanhDo.UI
         /// <summary>Options: Bật (0), Tắt (1).</summary>
         public TMP_Dropdown sfxDropdown;
 
+        [Header("Volume Sliders (0..100%)")]
+        public Slider musicVolumeSlider;
+        public TMP_Text musicVolumeLabel;
+        public Slider sfxVolumeSlider;
+        public TMP_Text sfxVolumeLabel;
+        public Button openSettingsButton;
+
         [Header("Dynamic Guide Lines List")]
         public Transform guideLinesContainer;
         /// <summary>Template dòng ẩn sẵn chứa 1 TMP_InputField và 1 Button xóa.</summary>
@@ -113,14 +120,6 @@ namespace DaiChienXanhDo.UI
             {
                 ClearFeedback();
             }
-
-            if (!IsOpen) return;
-
-            var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
-            {
-                Close();
-            }
         }
 
         void BindButtons()
@@ -132,6 +131,23 @@ namespace DaiChienXanhDo.UI
             if (closeButton != null) closeButton.onClick.AddListener(Close);
             if (cancelButton != null) cancelButton.onClick.AddListener(Close);
             if (addGuideLineButton != null) addGuideLineButton.onClick.AddListener(OnAddGuideLineClicked);
+            if (openSettingsButton != null) openSettingsButton.onClick.AddListener(OnSettingsMenuRequested);
+            if (musicVolumeSlider != null) musicVolumeSlider.onValueChanged.AddListener(OnMusicVolumeChanged);
+            if (sfxVolumeSlider != null) sfxVolumeSlider.onValueChanged.AddListener(OnSfxVolumeChanged);
+        }
+
+        void OnMusicVolumeChanged(float v)
+        {
+            float clamped = Mathf.Clamp01(v);
+            if (GameSettings.Current != null) GameSettings.Current.musicVolume = clamped;
+            if (musicVolumeLabel != null) musicVolumeLabel.text = $"{Mathf.RoundToInt(clamped * 100f)}%";
+        }
+
+        void OnSfxVolumeChanged(float v)
+        {
+            float clamped = Mathf.Clamp01(v);
+            if (GameSettings.Current != null) GameSettings.Current.sfxVolume = clamped;
+            if (sfxVolumeLabel != null) sfxVolumeLabel.text = $"{Mathf.RoundToInt(clamped * 100f)}%";
         }
 
         void EnsureStaticDropdownOptions()
@@ -242,6 +258,10 @@ namespace DaiChienXanhDo.UI
             }
             if (musicDropdown != null) { musicDropdown.SetValueWithoutNotify(s.musicEnabled ? 0 : 1); musicDropdown.RefreshShownValue(); }
             if (sfxDropdown != null) { sfxDropdown.SetValueWithoutNotify(s.sfxEnabled ? 0 : 1); sfxDropdown.RefreshShownValue(); }
+            if (musicVolumeSlider != null) musicVolumeSlider.SetValueWithoutNotify(Mathf.Clamp01(s.musicVolume));
+            if (musicVolumeLabel != null) musicVolumeLabel.text = $"{Mathf.RoundToInt(Mathf.Clamp01(s.musicVolume) * 100f)}%";
+            if (sfxVolumeSlider != null) sfxVolumeSlider.SetValueWithoutNotify(Mathf.Clamp01(s.sfxVolume));
+            if (sfxVolumeLabel != null) sfxVolumeLabel.text = $"{Mathf.RoundToInt(Mathf.Clamp01(s.sfxVolume) * 100f)}%";
 
             RebuildGuideLineRows(s.guideLines);
         }
@@ -389,6 +409,8 @@ namespace DaiChienXanhDo.UI
 
             if (musicDropdown != null) s.musicEnabled = musicDropdown.value == 0;
             if (sfxDropdown != null) s.sfxEnabled = sfxDropdown.value == 0;
+            if (musicVolumeSlider != null) s.musicVolume = Mathf.Clamp01(musicVolumeSlider.value);
+            if (sfxVolumeSlider != null) s.sfxVolume = Mathf.Clamp01(sfxVolumeSlider.value);
 
             GameMode targetMode = GameState.Mode;
             if (modeDropdown != null)
