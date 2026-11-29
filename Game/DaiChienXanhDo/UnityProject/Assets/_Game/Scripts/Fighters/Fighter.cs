@@ -87,6 +87,8 @@ namespace DaiChienXanhDo
             Team = team; Owner = owner; IsMain = isMain;
             MaxHp = s.fighterHp; Hp = MaxHp;
             IsAlive = true; dying = false;
+            flung = false; vortex = null; flingVel = Vector3.zero; flingSpin = Vector3.zero;
+            transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
             SpawnTime = Time.time;
             target = null; retargetAt = 0f; nextPunchAt = Time.time + Random.Range(0f, 0.5f);
             superUntil = 0f; flashUntil = 0f; lungeUntil = 0f;
@@ -170,10 +172,90 @@ namespace DaiChienXanhDo
             else FighterManager.I.ReturnToPool(this);
         }
 
+        // Chết kiểu bị hất tung (nổ, động đất) hoặc bị lốc cuốn bay vòng lên rồi văng ra.
+        bool flung;
+        Vector3 flingVel, flingSpin;
+        Transform vortex;
+        float vortexUntil, vortexAngle, vortexRadius, vortexHeight;
+
+        /// <summary>Chết và bị hất văng theo vận tốc (rơi theo trọng lực, xoay người giữa không trung).</summary>
+        public void DieFlung(Vector3 velocity, float hold = 1.6f)
+        {
+            if (!BeginBodyDeath(hold)) return;
+            flung = true;
+            flingVel = velocity;
+            flingSpin = Random.onUnitSphere * 520f;
+        }
+
+        /// <summary>Bị lốc cuốn: xoay vòng quanh tâm lốc và bốc lên cao, sau đó văng ra ngoài.</summary>
+        public void DieInVortex(Transform center, float swirlSeconds = 0.9f)
+        {
+            if (center == null) { DieFlung(Vector3.up * 9f); return; }
+            if (!BeginBodyDeath(swirlSeconds + 1.8f)) return;
+            flung = true;
+            vortex = center;
+            vortexUntil = Time.time + swirlSeconds;
+            Vector3 d = transform.position - center.position; d.y = 0f;
+            vortexAngle = Mathf.Atan2(d.z, d.x);
+            vortexRadius = Mathf.Max(1.2f, d.magnitude);
+            vortexHeight = transform.position.y;
+            flingSpin = Random.onUnitSphere * 720f;
+        }
+
+        bool BeginBodyDeath(float hold)
+        {
+            if (!IsAlive) return false;
+            IsAlive = false;
+            FighterManager.I.Release(this);
+            if (!gameObject.activeInHierarchy) { FighterManager.I.ReturnToPool(this); return false; }
+            dying = true;
+            deathAt = Time.time + hold;
+            if (anim != null) anim.SetBool(DeadId, true);
+            return true;
+        }
+
+        void UpdateFlung(float dt)
+        {
+            Vector3 p = transform.position;
+            if (vortex != null && Time.time < vortexUntil)
+            {
+                // Xoay vòng quanh tâm lốc, bán kính co lại, bốc dần lên cao
+                vortexAngle += 9f * dt;
+                vortexRadius = Mathf.Lerp(vortexRadius, 1.4f, 2.5f * dt);
+                vortexHeight += 9f * dt;
+                Vector3 c = vortex.position;
+                p = new Vector3(c.x + Mathf.Cos(vortexAngle) * vortexRadius, vortexHeight, c.z + Mathf.Sin(vortexAngle) * vortexRadius);
+                if (Time.time + dt >= vortexUntil)
+                {
+                    // Văng ra theo hướng tiếp tuyến + ra ngoài
+                    Vector3 tangent = new Vector3(-Mathf.Sin(vortexAngle), 0f, Mathf.Cos(vortexAngle));
+                    Vector3 outward = new Vector3(Mathf.Cos(vortexAngle), 0f, Mathf.Sin(vortexAngle));
+                    flingVel = tangent * 9f + outward * 6f + Vector3.up * 3f;
+                    vortex = null;
+                }
+            }
+            else if (flingVel != Vector3.zero || p.y > 0f)
+            {
+                flingVel.y -= 22f * dt;
+                p += flingVel * dt;
+                if (p.y <= 0f)
+                {
+                    p.y = 0f;
+                    flingVel = Vector3.zero;
+                    flingSpin = Vector3.zero;
+                    transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+                    Fx.I.Dust(p, 0.7f);
+                }
+            }
+            if (flingSpin != Vector3.zero) transform.Rotate(flingSpin * dt, Space.World);
+            transform.position = p;
+        }
+
         void Update()
         {
             if (dying)
             {
+                if (flung) UpdateFlung(Time.deltaTime);
                 UpdateHpBar();
                 if (flashing) { whiteUntil = 0f; UpdateHitFlash(); }
                 if (Time.time >= deathAt) { dying = false; FighterManager.I.ReturnToPool(this); }

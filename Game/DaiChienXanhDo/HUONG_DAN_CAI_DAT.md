@@ -151,7 +151,7 @@ Game có móc test, chỉ bật khi chạy với `--test-dir <thư mục>`. Khi 
 | `debug_toggle_mode` | Đổi chế độ Live ↔ Thường |
 | `debug_quake`, `debug_tornado`, `debug_volcano` | Gọi ngay đúng loại thảm họa |
 
-Kịch bản có sẵn (build .exe trước, chạy từ thư mục gốc repo, TikTool hub không được đang chạy vì cùng cổng 3090/8765):
+Kịch bản có sẵn (build .exe trước, chạy từ thư mục gốc repo). Mặc định dùng cổng 3090/8765 nên TikTool không được đang chạy; nếu TikTool Desktop đang mở thì đặt cổng khác trước khi chạy: `$env:PORT='3190'; $env:GAME_PORT='8865'` (PowerShell).
 ```bash
 node Game/DaiChienXanhDo/tools/test-scenario.js . test-out
 ```

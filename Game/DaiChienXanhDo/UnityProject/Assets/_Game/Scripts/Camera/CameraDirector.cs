@@ -7,6 +7,8 @@ namespace DaiChienXanhDo
     /// Đạo diễn camera cho chế độ Live tự động. Ưu tiên:
     /// thắng ván (4) &gt; quà bậc 4+ (3) &gt; người mới vào (2) &gt; lõi sắp vỡ (1.5) &gt; quà bậc 1–3 (1) &gt; toàn cảnh.
     /// Mỗi cảnh giữ tối thiểu 1 giây trước khi bị cảnh ưu tiên cao hơn chen ngang; cảnh chờ quá 6 giây thì bỏ.
+    /// Cảnh nhỏ (người vào, quà bậc 1–3) chỉ lướt qua ~1 giây ở tầm vừa, không xếp hàng dài: chỉ giữ cảnh nhỏ mới nhất,
+    /// và giữa hai cảnh nhỏ luôn có một nhịp toàn cảnh. Không có gì để quay thì giữ toàn cảnh hai lâu đài.
     /// </summary>
     public class CameraDirector : MonoBehaviour
     {
@@ -19,6 +21,11 @@ namespace DaiChienXanhDo
 
         const float MinHold = 1f, StaleAfter = 6f, BurstWindow = 2f;
         const int BurstLimit = 3;
+        // Cảnh nhỏ: ưu tiên <= 2, giữ ngắn, tầm vừa; hết hạn nhanh; nghỉ ở toàn cảnh giữa hai cảnh nhỏ
+        const float SmallPriority = 2f, SmallHold = 1f, SmallDistance = 26f, SmallStale = 1.5f, SmallCooldown = 2f;
+        float lastSmallEnd = -99f;
+
+        static bool IsSmall(Shot s) => s.Priority <= SmallPriority;
 
         readonly List<Shot> queue = new List<Shot>();
         readonly List<float> recentJoins = new List<float>();
@@ -53,8 +60,10 @@ namespace DaiChienXanhDo
         void Request(Transform target, Vector3 pos, float priority, float hold, float distance)
         {
             if (GameState.Mode != GameMode.LiveAuto) return;
-            queue.Add(new Shot { Target = target, Position = pos, Priority = priority, Hold = hold, Distance = distance, Created = Time.time });
-            if (queue.Count > 30) queue.RemoveAt(0);
+            var shot = new Shot { Target = target, Position = pos, Priority = priority, Hold = hold, Distance = distance, Created = Time.time };
+            if (IsSmall(shot)) queue.RemoveAll(IsSmall); // cảnh nhỏ mới thay cảnh nhỏ cũ, không xếp hàng
+            queue.Add(shot);
+            if (queue.Count > 10) queue.RemoveAt(0);
         }
 
         void OnJoined(Viewer v)
@@ -69,13 +78,14 @@ namespace DaiChienXanhDo
                 if (burstFlushAt <= 0f) burstFlushAt = now + BurstWindow;
                 return;
             }
-            if (v.Fighter != null) Request(v.Fighter.transform, v.Fighter.transform.position, 2f, 2.5f, 13f);
+            if (v.Fighter != null) Request(v.Fighter.transform, v.Fighter.transform.position, 2f, SmallHold, SmallDistance);
         }
 
         void OnEffect(EffectNotice n)
         {
-            if (n.Tier >= 4) Request(n.Target, n.Position, 3f, 3.5f, n.EffectId == "giant_robot" ? 30f : 22f);
-            else if (n.Tier >= 1) Request(n.Target, n.Position, 1f, 1.8f, 13f);
+            // Chỉ khoảnh khắc cực lớn (robot rơi) giữ ~2 giây; xe tăng/sét/thiên thạch ~1,5 giây rồi trả về toàn cảnh
+            if (n.Tier >= 4) Request(n.Target, n.Position, 3f, n.EffectId == "giant_robot" ? 2f : 1.5f, n.EffectId == "giant_robot" ? 32f : 30f);
+            else if (n.Tier >= 1) Request(n.Target, n.Position, 1f, SmallHold, SmallDistance);
         }
 
         void OnCore(Team team, float hp, float max)
@@ -84,7 +94,7 @@ namespace DaiChienXanhDo
             if (Time.time - lastCoreShot[(int)team] < 15f) return;
             lastCoreShot[(int)team] = Time.time;
             var core = MatchManager.I != null ? MatchManager.I.Core(team) : null;
-            if (core != null) Request(null, core.transform.position, 1.5f, 2.5f, 20f);
+            if (core != null) Request(null, core.transform.position, 2.5f, 1.5f, 30f);
         }
 
         void OnWon(Team winner, Viewer mvp)
@@ -129,20 +139,24 @@ namespace DaiChienXanhDo
 
             if (GameState.Mode != GameMode.LiveAuto || CameraRig.I == null) return;
             float now = Time.time;
-            queue.RemoveAll(s => now - s.Created > StaleAfter);
+            queue.RemoveAll(s => now - s.Created > (IsSmall(s) ? SmallStale : StaleAfter));
 
             if (current != null)
             {
                 float elapsed = now - currentStart;
                 bool targetGone = current.Target != null && !current.Target.gameObject.activeInHierarchy;
-                Shot better = Best();
-                if (elapsed >= current.Hold || targetGone) current = null;
-                else if (better != null && better.Priority > current.Priority && elapsed >= MinHold) current = null;
+                Shot better = Best(now);
+                bool done = elapsed >= current.Hold || targetGone || (better != null && better.Priority > current.Priority && elapsed >= Mathf.Min(MinHold, current.Hold));
+                if (done)
+                {
+                    if (IsSmall(current)) lastSmallEnd = now;
+                    current = null;
+                }
             }
 
             if (current == null)
             {
-                var next = Best();
+                var next = Best(now);
                 if (next != null)
                 {
                     queue.Remove(next);
@@ -150,39 +164,24 @@ namespace DaiChienXanhDo
                     currentStart = now;
                     CameraRig.I.Focus(next.Target, next.Position, next.Distance);
                 }
-                else if (CameraRig.I.Following != null || now - currentStart > 0.5f)
+                else if (CameraRig.I.Following != null || now - currentStart > 0.3f)
                 {
-                    ActionCam();
+                    CameraRig.I.Overview(); // nhịp chính của stream: thấy cả hai lâu đài và giữa sân
                 }
             }
         }
 
-        /// <summary>
-        /// Không có cảnh nào cần quay: nhìn vào chỗ đang có người, zoom vừa đủ thấy hết họ
-        /// (ít người thì zoom gần, đông thì lùi ra toàn cảnh). Sân trống thì toàn cảnh.
-        /// </summary>
-        void ActionCam()
+        /// <summary>Cảnh tốt nhất được phép quay lúc này (cảnh nhỏ phải đợi hết nhịp nghỉ toàn cảnh).</summary>
+        Shot Best(float now)
         {
-            var fm = FighterManager.I;
-            if (fm == null || fm.Total == 0) { CameraRig.I.Overview(); return; }
-            Vector3 sum = Vector3.zero; int n = 0;
-            foreach (Team t in new[] { Team.Blue, Team.Red })
-                foreach (var f in fm.List(t)) { sum += f.transform.position; n++; }
-            Vector3 center = sum / n;
-            float spread = 0f;
-            foreach (Team t in new[] { Team.Blue, Team.Red })
-                foreach (var f in fm.List(t)) spread = Mathf.Max(spread, (f.transform.position - center).magnitude);
-            float dist = Mathf.Clamp(spread * 2.2f + 14f, 18f, CameraRig.OverviewDistance);
-            center = Vector3.Lerp(center, Vector3.zero, Mathf.InverseLerp(18f, CameraRig.OverviewDistance, dist)); // càng xa càng về giữa sân
-            CameraRig.I.Focus(null, center, dist);
-        }
-
-        Shot Best()
-        {
+            bool smallReady = now - lastSmallEnd >= SmallCooldown;
             Shot best = null;
             foreach (var s in queue)
+            {
+                if (IsSmall(s) && !smallReady) continue;
                 if (best == null || s.Priority > best.Priority || (Mathf.Approximately(s.Priority, best.Priority) && s.Created < best.Created))
                     best = s;
+            }
             return best;
         }
     }

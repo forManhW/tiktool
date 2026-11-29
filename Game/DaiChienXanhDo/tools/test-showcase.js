@@ -3,7 +3,8 @@
 const { spawn } = require("child_process");
 const fs = require("fs"), path = require("path");
 const [repo, out] = process.argv.slice(2);
-const BASE = "http://127.0.0.1:3090";
+const BASE = `http://127.0.0.1:${process.env.PORT || 3090}`; // PORT / GAME_PORT: chạy song song khi TikTool Desktop đang mở
+const WS = `ws://127.0.0.1:${process.env.GAME_PORT || 8765}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const api = async (p, b) => { const r = await fetch(BASE + p, b === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); const t = await r.text(); try { return JSON.parse(t); } catch { return t; } };
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, "data"), { recursive: true });
@@ -14,11 +15,12 @@ fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, "d
     for (let i = 0; i < 40; i++) { try { await fetch(BASE + "/api/status"); break; } catch { await sleep(250); } }
     const s = await api("/api/sessions", { gameId: "red-blue-brawl", username: "show" });
     const q = new URL(s.gameUrl).searchParams;
-    game = spawn(path.join(repo, "Game", "DaiChienXanhDo", "Build", "DaiChienXanhDo.exe"), ["--session", q.get("session"), "--token", q.get("token"), "--test-dir", out], { stdio: "ignore" });
+    game = spawn(path.join(repo, "Game", "DaiChienXanhDo", "Build", "DaiChienXanhDo.exe"), ["--session", q.get("session"), "--token", q.get("token"), "--ws", WS, "--test-dir", out], { stdio: "ignore" });
     for (let i = 0; i < 60; i++) { await sleep(500); if (((await api("/api/sessions")) || []).some((x) => x.id === s.id && x.gameOnline)) break; }
     const sid = s.id, ev = (e) => api("/api/events", { sessionId: sid, ...e }), test = (a, p = {}) => api("/api/test", { sessionId: sid, action: a, params: p });
     const shot = async (label) => { await test("debug_screenshot"); console.log("ảnh:", label); await sleep(300); };
     for (const [g, a] of Object.entries({ "9003": "blue_superhero", "9006": "red_meteor", "9001": "blue_spawn", "9002": "red_spawn", "9011": "blue_tank", "9012": "blue_giant_robot" })) await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "gift", giftId: g, action: a, params: { amount: 1 } });
+    for (const [kw, a] of [["xanh", "blue_join"], ["đỏ", "red_join"]]) await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: [kw], action: a, params: {} });
     const names = ["Nguyễn Thảo Uyên", "Trần Minh Quân", "Lê Hoàng Yến", "Phạm Đức Anh", "Vũ Ngọc Lan", "Đặng Gia Huy", "Bùi Khánh Linh", "Đỗ Tuấn Kiệt", "Hồ Bảo Ngọc", "Ngô Thành Đạt", "Dương Mỹ Tâm", "Lý Quốc Bảo"];
     for (let i = 0; i < 12; i++) await ev({ type: "comment", text: i % 2 ? "đỏ" : "xanh", user: { id: "v" + i, nickname: names[i] } });
     await sleep(6000);

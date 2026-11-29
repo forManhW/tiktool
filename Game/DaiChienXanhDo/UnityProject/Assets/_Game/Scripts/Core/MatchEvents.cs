@@ -11,6 +11,7 @@ namespace DaiChienXanhDo
         public static MatchEvents I { get; private set; }
 
         static readonly string[] DisasterNames = { "ĐỘNG ĐẤT", "LỐC XOÁY", "NÚI LỬA PHUN TRÀO" };
+        static readonly string[] DisasterIcons = { "quake", "tornado", "volcano" };
 
         float nextX2At, x2Until;
         bool x2Warned, x2Active;
@@ -94,7 +95,7 @@ namespace DaiChienXanhDo
             disasterAt = Time.time + 3f;
             disasterKind = forceKind >= 0 && forceKind < DisasterNames.Length ? forceKind : Random.Range(0, DisasterNames.Length);
             disasterName = DisasterNames[disasterKind];
-            GameEvents.RaiseMatchEventStarted(new MatchEventNotice { Id = "disaster_warning", DisplayName = $"CẢNH BÁO {disasterName}!", Duration = 3f });
+            GameEvents.RaiseMatchEventStarted(new MatchEventNotice { Id = "disaster_warning", DisplayName = $"CẢNH BÁO {disasterName}!", Duration = 3f, IconId = DisasterIcons[disasterKind] });
             GameEvents.RaiseNotice($"CẢNH BÁO: {disasterName} sắp ập tới!", NoticeKind.Warning);
             Sfx.Warning();
         }
@@ -108,7 +109,7 @@ namespace DaiChienXanhDo
             int red = FighterManager.I.KillQuota(Team.Red, s.disasterKillPercent, s.disasterMinPerTeam);
             if (EffectManager.I != null) EffectManager.I.PlayDisaster(disasterKind, blue, red); // lính chết đúng chỗ thảm họa quét qua
             GameEvents.RaiseMatchEventEnded(new MatchEventNotice { Id = "disaster_warning", DisplayName = disasterName });
-            GameEvents.RaiseMatchEventStarted(new MatchEventNotice { Id = "disaster", DisplayName = disasterName, Duration = 0f });
+            GameEvents.RaiseMatchEventStarted(new MatchEventNotice { Id = "disaster", DisplayName = disasterName, Duration = 0f, IconId = DisasterIcons[disasterKind] });
             GameEvents.RaiseNotice($"{disasterName}! Xanh mất {blue}, Đỏ mất {red} chiến binh", NoticeKind.Warning);
             Debug.Log($"[Match] Thảm họa {disasterName}: Xanh mất {blue}, Đỏ mất {red} (chết dần theo thảm họa trong 4,5 giây)");
         }
