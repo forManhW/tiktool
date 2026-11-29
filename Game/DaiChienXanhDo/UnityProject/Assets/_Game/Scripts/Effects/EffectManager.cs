@@ -300,16 +300,32 @@ namespace DaiChienXanhDo
             for (int w = 0; w < waves; w++)
             {
                 if (w > 0) zone = EnemyCenter(enemy);
+                float power = TeamPower.Of(team);
                 for (int i = 0; i < 12; i++)
                 {
                     Vector2 r = Random.insideUnitCircle * 9f;
-                    StartCoroutine(FallingRock(Arena.Clamp(zone + new Vector3(r.x, 0f, r.y)), enemy, 2.8f, Random.Range(1.8f, 2.5f), true));
+                    StartCoroutine(FallingRock(Arena.Clamp(zone + new Vector3(r.x, 0f, r.y)), enemy, 2.8f, Random.Range(1.8f, 2.5f), true,
+                        onImpact: at => MeteorImpact(at, enemy, power, by)));
                     yield return new WaitForSeconds(0.25f);
                 }
-                Core(enemy)?.TakeDamage(80f * TeamPower.Of(team), by);
                 CameraRig.I?.Shake(0.8f, 0.4f);
                 yield return new WaitForSeconds(0.5f);
             }
+        }
+
+        const float MeteorCoreZone = 8f;          // viên rơi trong bán kính này quanh lâu đài mới trừ máu lõi
+        const float MeteorCoreDamage = 12f;       // mỗi viên trúng vùng lâu đài
+        const float MeteorVehicleDamage = 250f;   // mỗi viên trúng xe tăng/robot địch
+
+        /// <summary>Một viên thiên thạch chạm đất: phá xe tăng/robot địch gần đó; chỉ trừ lõi khi rơi trúng vùng lâu đài.</summary>
+        void MeteorImpact(Vector3 at, Team enemy, float power, Viewer by)
+        {
+            foreach (var v in Vehicle.Active.ToArray())
+            {
+                if (v == null || v.Team != enemy || !v.Alive) continue;
+                if (Flat(v.transform.position - at) <= v.HitRadius + 2.5f) v.TakeDamage(MeteorVehicleDamage * power);
+            }
+            if (Flat(CorePos(enemy) - at) <= MeteorCoreZone) Core(enemy)?.TakeDamage(MeteorCoreDamage * power, by);
         }
 
         /// <summary>Tâm đám quân địch; không còn ai thì chỗ giữa lõi địch và giữa sân.</summary>
@@ -322,7 +338,7 @@ namespace DaiChienXanhDo
             return sum / list.Count;
         }
 
-        IEnumerator FallingRock(Vector3 point, Team? victims, float killRadius, float size, bool fiery, bool volcanoSplash = false)
+        IEnumerator FallingRock(Vector3 point, Team? victims, float killRadius, float size, bool fiery, bool volcanoSplash = false, System.Action<Vector3> onImpact = null)
         {
             EnsureVfxResources();
 
@@ -484,6 +500,7 @@ namespace DaiChienXanhDo
             }
 
             if (victims.HasValue) FighterManager.I.KillInRadius(victims.Value, point, killRadius);
+            onImpact?.Invoke(point);
         }
 
         /// <summary>Sóng xung kích 2 vòng màu vàng-cam lan nhanh trên mặt đất khi thiên thạch/dung nham rơi trúng.</summary>

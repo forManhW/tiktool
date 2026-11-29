@@ -207,7 +207,38 @@ namespace DaiChienXanhDo.UI
                 iconContainer.SetActive(hasIcon);
             }
 
+            ShowAvatar(notice);
             ApplyAnimation(0f);
+        }
+
+        // Avatar người tặng (tạo lúc chạy, nằm ở mép phải banner)
+        RawImage avatarPic;
+        GameObject avatarRoot;
+        int avatarToken;
+
+        void ShowAvatar(EffectNotice notice)
+        {
+            int token = ++avatarToken;
+            if (avatarRoot != null) avatarRoot.SetActive(false);
+            string url = notice.By != null ? notice.By.AvatarUrl : null;
+            if (string.IsNullOrEmpty(url)) return;
+            AvatarCache.Get(url, tex =>
+            {
+                if (tex == null || token != avatarToken || !isShowing) return; // banner đã chuyển sang người khác
+                if (avatarRoot == null)
+                {
+                    Transform parent = animatedRect != null ? animatedRect : transform;
+                    avatarPic = AvatarCache.BuildWidget(parent, "SenderAvatar", 72f, Color.white, out avatarRoot);
+                    var rt = (RectTransform)avatarRoot.transform;
+                    rt.anchorMin = rt.anchorMax = new Vector2(1f, 0.5f);
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.anchoredPosition = new Vector2(-50f, 0f);
+                }
+                avatarPic.texture = tex;
+                AvatarCache.SetRingColor(avatarRoot, notice.Team.TeamColor());
+                avatarRoot.transform.SetAsLastSibling();
+                avatarRoot.SetActive(true);
+            });
         }
 
         Sprite ResolveIcon(string effectId)

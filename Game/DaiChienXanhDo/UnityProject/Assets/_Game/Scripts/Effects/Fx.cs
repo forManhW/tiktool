@@ -163,6 +163,19 @@ namespace DaiChienXanhDo
                 size * Random.Range(1.1f, 1.65f), Random.Range(0.7f, 1.15f), new Color(0.11f, 0.09f, 0.09f, 0.78f));
         }
 
+        /// <summary>Cột khói bốc cao từ lâu đài bị thương (cháy thì kèm lửa + tàn lửa), đủ cao để lọt vào khung hình toàn cảnh.</summary>
+        public void CastleSmoke(Vector3 pos, bool burning)
+        {
+            float shade = burning ? Random.Range(0.08f, 0.14f) : Random.Range(0.32f, 0.42f);
+            Emit(smoke, pos + Random.insideUnitSphere * 0.8f, new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(3.2f, 4.4f), Random.Range(-0.5f, 0.5f)),
+                Random.Range(2.2f, 3.2f) * (burning ? 1.35f : 1f), Random.Range(2.2f, 3.0f), new Color(shade, shade * 0.95f, shade * 0.92f, burning ? 0.85f : 0.6f));
+            if (!burning) return;
+            Emit(fire, pos + Random.insideUnitSphere * 0.7f, Vector3.up * Random.Range(1.5f, 2.6f), Random.Range(2.6f, 3.6f), Random.Range(0.45f, 0.75f), new Color(1f, Random.Range(0.35f, 0.6f), 0.06f));
+            Emit(fire, pos + Random.insideUnitSphere * 0.5f, Vector3.up * Random.Range(1.0f, 2.0f), Random.Range(1.4f, 2.0f), Random.Range(0.3f, 0.5f), new Color(1f, 0.85f, 0.35f));
+            if (Random.value < 0.5f)
+                Emit(sparks, pos, new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(4f, 7f), Random.Range(-1.5f, 1.5f)), Random.Range(0.12f, 0.22f), Random.Range(0.8f, 1.3f), new Color(1f, 0.7f, 0.2f));
+        }
+
         /// <summary>Tia tàn lửa rực bắn ngược dọc đường rơi của thiên thạch.</summary>
         public void MeteorEmbers(Vector3 pos, Vector3 trailDir, float size)
         {

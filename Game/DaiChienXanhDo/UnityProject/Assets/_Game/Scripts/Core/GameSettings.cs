@@ -11,13 +11,13 @@ namespace DaiChienXanhDo
     [Serializable]
     public class GameSettings
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
         public int version = CurrentVersion;
         public string mode = "live";              // live | manual
         public int windowSize = 1080;             // cửa sổ vuông
 
         public float coreMaxHp = 1000f;
-        public float fighterHp = 300f;            // 100 thì bị vây đánh 2–3 nhịp đã chết, quá nhanh
+        public float fighterHp = 170f;            // 300: tay đôi 24 giây mới phân thắng bại, quá lì; 100: bị vây 2–3 nhịp đã chết
         public float fighterDamage = 10f;
         public float fighterSpeed = 3.5f;
         public float punchInterval = 0.8f;
@@ -65,11 +65,13 @@ namespace DaiChienXanhDo
                     var loaded = JsonUtility.FromJson<GameSettings>(File.ReadAllText(FilePath));
                     if (loaded != null) Current = loaded;
                     // Nâng cấp file cài đặt cũ: v1 có máu lính 100, quá thấp
-                    if (Current.version < 2 && Current.fighterHp <= 100f) Current.fighterHp = 300f;
+                    if (Current.version < 2 && Current.fighterHp <= 100f) Current.fighterHp = 170f;
                     // v3: bỏ luật comment vào phe, thay dòng hướng dẫn cũ bằng lời kêu gọi tặng quà
                     if (Current.version < 3 && Current.guideLines != null)
                         for (int i = 0; i < Current.guideLines.Length; i++)
                             if (Current.guideLines[i] == OldJoinGuide) Current.guideLines[i] = new GameSettings().guideLines[0];
+                    // v4: máu lính mặc định 300 -> 170 cho nhịp đánh nhanh hơn (chỉ đổi khi streamer chưa tự chỉnh)
+                    if (Current.version < 4 && Mathf.Approximately(Current.fighterHp, 300f)) Current.fighterHp = 170f;
                     Current.version = CurrentVersion;
                 }
                 Save(); // ghi lại để file luôn có đủ trường mới

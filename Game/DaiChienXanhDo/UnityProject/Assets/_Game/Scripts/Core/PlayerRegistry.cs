@@ -42,6 +42,7 @@ namespace DaiChienXanhDo
             {
                 isNew = false;
                 if (!string.IsNullOrEmpty(info.Nickname)) viewer.Nickname = info.Nickname;
+                if (!string.IsNullOrEmpty(info.AvatarUrl)) viewer.AvatarUrl = info.AvatarUrl;
                 return viewer;
             }
             viewer = new Viewer

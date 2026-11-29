@@ -90,7 +90,36 @@ namespace DaiChienXanhDo.UI
                 bannerRoot.SetActive(true);
             }
 
+            ShowMvpAvatar(hasMvp ? mvp.AvatarUrl : null);
             ApplyAnimation(0f);
+        }
+
+        // Avatar MVP viền vàng, nhô lên trên mép banner (tạo lúc chạy)
+        RawImage mvpPic;
+        GameObject mvpAvatarRoot;
+        int mvpToken;
+
+        void ShowMvpAvatar(string url)
+        {
+            int token = ++mvpToken;
+            if (mvpAvatarRoot != null) mvpAvatarRoot.SetActive(false);
+            if (string.IsNullOrEmpty(url)) return;
+            AvatarCache.Get(url, tex =>
+            {
+                if (tex == null || token != mvpToken || !isShowing) return;
+                if (mvpAvatarRoot == null)
+                {
+                    Transform parent = animatedRect != null ? animatedRect : transform;
+                    mvpPic = AvatarCache.BuildWidget(parent, "MvpAvatar", 120f, MvpGoldColor, out mvpAvatarRoot);
+                    var rt = (RectTransform)mvpAvatarRoot.transform;
+                    rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+                    rt.pivot = new Vector2(0.5f, 0f);
+                    rt.anchoredPosition = new Vector2(0f, -18f);
+                }
+                mvpPic.texture = tex;
+                mvpAvatarRoot.transform.SetAsLastSibling();
+                mvpAvatarRoot.SetActive(true);
+            });
         }
 
         void OnRoundReset()

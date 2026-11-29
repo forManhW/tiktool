@@ -86,6 +86,27 @@ namespace DaiChienXanhDo
         public static List<DonorEntry> Top(Team team, int count) =>
             Data.donors.Where(d => d.team == team.Key()).OrderByDescending(d => d.points).Take(count).ToList();
 
+        /// <summary>Top người tặng của phe: hôm nay, chưa có thì lấy ngày gần nhất trong 7 ngày (cho Tướng tiên phong).</summary>
+        public static List<DonorEntry> RecentTop(Team team, int count)
+        {
+            var list = Top(team, count);
+            if (list.Count > 0) return list;
+            for (int back = 1; back <= 7; back++)
+            {
+                try
+                {
+                    string file = FileFor(DateTime.Now.AddDays(-back).ToString("yyyy-MM-dd"));
+                    if (!File.Exists(file)) continue;
+                    var day = JsonUtility.FromJson<DayData>(File.ReadAllText(file));
+                    if (day?.donors == null) continue;
+                    list = day.donors.Where(d => d.team == team.Key()).OrderByDescending(d => d.points).Take(count).ToList();
+                    if (list.Count > 0) return list;
+                }
+                catch (Exception e) { Debug.LogWarning($"[DailyStore] {e.Message}"); }
+            }
+            return list;
+        }
+
         public static void ResetScore()
         {
             Data.blueWins = 0; Data.redWins = 0; Data.rounds = 0;
