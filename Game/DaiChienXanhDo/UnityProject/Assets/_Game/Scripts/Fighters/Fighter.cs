@@ -12,6 +12,9 @@ namespace DaiChienXanhDo
         public Team Team { get; private set; }
         public Viewer Owner { get; private set; }
         public bool IsMain { get; private set; }
+        /// <summary>Tướng tiên phong giữ sân khi vắng quà: đánh nhau với lính địch nhưng không bao giờ đánh lõi.</summary>
+        public bool IsVanguard { get; private set; }
+        public void MarkVanguard() { IsVanguard = true; }
         public float Hp { get; private set; }
         public float MaxHp { get; private set; }
         public bool IsAlive { get; private set; }
@@ -84,7 +87,7 @@ namespace DaiChienXanhDo
         public void Init(Team team, Viewer owner, bool isMain, Vector3 position)
         {
             var s = GameSettings.Current;
-            Team = team; Owner = owner; IsMain = isMain;
+            Team = team; Owner = owner; IsMain = isMain; IsVanguard = false;
             MaxHp = s.fighterHp; Hp = MaxHp;
             IsAlive = true; dying = false;
             flung = false; vortex = null; flingVel = Vector3.zero; flingSpin = Vector3.zero;
@@ -308,6 +311,15 @@ namespace DaiChienXanhDo
                 // Mỗi lính tiếp cận từ một hướng riêng để vây quanh mục tiêu, không dồn thành một cục.
                 Vector3 side = personalOffset.sqrMagnitude > 0.01f ? personalOffset.normalized : Vector3.forward;
                 dest = aim + side * range * 0.75f;
+            }
+            else if (IsVanguard)
+            {
+                // Tiên phong không phá lõi: hết địch thì về giữ vị trí giữa sân bên phe mình
+                Vector3 home = Arena.CorePosition(Team);
+                Vector3 rally = Vector3.Lerp(home, Vector3.zero, 0.55f) + personalOffset * 1.5f;
+                range = 0f;
+                aim = rally;
+                dest = rally;
             }
             else
             {

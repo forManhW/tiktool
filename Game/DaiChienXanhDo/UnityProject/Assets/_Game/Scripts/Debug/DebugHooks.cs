@@ -46,6 +46,13 @@ namespace DaiChienXanhDo
                     if (MatchEvents.I == null) return (false, "Chưa sẵn sàng");
                     MatchEvents.I.TriggerDisaster(action == "debug_quake" ? 0 : action == "debug_tornado" ? 1 : 2);
                     return (true, null);
+                case "debug_view_blue_core": case "debug_view_red_core":
+                    // Chuyển sang chế độ Thường và đặt camera nhìn thẳng vào lâu đài (để chụp khói/lửa lâu đài)
+                    var core = MatchManager.I != null ? MatchManager.I.Core(action == "debug_view_blue_core" ? Team.Blue : Team.Red) : null;
+                    if (core == null || CameraRig.I == null) return (false, "Chưa sẵn sàng");
+                    if (GameState.Mode != GameMode.Manual) GameState.ToggleMode();
+                    CameraRig.I.Focus(null, core.transform.position, 34f);
+                    return (true, null);
                 case "debug_toggle_mode":
                     GameState.ToggleMode();
                     LogState("mode");

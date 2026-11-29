@@ -65,6 +65,7 @@ namespace DaiChienXanhDo.UI
 
         void Awake()
         {
+            lowHpThreshold = Mathf.Max(lowHpThreshold, 0.25f); // nhấp nháy đỏ cùng mốc lâu đài cháy rực (prefab cũ lưu 0.2)
             if (parentCanvas == null) parentCanvas = GetComponentInParent<Canvas>();
             if (containerRect == null) containerRect = transform as RectTransform;
 

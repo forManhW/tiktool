@@ -5,7 +5,7 @@ namespace DaiChienXanhDo
 {
     /// <summary>
     /// Xe tăng / robot triệu hồi: có máu, thanh máu và tên người triệu hồi trên đầu.
-    /// Máu tự cạn dần theo thời gian tồn tại; lính phe địch đứng sát sẽ đấm làm mất máu nhanh hơn. Hết máu thì nổ.
+    /// Máu chỉ mất khi bị đánh (lính vây đấm, đạn xe tăng, robot đấm). Hết máu, hoặc hết thời gian tồn tại, thì nổ.
     /// </summary>
     public class Vehicle : MonoBehaviour
     {
@@ -37,7 +37,9 @@ namespace DaiChienXanhDo
         /// <summary>Bị lính địch đấm.</summary>
         public void TakeDamage(float amount) { if (Alive) Hp = Mathf.Max(0f, Hp - amount); }
 
-        float decayPerSecond, hitRadius, enemyDps, nextHitFx;
+        float lifeLeft, hitRadius, enemyDps, nextHitFx;
+        /// <summary>Giây còn lại trước khi hết thời gian tồn tại (chỉ trôi khi trận đang đánh).</summary>
+        public float LifeLeft => lifeLeft;
         Transform bar, fill;
         TextMeshPro label;
 
@@ -45,7 +47,7 @@ namespace DaiChienXanhDo
         {
             Team = team; Owner = owner;
             MaxHp = maxHp; Hp = maxHp;
-            decayPerSecond = maxHp / Mathf.Max(1f, lifetime);
+            lifeLeft = Mathf.Max(1f, lifetime);
             this.hitRadius = hitRadius;
             enemyDps = GameSettings.Current.fighterDamage * 0.8f;
 
@@ -83,8 +85,8 @@ namespace DaiChienXanhDo
             var match = MatchManager.I;
             if (match != null && match.IsFighting && Alive)
             {
-                float dt = Time.deltaTime;
-                Hp = Mathf.Max(0f, Hp - decayPerSecond * dt); // tự cạn theo thời gian; lính địch vây đánh thì mất thêm (TakeDamage)
+                lifeLeft -= Time.deltaTime;          // không tự tụt máu; hết giờ tồn tại thì nổ
+                if (lifeLeft <= 0f) Hp = 0f;
             }
 
             var cam = CameraRig.I != null ? CameraRig.I.cam : null;

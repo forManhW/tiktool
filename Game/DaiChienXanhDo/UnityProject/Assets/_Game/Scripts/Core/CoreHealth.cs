@@ -44,7 +44,47 @@ namespace DaiChienXanhDo
         }
 
         Transform castle;
-        float nextRubbleAt;
+        float nextRubbleAt, nextSmokeAt;
+
+        // Khung bao thật của mô hình lâu đài để đặt khói/lửa lên MÁI (không lọt vào trong tường)
+        Bounds castleBounds;
+        bool boundsReady;
+        Vector3[] smokePoints;
+
+        void EnsureSmokePoints()
+        {
+            if (boundsReady) return;
+            boundsReady = true;
+            var root = castle != null ? castle : transform;
+            bool has = false;
+            foreach (var rd in root.GetComponentsInChildren<Renderer>())
+            {
+                if (rd is ParticleSystemRenderer) continue;
+                if (!has) { castleBounds = rd.bounds; has = true; } else castleBounds.Encapsulate(rd.bounds);
+            }
+            if (!has) castleBounds = new Bounds(transform.position + Vector3.up * 5f, new Vector3(6f, 10f, 6f));
+            // 4 điểm trên mái quanh tháp chính, cao ~80% chiều cao lâu đài
+            Vector3 c = castleBounds.center, e = castleBounds.extents;
+            float y = castleBounds.min.y + castleBounds.size.y * 0.8f;
+            smokePoints = new[]
+            {
+                new Vector3(c.x - e.x * 0.45f, y, c.z + e.z * 0.3f), new Vector3(c.x + e.x * 0.4f, y - 1f, c.z - e.z * 0.35f),
+                new Vector3(c.x, y + 1.2f, c.z), new Vector3(c.x - e.x * 0.2f, y - 1.5f, c.z - e.z * 0.45f),
+            };
+        }
+
+        /// <summary>Lâu đài bị thương: dưới 50% bốc khói nhẹ, dưới 25% cháy rực + khói đen dày, để người xem thấy cần vào cứu.</summary>
+        void DamageSmoke()
+        {
+            float r = Ratio;
+            if (r >= 0.5f || Time.time < nextSmokeAt || Fx.I == null) return;
+            EnsureSmokePoints();
+            bool burning = r < 0.25f;
+            nextSmokeAt = Time.time + (burning ? 0.05f : 0.14f);
+            int points = burning ? smokePoints.Length : 2;
+            var p = smokePoints[Random.Range(0, points)] + Random.insideUnitSphere * 0.6f;
+            Fx.I.CastleSmoke(p, burning);
+        }
 
         void Update()
         {
@@ -63,6 +103,7 @@ namespace DaiChienXanhDo
                 return;
             }
             if (castle != null && castle.localPosition.y < 0f) { castle.localPosition = Vector3.zero; castle.localRotation = Quaternion.Euler(0f, castle.localEulerAngles.y, 0f); }
+            DamageSmoke();
             float s = Time.time < shakeUntil ? 1f + Random.Range(-0.03f, 0.03f) : 1f;
             transform.localScale = Vector3.Lerp(transform.localScale, baseScale * s, 20f * Time.deltaTime);
         }
