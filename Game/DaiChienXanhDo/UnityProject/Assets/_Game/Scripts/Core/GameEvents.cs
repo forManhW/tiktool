@@ -24,6 +24,7 @@ namespace DaiChienXanhDo
         public float Duration;       // giây, 0 nếu tức thời
         public bool HasTeam;
         public Team Team;            // chỉ có nghĩa khi HasTeam
+        public string IconId;        // ảnh minh họa trên banner: quake | tornado | volcano (Resources/UI/Icons/icon_<id>), có thể rỗng
     }
 
     public enum NoticeKind { Info, Join, Gift, Warning, Guide }

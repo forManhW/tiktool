@@ -19,6 +19,7 @@ namespace DaiChienXanhDo
         public string Nickname;
         public string AvatarUrl;
         public Team Team;                 // phe của lệnh đầu tiên trong ván
+        public Team SupportTeam;          // phe người đó tặng quà gần nhất (dùng cho ally_*)
         public Fighter Fighter;           // nhân vật chính, null khi đã chết
         public int RoundPoints;           // điểm đóng góp trong ván
         public float LastActionTime;
@@ -49,6 +50,7 @@ namespace DaiChienXanhDo
                 Nickname = string.IsNullOrEmpty(info.Nickname) ? info.Id : info.Nickname,
                 AvatarUrl = info.AvatarUrl,
                 Team = team,
+                SupportTeam = team,
             };
             viewers[info.Id] = viewer;
             isNew = true;

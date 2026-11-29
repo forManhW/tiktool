@@ -14,7 +14,9 @@ namespace DaiChienXanhDo
 
         const float BigEffectSpacing = 3f;
         const float TornadoHeight = 16f;
-        const float TornadoKillRadius = 5f;
+        const float TornadoBaseRadius = 5f;                                 // bán kính hút trong mesh gốc
+        const float TornadoScale = 1.25f;                                   // phóng to cả cột lốc cho rõ trên điện thoại
+        const float TornadoKillRadius = TornadoBaseRadius * TornadoScale;
 
         static readonly int SpeedId = Animator.StringToHash("Speed");
         static readonly int PunchId = Animator.StringToHash("Punch");
@@ -35,10 +37,11 @@ namespace DaiChienXanhDo
             mpb = new MaterialPropertyBlock();
         }
 
-        public void Play(EffectDef def, Team team, Viewer by, Fighter actor, int amount)
+        /// <param name="freshActor">actor là nhân vật chính vừa được tạo bởi chính lệnh này: tính nó là 1 trong số lính/siêu nhân được gọi, không đẻ dư.</param>
+        public void Play(EffectDef def, Team team, Viewer by, Fighter actor, int amount, bool freshActor = false)
         {
             if (def.Tier >= 4) { bigQueue.Enqueue(new Job { Def = def, Team = team, By = by, Amount = amount }); return; }
-            PlaySmall(def, team, by, actor, amount);
+            PlaySmall(def, team, by, actor, amount, freshActor);
         }
 
         void Update()
@@ -53,14 +56,14 @@ namespace DaiChienXanhDo
 
         // ---------------- Bậc 0–3 ----------------
 
-        void PlaySmall(EffectDef def, Team team, Viewer by, Fighter actor, int amount)
+        void PlaySmall(EffectDef def, Team team, Viewer by, Fighter actor, int amount, bool freshActor)
         {
             switch (def.Id)
             {
                 case "spawn":
-                    // Triệu hồi lính mang tên người tặng
-                    int made = 0;
-                    for (int i = 0; i < amount; i++)
+                    // Triệu hồi lính mang tên người tặng (nhân vật chính vừa tạo được tính là 1 lính)
+                    int made = freshActor ? 1 : 0;
+                    for (int i = made; i < amount; i++)
                     {
                         var f = FighterManager.I.Spawn(team, by, false);
                         if (f == null) continue;
@@ -75,7 +78,9 @@ namespace DaiChienXanhDo
                 case "superhero":
                     // Triệu hồi siêu nhân mang tên người tặng: to, bay, mạnh x5, chịu đòn tốt, sống tới khi bị hạ
                     Fighter first = null;
-                    for (int i = 0; i < Mathf.Clamp(amount, 1, 10); i++)
+                    int heroes = Mathf.Clamp(amount, 1, 10), startAt = 0;
+                    if (freshActor && actor != null) { actor.MakeSuper(100000f); first = actor; startAt = 1; } // nhân vật chính vừa tạo hóa siêu nhân luôn
+                    for (int i = startAt; i < heroes; i++)
                     {
                         var hero = FighterManager.I.Spawn(team, by, false);
                         if (hero == null) { TeamPower.AddLikePower(team, 5); continue; }
@@ -119,7 +124,10 @@ namespace DaiChienXanhDo
         {
             Team enemy = team.Other();
             Announce(CommandRouter.Effects["lightning"], team, by, strikes, null, Vector3.Lerp(CorePos(enemy), Vector3.zero, 0.5f));
-            for (int s = 0; s < Mathf.Clamp(strikes, 1, 10); s++)
+            int waves = Mathf.Clamp(strikes, 1, 10);
+            StartCoroutine(StormDim(0.6f + waves * 0.55f)); // trời tối lại khi giông kéo tới
+            yield return new WaitForSeconds(0.25f);
+            for (int s = 0; s < waves; s++)
             {
                 var targets = FighterManager.I.RandomAlive(enemy, 5);
                 if (targets.Count == 0)
@@ -127,19 +135,44 @@ namespace DaiChienXanhDo
                     Strike(CorePos(enemy));
                     Core(enemy)?.TakeDamage(30f * TeamPower.Of(team), by);
                 }
-                foreach (var f in targets) { Strike(f.transform.position); f.Die(); }
+                foreach (var f in targets)
+                {
+                    Vector3 at = f.transform.position;
+                    Strike(at);
+                    Vector2 r = Random.insideUnitCircle.normalized;
+                    f.DieFlung(new Vector3(r.x * 2f, 7f, r.y * 2f)); // bị sét đánh bật tung lên
+                }
                 Sfx.Thunder();
-                if (s == 0) CameraRig.I?.Shake(0.6f, 0.35f); // chỉ rung ở cú sét đầu
-                yield return new WaitForSeconds(0.45f);
+                if (s == 0) CameraRig.I?.Shake(0.5f, 0.3f); // chỉ rung ở cú sét đầu
+                yield return new WaitForSeconds(0.55f);
             }
         }
 
         void Strike(Vector3 at)
         {
-            Bolt(at);
-            Fx.I.Flash(at + Vector3.up * 0.8f, 5f, new Color(0.7f, 0.85f, 1f));
-            Fx.I.Dust(at, 1.2f);
+            StartCoroutine(Bolt(at));
+            Fx.I.Flash(at + Vector3.up * 1.2f, 7f, new Color(0.6f, 0.8f, 1f));
+            Fx.I.Flash(at + Vector3.up * 0.3f, 3.5f, Color.white);
+            Fx.I.Dust(at, 1.8f);
+            StartCoroutine(ImpactShockwave(at, 4.2f, 0.4f, electric: true));
+            StartCoroutine(ScorchedCrater(at, 1.6f, 3f, false));
         }
+
+        /// <summary>Làm tối ánh nắng trong lúc giông sét rồi trả lại như cũ.</summary>
+        IEnumerator StormDim(float seconds)
+        {
+            var sun = RenderSettings.sun;
+            if (sun == null) yield break;
+            if (stormDepth++ == 0) sunBase = sun.intensity;
+            float target = sunBase * 0.45f;
+            for (float t = 0f; t < 0.25f && sun != null; t += Time.deltaTime) { sun.intensity = Mathf.Lerp(sunBase, target, t / 0.25f); yield return null; }
+            yield return new WaitForSeconds(Mathf.Max(0f, seconds - 0.5f));
+            if (--stormDepth > 0) yield break;
+            for (float t = 0f; t < 0.4f && sun != null; t += Time.deltaTime) { sun.intensity = Mathf.Lerp(target, sunBase, t / 0.4f); yield return null; }
+            if (sun != null) sun.intensity = sunBase;
+        }
+        int stormDepth;
+        float sunBase;
 
         IEnumerator Tank(Team team, Viewer by, int index)
         {
@@ -152,46 +185,110 @@ namespace DaiChienXanhDo
             if (index == 0) Announce(CommandRouter.Effects["tank"], team, by, 1, tank.transform, start); // một lượt quà = một thông báo
             Fx.I.Dust(start, 2.5f);
 
-            float end = Time.time + 20f, nextCrush = 0f, nextShot = Time.time + 1f, nextDust = 0f;
+            // Ưu tiên: xe tăng/robot địch (lao tới đấu súng) > lính địch chặn đường trong tầm > lõi địch khi đã vào tầm.
+            float nextCrush = 0f, nextShot = Time.time + 1.2f, nextDust = 0f, nextPick = 0f;
+            Vehicle foeVehicle = null;
+            Fighter foeFighter = null;
             while (tank != null && tankHp.Alive)
             {
-                Vector3 target = CorePos(enemy);
-                Vector3 to = target - tank.transform.position; to.y = 0f;
-                bool moving = to.magnitude > 6f;
-                if (moving) tank.transform.position += to.normalized * 4f * Time.deltaTime;
-                if (to.sqrMagnitude > 0.01f) tank.transform.rotation = Quaternion.Slerp(tank.transform.rotation, Quaternion.LookRotation(to.normalized), 4f * Time.deltaTime);
-                if (moving && Time.time >= nextDust) { nextDust = Time.time + 0.15f; Fx.I.Dust(tank.transform.position - tank.transform.forward * 1.5f, 0.6f); }
-                if (Time.time >= nextCrush) { nextCrush = Time.time + 0.2f; FighterManager.I.KillInRadius(enemy, tank.transform.position, 2f); }
-                if (Time.time >= nextShot)
+                Vector3 pos = tank.transform.position;
+                if (Time.time >= nextPick)
                 {
-                    nextShot = Time.time + 2f;
-                    Vector3 muzzle = tank.transform.position + tank.transform.forward * 2.4f + Vector3.up * 1.4f;
+                    nextPick = Time.time + 0.3f;
+                    foeVehicle = Vehicle.Nearest(enemy, pos, out _);
+                    foeFighter = NearestFighterInRange(enemy, pos, TankRange);
+                }
+                bool duel = foeVehicle != null && foeVehicle.Alive;
+                Vector3 goal = duel ? foeVehicle.transform.position : CorePos(enemy);
+                Vector3 to = goal - pos; to.y = 0f;
+                float stop = duel ? TankRange * 0.75f : 6f;
+                bool moving = to.magnitude > stop;
+                if (moving) tank.transform.position += to.normalized * 4f * Time.deltaTime;
+
+                // Chọn thứ để bắn: chỉ bắn khi mục tiêu nằm trong tầm
+                int shotKind = 0; // 0 không bắn, 1 xe/robot, 2 lính, 3 lõi
+                Vector3 aim = goal;
+                if (duel && Flat(foeVehicle.transform.position - pos) <= TankRange) { shotKind = 1; aim = foeVehicle.transform.position; }
+                else if (foeFighter != null && foeFighter.IsAlive) { shotKind = 2; aim = foeFighter.transform.position; }
+                else if (!duel && Flat(CorePos(enemy) - pos) <= TankRange) { shotKind = 3; aim = CorePos(enemy); }
+
+                Vector3 face = (shotKind != 0 && !moving) ? aim - pos : to; face.y = 0f;
+                if (face.sqrMagnitude > 0.01f) tank.transform.rotation = Quaternion.Slerp(tank.transform.rotation, Quaternion.LookRotation(face.normalized), 4f * Time.deltaTime);
+                if (moving && Time.time >= nextDust) { nextDust = Time.time + 0.15f; Fx.I.Dust(pos - tank.transform.forward * 1.5f, 0.6f); }
+                if (Time.time >= nextCrush) { nextCrush = Time.time + 0.2f; FighterManager.I.KillInRadius(enemy, pos, 2f); }
+                if (shotKind != 0 && Time.time >= nextShot)
+                {
+                    nextShot = Time.time + 1.6f;
+                    Vector3 dir = aim - pos; dir.y = 0f; dir = dir.sqrMagnitude > 0.01f ? dir.normalized : tank.transform.forward;
+                    Vector3 muzzle = pos + dir * 2.4f + Vector3.up * 1.4f;
                     Fx.I.Flash(muzzle, 2.5f, new Color(1f, 0.8f, 0.4f));
                     Fx.I.Dust(muzzle, 0.9f);
                     Sfx.TankShot();
-                    StartCoroutine(Shell(muzzle, target + Vector3.up, team, by, 20f));
+                    var hitVehicle = shotKind == 1 ? foeVehicle : null;
+                    float power = TeamPower.Of(team);
+                    StartCoroutine(Shell(muzzle, aim + Vector3.up, at =>
+                    {
+                        if (shotKind == 1) { if (hitVehicle != null) hitVehicle.TakeDamage(70f * power); }
+                        else if (shotKind == 2) SplashFighters(enemy, at, 2.4f, 150f * power);
+                        else Core(enemy)?.TakeDamage(20f * power, by);
+                    }));
                 }
                 yield return null;
             }
             if (tank != null) { Fx.I.Explosion(tank.transform.position + Vector3.up, 1.4f); Sfx.Explosion(0.9f); Destroy(tank); }
         }
 
-        IEnumerator Shell(Vector3 from, Vector3 to, Team team, Viewer by, float coreDamage)
+        const float TankRange = 14f;
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
+
+        /// <summary>Lính địch gần nhất trong tầm; Siêu Chiến Binh được ưu tiên như mục tiêu gần hơn 6m.</summary>
+        static Fighter NearestFighterInRange(Team enemy, Vector3 from, float range)
+        {
+            Fighter best = null;
+            float bestScore = float.MaxValue;
+            foreach (var f in FighterManager.I.List(enemy))
+            {
+                float d = Flat(f.transform.position - from);
+                if (d > range) continue;
+                float score = d - (f.IsSuper ? 6f : 0f);
+                if (score < bestScore) { bestScore = score; best = f; }
+            }
+            return best;
+        }
+
+        /// <summary>Đạn nổ: lính thường trong vùng chết, Siêu Chiến Binh chỉ mất máu.</summary>
+        static void SplashFighters(Team team, Vector3 center, float radius, float superDamage)
+        {
+            var list = FighterManager.I.List(team);
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (i >= list.Count) continue;
+                var f = list[i];
+                Vector3 d = f.transform.position - center; d.y = 0f;
+                if (d.sqrMagnitude > radius * radius) continue;
+                if (f.IsSuper) f.TakeHit(superDamage, d.normalized * 4f);
+                else f.DieFlung(d.normalized * 3f + Vector3.up * 6f);
+            }
+        }
+
+        IEnumerator Shell(Vector3 from, Vector3 to, System.Action<Vector3> onHit)
         {
             var shell = Track(GameObject.CreatePrimitive(PrimitiveType.Sphere));
             Destroy(shell.GetComponent<Collider>());
             shell.transform.localScale = Vector3.one * 0.45f;
             SetMat(shell, GameAssets.I.meteorMaterial);
-            for (float t = 0f; t < 1f && shell != null; t += Time.deltaTime / 0.5f)
+            float flight = Mathf.Lerp(0.35f, 0.6f, Mathf.InverseLerp(4f, TankRange, Flat(to - from)));
+            for (float t = 0f; t < 1f && shell != null; t += Time.deltaTime / flight)
             {
-                shell.transform.position = Vector3.Lerp(from, to, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 3f;
+                shell.transform.position = Vector3.Lerp(from, to, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 2f;
                 Fx.I.FireTrail(shell.transform.position, 0.35f);
                 yield return null;
             }
             if (shell != null) Destroy(shell);
             Fx.I.Explosion(to, 1f);
             Sfx.Explosion(0.8f);
-            Core(team.Other())?.TakeDamage(coreDamage * TeamPower.Of(team), by);
+            onHit?.Invoke(to);
         }
 
         IEnumerator Meteor(Team team, Viewer by, int waves)
@@ -210,7 +307,7 @@ namespace DaiChienXanhDo
                     yield return new WaitForSeconds(0.25f);
                 }
                 Core(enemy)?.TakeDamage(80f * TeamPower.Of(team), by);
-                CameraRig.I?.Shake(0.9f, 0.6f);
+                CameraRig.I?.Shake(0.8f, 0.4f);
                 yield return new WaitForSeconds(0.5f);
             }
         }
@@ -390,7 +487,7 @@ namespace DaiChienXanhDo
         }
 
         /// <summary>Sóng xung kích 2 vòng màu vàng-cam lan nhanh trên mặt đất khi thiên thạch/dung nham rơi trúng.</summary>
-        IEnumerator ImpactShockwave(Vector3 point, float maxRadius, float duration)
+        IEnumerator ImpactShockwave(Vector3 point, float maxRadius, float duration, bool electric = false, bool seismic = false)
         {
             EnsureVfxResources();
             var root = Track(new GameObject("ImpactShockwave"));
@@ -415,8 +512,22 @@ namespace DaiChienXanhDo
                 lead.transform.localScale = new Vector3(rLead, 1f, rLead);
                 trailRing.transform.localScale = new Vector3(rTrail, 1f, rTrail);
 
-                Color leadCol = Color.Lerp(new Color(1f, 0.94f, 0.68f, fade * 0.92f), new Color(1f, 0.52f, 0.1f, fade * 0.8f), p);
-                Color trailCol = new Color(1f, 0.32f, 0.05f, fade * 0.72f);
+                Color leadCol, trailCol;
+                if (electric)
+                {
+                    leadCol = Color.Lerp(new Color(0.9f, 0.97f, 1f, fade), new Color(0.35f, 0.65f, 1f, fade * 0.85f), p);
+                    trailCol = new Color(0.25f, 0.5f, 1f, fade * 0.7f);
+                }
+                else if (seismic)
+                {
+                    leadCol = new Color(1f, 0.78f, 0.35f, fade * 0.4f);
+                    trailCol = new Color(0.75f, 0.45f, 0.2f, fade * 0.28f);
+                }
+                else
+                {
+                    leadCol = Color.Lerp(new Color(1f, 0.94f, 0.68f, fade * 0.92f), new Color(1f, 0.52f, 0.1f, fade * 0.8f), p);
+                    trailCol = new Color(1f, 0.32f, 0.05f, fade * 0.72f);
+                }
                 SetBlockColor(leadR, ToLinearColor(leadCol, 1.68f));
                 SetBlockColor(trailR, ToLinearColor(trailCol, 1.38f));
                 yield return null;
@@ -491,21 +602,37 @@ namespace DaiChienXanhDo
             Fx.I.Explosion(land, 1.2f);
             Sfx.Stomp(); Sfx.Explosion(1f);
             FighterManager.I.KillInRadius(enemy, land, 4f);
-            CameraRig.I?.Shake(1.5f, 0.8f);
+            CameraRig.I?.Shake(1.1f, 0.5f);
 
-            float end = Time.time + 25f, nextStomp = 0f;
+            // Ưu tiên lao vào đấm xe tăng/robot địch; hạ xong mới tiến vào phá lõi. Lính trên đường bị giẫm.
+            float nextStomp = 0f, nextPick = 0f;
+            Vehicle foe = null;
             while (robot != null && robotHp.Alive)
             {
-                Vector3 to = CorePos(enemy) - robot.transform.position; to.y = 0f;
-                bool atCore = to.magnitude < 5f;
-                if (!atCore) robot.transform.position += to.normalized * 3.5f * Time.deltaTime;
-                if (anim != null) anim.SetFloat(SpeedId, atCore ? 0f : 3.5f);
+                Vector3 pos = robot.transform.position;
+                if (Time.time >= nextPick) { nextPick = Time.time + 0.3f; foe = Vehicle.Nearest(enemy, pos, out _); }
+                bool duel = foe != null && foe.Alive;
+                Vector3 goal = duel ? foe.transform.position : CorePos(enemy);
+                Vector3 to = goal - pos; to.y = 0f;
+                float reach = duel ? foe.HitRadius + 3.2f : 5f;
+                bool atTarget = to.magnitude < reach;
+                if (!atTarget) robot.transform.position += to.normalized * 3.5f * Time.deltaTime;
+                if (anim != null) anim.SetFloat(SpeedId, atTarget ? 0f : 3.5f);
                 if (to.sqrMagnitude > 0.01f) robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(to.normalized), 3f * Time.deltaTime);
                 if (Time.time >= nextStomp)
                 {
-                    nextStomp = Time.time + (atCore ? 1f : 0.45f);
+                    nextStomp = Time.time + (atTarget ? 0.9f : 0.45f);
                     FighterManager.I.KillInRadius(enemy, robot.transform.position, 3.5f);
-                    if (atCore)
+                    if (atTarget && duel)
+                    {
+                        if (anim != null) anim.SetTrigger(PunchId);
+                        Vector3 hit = Vector3.Lerp(pos, foe.transform.position, 0.75f) + Vector3.up * 2f;
+                        Fx.I.Explosion(hit, 1f);
+                        Fx.I.Flash(hit, 4f, new Color(1f, 0.85f, 0.5f));
+                        Sfx.Stomp(); Sfx.Explosion(0.6f);
+                        foe.TakeDamage(160f * TeamPower.Of(team));
+                    }
+                    else if (atTarget)
                     {
                         if (anim != null) anim.SetTrigger(PunchId);
                         Vector3 hit = Vector3.Lerp(robot.transform.position, CorePos(enemy), 0.7f) + Vector3.up * 2.5f;
@@ -537,26 +664,34 @@ namespace DaiChienXanhDo
             const float duration = 4.5f;
             if (kind == 1)
             {
-                // Lốc xoáy: đi từ mép này qua giữa sân sang mép kia, cuốn lính trong bán kính 5m
-                float ang = Random.Range(0f, Mathf.PI * 2f);
-                Vector3 a = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * Arena.HalfSize * 0.95f;
-                Vector3 b = -a + new Vector3(Random.Range(-6f, 6f), 0f, Random.Range(-6f, 6f));
-                CameraRig.I?.Shake(0.5f, duration);
+                // Lốc xoáy: mọc lên ở mép sân gần đám đông, lao vào chỗ đông lính, hút lính xung quanh vào,
+                // cuốn bay xoay vòng lên trời rồi văng ra. Không rung màn hình để nhìn rõ cột gió.
+                Vector3 crowd = CrowdCenter();
+                Vector3 fromDir = crowd.sqrMagnitude > 1f ? -crowd.normalized : new Vector3(Mathf.Cos(Random.value * 6.28f), 0f, Mathf.Sin(Random.value * 6.28f));
+                fromDir = Quaternion.Euler(0f, Random.Range(-50f, 50f), 0f) * fromDir;
+                Vector3 p = Arena.Clamp(crowd + fromDir * 22f);
                 var rig = MakeTornado();
                 Track(rig.root);
+                const float linger = 1.3f; // ở lại thêm để hút nốt người còn thiếu rồi mới tan
 
                 Vector2 coreUv = Vector2.zero, midUv = Vector2.zero, ribbonUv = Vector2.zero;
-                float nextKill = 0f;
-                for (float t = 0f; t < duration; t += Time.deltaTime)
+                float nextKill = 0f, nextGoal = 0f;
+                Vector3 goal = crowd;
+                bool sweptRest = false;
+                for (float t = 0f; t < duration + linger; t += Time.deltaTime)
                 {
                     float dt = Time.deltaTime;
-                    Vector3 p = Vector3.Lerp(a, b, t / duration) + new Vector3(Mathf.Sin(t * 3f), 0f, Mathf.Cos(t * 2.3f)) * 2f;
-                    float grow = Mathf.Clamp01(t / 0.55f) * Mathf.Clamp01((duration - t) / 0.55f); // mọc lên rồi tan dần
+                    if (Time.time >= nextGoal) { nextGoal = Time.time + 0.4f; goal = NearestVictim(p, quota, out _) ?? crowd; }
+                    Vector3 step = goal - p; step.y = 0f;
+                    if (t < duration && step.magnitude > 0.5f) p += step.normalized * Mathf.Min(step.magnitude, 7.5f * dt);
+                    p = Arena.Clamp(p);
+                    Vector3 wobble = new Vector3(Mathf.Sin(t * 3f), 0f, Mathf.Cos(t * 2.3f)) * 1.2f;
+                    float grow = Mathf.Clamp01(t / 0.55f) * Mathf.Clamp01((duration + linger - t) / 0.55f); // mọc lên rồi tan dần
                     float horiz = Mathf.Lerp(0.25f, 1f, grow);
 
                     if (rig.root != null)
                     {
-                        rig.root.transform.position = p;
+                        rig.root.transform.position = p + wobble;
                         rig.funnelBody.localScale = new Vector3(horiz, Mathf.Max(0.05f, grow), horiz);
                         rig.groundSuction.localScale = new Vector3(horiz, 1f, horiz);
 
@@ -594,52 +729,78 @@ namespace DaiChienXanhDo
                         }
                     }
 
-                    Fx.I.Tornado(p, Time.time);
-                    if (Time.time >= nextKill) { nextKill = Time.time + 0.12f; KillNear(p, TornadoKillRadius, quota); }
+                    Fx.I.Tornado(p + wobble, Time.time);
+                    Transform eye = rig.root != null ? rig.root.transform : null;
+                    PullToward(p + wobble, TornadoKillRadius * 2.4f, 3.2f * dt);
+                    if (t < duration && Time.time >= nextKill) { nextKill = Time.time + 0.12f; KillNear(p + wobble, TornadoKillRadius, quota, eye); }
+                    if (t >= duration && !sweptRest)
+                    {
+                        // Hết giờ mà chưa đủ số: hút nốt những người gần lốc nhất vào (không chết ngẫu nhiên ở chỗ khác)
+                        sweptRest = true;
+                        for (int k = 0; k < 2; k++)
+                            foreach (var f in NearestFighters((Team)k, p, quota[k])) { f.DieInVortex(eye, 1.1f); quota[k]--; }
+                    }
                     yield return null;
                 }
-                if (rig.root != null) Destroy(rig.root);
+                if (rig.root != null) Destroy(rig.root, 0.05f);
             }
             else if (kind == 0)
             {
-                // Động đất: rung mạnh, 6 vết nứt địa chấn phát sáng xé toạc mặt đất + cột bụi & đá văng
-                CameraRig.I?.Shake(1.6f, duration);
-                float baseAngle = Random.Range(0f, Mathf.PI * 2f);
-                for (int f = 0; f < 6; f++)
+                // Động đất: 4 cú chấn động ngắn. Mỗi cú mở thêm khe nứt to sâu ngay chỗ đông người, mảng đá trồi lên
+                // dọc khe, sóng địa chấn lan khắp sân; lính đứng gần khe bị hất tung lên rồi gục.
+                const int pulses = 4;
+                var cracks = new List<(Vector3 origin, Vector3 dir, float len, float width)>();
+                for (int pulse = 0; pulse < pulses; pulse++)
                 {
-                    float ang = baseAngle + f * (Mathf.PI * 2f / 6f) + Random.Range(-0.28f, 0.28f);
-                    Vector3 dir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
-                    Vector3 origin = dir * Random.Range(-4f, 4f) + new Vector3(-dir.z, 0f, dir.x) * Random.Range(-6f, 6f);
-                    float len = Random.Range(11f, 18f);
-                    float width = Random.Range(1.8f, 2.7f);
-                    StartCoroutine(QuakeFissure(Arena.Clamp(origin), ang, len, width, duration + 2.0f, delay: (f / 2) * 0.45f));
-                }
+                    CameraRig.I?.Shake(0.9f, 0.35f);
+                    StartCoroutine(ImpactShockwave(Vector3.zero, Arena.HalfSize * 1.25f, 0.9f, seismic: true));
 
-                for (int wave = 0; wave < 6; wave++)
-                {
-                    for (int d = 0; d < 5; d++)
+                    // Mở 1–2 khe nứt mới, đặt qua chỗ có nạn nhân để người chết là người đứng gần khe
+                    int newCracks = pulse == 0 ? 2 : 1;
+                    for (int c = 0; c < newCracks; c++)
                     {
-                        var gp = new Vector3(Random.Range(-Arena.HalfSize * 0.88f, Arena.HalfSize * 0.88f), 0f, Random.Range(-Arena.HalfSize * 0.88f, Arena.HalfSize * 0.88f));
-                        Fx.I.QuakeBurst(gp, Random.Range(0.95f, 1.45f));
-                        if (d < 2) StartCoroutine(BouncingRock(gp));
+                        Vector3 focus = NearestVictim(CrowdCenter() + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f)), quota, out _) ?? CrowdCenter();
+                        float ang = Random.Range(0f, Mathf.PI * 2f);
+                        Vector3 dir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
+                        float len = Random.Range(16f, 24f);
+                        float width = Random.Range(2.8f, 3.8f);
+                        Vector3 origin = Arena.Clamp(focus - dir * len * 0.5f);
+                        cracks.Add((origin, dir, len, width));
+                        StartCoroutine(QuakeFissure(origin, ang, len, width, duration + 2.5f - pulse * (duration / pulses), delay: 0f));
+                        for (int s = 0; s < 5; s++)
+                        {
+                            float along = Random.Range(0.12f, 0.88f) * len;
+                            float side = (s % 2 == 0 ? 1f : -1f) * width * Random.Range(0.55f, 0.8f);
+                            StartCoroutine(RisingSlab(origin + dir * along + new Vector3(-dir.z, 0f, dir.x) * side, dir, side > 0f, duration + 1.5f - pulse * (duration / pulses)));
+                        }
                     }
+                    for (int d = 0; d < 3; d++)
+                    {
+                        var gp = new Vector3(Random.Range(-Arena.HalfSize * 0.85f, Arena.HalfSize * 0.85f), 0f, Random.Range(-Arena.HalfSize * 0.85f, Arena.HalfSize * 0.85f));
+                        Fx.I.QuakeBurst(gp, Random.Range(1.0f, 1.5f));
+                        StartCoroutine(BouncingRock(gp));
+                    }
+
+                    // Người chết: gần khe nứt nhất trước, hất tung khỏi mặt đất
                     for (int t = 0; t < 2; t++)
                     {
-                        int n = Mathf.CeilToInt(quota[t] / (float)(6 - wave));
-                        foreach (var f in FighterManager.I.RandomAlive((Team)t, n))
+                        int n = Mathf.CeilToInt(quota[t] / (float)(pulses - pulse));
+                        foreach (var f in NearestToCracks((Team)t, cracks, n))
                         {
-                            Fx.I.QuakeBurst(f.transform.position, 0.8f);
-                            f.Die();
+                            Vector3 fp = f.transform.position;
+                            Fx.I.QuakeBurst(fp, 0.9f);
+                            Vector2 r = Random.insideUnitCircle;
+                            f.DieFlung(new Vector3(r.x * 2.5f, Random.Range(7f, 10f), r.y * 2.5f));
                             quota[t]--;
                         }
                     }
-                    yield return new WaitForSeconds(duration / 6f);
+                    yield return new WaitForSeconds(duration / pulses);
                 }
             }
             else
             {
                 // Núi lửa: mỗi viên đá lửa có vòng cảnh báo, rơi rực cháy và để lại vũng dung nham sủi bọt
-                CameraRig.I?.Shake(0.8f, 0.6f);
+                CameraRig.I?.Shake(0.6f, 0.35f);
                 var victims = new List<Fighter>();
                 victims.AddRange(FighterManager.I.RandomAlive(Team.Blue, quota[0]));
                 victims.AddRange(FighterManager.I.RandomAlive(Team.Red, quota[1]));
@@ -655,7 +816,7 @@ namespace DaiChienXanhDo
             }
             // Còn thiếu thì cho chết ngẫu nhiên để đúng tỉ lệ
             for (int t = 0; t < 2; t++)
-                foreach (var f in FighterManager.I.RandomAlive((Team)t, Mathf.Max(0, quota[t]))) { Fx.I.Dust(f.transform.position, 1.5f); f.Die(); }
+                foreach (var f in FighterManager.I.RandomAlive((Team)t, Mathf.Max(0, quota[t]))) { Fx.I.Dust(f.transform.position, 1.5f); f.DieFlung(Vector3.up * 5f); }
         }
 
         /// <summary>Vết nứt địa chấn xé toạc mặt sân với rãnh tối và viền sáng cam-hổ phách, tự mờ sạch sau động đất.</summary>
@@ -704,6 +865,59 @@ namespace DaiChienXanhDo
                 yield return null;
             }
             if (root != null) Destroy(root);
+        }
+
+        /// <summary>count lính của một phe đứng gần các khe nứt nhất.</summary>
+        static List<Fighter> NearestToCracks(Team team, List<(Vector3 origin, Vector3 dir, float len, float width)> cracks, int count)
+        {
+            var list = new List<Fighter>(FighterManager.I.List(team));
+            if (count <= 0 || list.Count == 0) return new List<Fighter>();
+            float Dist(Fighter f)
+            {
+                float best = float.MaxValue;
+                Vector3 p = f.transform.position;
+                foreach (var c in cracks)
+                {
+                    Vector3 rel = p - c.origin; rel.y = 0f;
+                    float along = Mathf.Clamp(Vector3.Dot(rel, c.dir), 0f, c.len);
+                    best = Mathf.Min(best, Flat(rel - c.dir * along) - c.width * 0.5f);
+                }
+                return best;
+            }
+            var dist = new Dictionary<Fighter, float>();
+            foreach (var f in list) dist[f] = Dist(f);
+            list.Sort((x, y) => dist[x].CompareTo(dist[y]));
+            if (list.Count > count) list.RemoveRange(count, list.Count - count);
+            return list;
+        }
+
+        /// <summary>Mảng đất đá trồi bật lên dọc mép khe nứt, nghiêng ra ngoài, rồi lún xuống khi động đất tan.</summary>
+        IEnumerator RisingSlab(Vector3 at, Vector3 crackDir, bool rightSide, float life)
+        {
+            EnsureVfxResources();
+            var go = Track(new GameObject("QuakeSlab"));
+            go.AddComponent<MeshFilter>().sharedMesh = debrisMesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = matDebrisRock;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            Vector3 size = new Vector3(Random.Range(2.2f, 3.2f), Random.Range(2.4f, 3.4f), Random.Range(2.6f, 3.8f));
+            go.transform.localScale = size;
+            Quaternion rot = Quaternion.LookRotation(crackDir) * Quaternion.Euler(0f, Random.Range(-20f, 20f), (rightSide ? -1f : 1f) * Random.Range(18f, 32f));
+            go.transform.rotation = rot;
+            Vector3 down = new Vector3(at.x, -size.y * 0.5f, at.z), up = new Vector3(at.x, size.y * 0.08f, at.z);
+            go.transform.position = down;
+            Fx.I.Dust(at, 1.4f);
+            const float rise = 0.22f, sink = 0.6f;
+            for (float t = 0f; t < life && go != null; t += Time.deltaTime)
+            {
+                float k;
+                if (t < rise) k = 1f - Mathf.Pow(1f - t / rise, 3f);
+                else if (t > life - sink) k = Mathf.Clamp01((life - t) / sink);
+                else k = 1f;
+                go.transform.position = Vector3.LerpUnclamped(down, up, k);
+                yield return null;
+            }
+            if (go != null) Destroy(go);
         }
 
         /// <summary>Tảng đá bật nảy tung lên mặt sân trong Động Đất.</summary>
@@ -833,15 +1047,17 @@ namespace DaiChienXanhDo
 
             var shadow = MakeVfxMesh("StormShadow", ground, discMesh, matTornadoShadow);
             shadow.transform.localPosition = new Vector3(0f, 0.055f, 0f);
-            shadow.transform.localScale = Vector3.one * (TornadoKillRadius * 0.94f);
+            shadow.transform.localScale = Vector3.one * (TornadoBaseRadius * 0.94f);
 
             var vortex = MakeVfxMesh("SuctionVortex", ground, suctionRingMesh, matTornadoSuction).transform;
             vortex.localPosition = new Vector3(0f, 0.08f, 0f);
-            vortex.localScale = Vector3.one * TornadoKillRadius;
+            vortex.localScale = Vector3.one * TornadoBaseRadius;
 
             var killRing = MakeVfxMesh("KillRing", ground, ringMesh, matTornadoKillRing).transform;
             killRing.localPosition = new Vector3(0f, 0.09f, 0f);
-            killRing.localScale = Vector3.one * TornadoKillRadius;
+            killRing.localScale = Vector3.one * TornadoBaseRadius;
+
+            root.transform.localScale = Vector3.one * TornadoScale; // vòng hút sau khi phóng to = TornadoKillRadius
 
             return new TornadoRig
             {
@@ -859,7 +1075,7 @@ namespace DaiChienXanhDo
             };
         }
 
-        void KillNear(Vector3 center, float radius, int[] quota)
+        void KillNear(Vector3 center, float radius, int[] quota, Transform vortex)
         {
             for (int t = 0; t < 2; t++)
             {
@@ -872,17 +1088,63 @@ namespace DaiChienXanhDo
                     Vector3 d = f.transform.position - center; d.y = 0f;
                     if (d.sqrMagnitude > radius * radius) continue;
                     Fx.I.VortexPull(f.transform.position);
-                    f.Die();
+                    f.DieInVortex(vortex); // bị nhấc bổng, xoay vòng lên trời rồi văng ra
                     quota[t]--;
                 }
             }
+        }
+
+        /// <summary>Lính trong vùng hút bị kéo dần về phía tâm lốc.</summary>
+        static void PullToward(Vector3 center, float radius, float maxStep)
+        {
+            for (int t = 0; t < 2; t++)
+                foreach (var f in FighterManager.I.List((Team)t))
+                {
+                    Vector3 d = center - f.transform.position; d.y = 0f;
+                    float m = d.magnitude;
+                    if (m > radius || m < 0.01f) continue;
+                    f.Nudge(d / m * maxStep * (1f - m / radius) * 2f);
+                }
+        }
+
+        /// <summary>Tâm của toàn bộ lính trên sân (không có ai thì giữa sân).</summary>
+        static Vector3 CrowdCenter()
+        {
+            Vector3 sum = Vector3.zero; int n = 0;
+            for (int t = 0; t < 2; t++) foreach (var f in FighterManager.I.List((Team)t)) { sum += f.transform.position; n++; }
+            return n > 0 ? sum / n : Vector3.zero;
+        }
+
+        /// <summary>Lính gần nhất thuộc phe còn phải mất người (để thảm họa đi tới đúng chỗ có nạn nhân).</summary>
+        static Vector3? NearestVictim(Vector3 from, int[] quota, out Fighter who)
+        {
+            who = null; float best = float.MaxValue;
+            for (int t = 0; t < 2; t++)
+            {
+                if (quota[t] <= 0) continue;
+                foreach (var f in FighterManager.I.List((Team)t))
+                {
+                    float d = Flat(f.transform.position - from);
+                    if (d < best) { best = d; who = f; }
+                }
+            }
+            return who != null ? who.transform.position : (Vector3?)null;
+        }
+
+        /// <summary>count lính gần điểm nhất của một phe.</summary>
+        static List<Fighter> NearestFighters(Team team, Vector3 from, int count)
+        {
+            var list = new List<Fighter>(FighterManager.I.List(team));
+            list.Sort((x, y) => Flat(x.transform.position - from).CompareTo(Flat(y.transform.position - from)));
+            if (list.Count > count) list.RemoveRange(Mathf.Max(0, count), list.Count - Mathf.Max(0, count));
+            return list;
         }
 
         IEnumerator LavaRock(Fighter victim)
         {
             Vector3 at = victim.transform.position;
             yield return FallingRock(at, null, 0f, Random.Range(1.6f, 2.3f), fiery: true, volcanoSplash: true);
-            if (victim != null && victim.IsAlive) victim.Die();
+            if (victim != null && victim.IsAlive) victim.DieFlung(new Vector3(Random.Range(-2f, 2f), 6f, Random.Range(-2f, 2f)));
         }
 
         // ---------------- Tiện ích ----------------
@@ -904,24 +1166,70 @@ namespace DaiChienXanhDo
                 GameEvents.RaiseNotice($"{by.Nickname}: {def.DisplayName} cho phe {team.DisplayName()}!", NoticeKind.Gift);
         }
 
-        void Bolt(Vector3 at)
+        /// <summary>
+        /// Tia sét to rõ trên màn hình điện thoại: quầng sáng rộng + lõi trắng + 2–3 nhánh phụ,
+        /// chớp hai nhịp (sáng – tắt nhanh – sáng lại) rồi mảnh dần, tồn tại ~0,5 giây.
+        /// </summary>
+        IEnumerator Bolt(Vector3 at)
         {
-            for (int b = 0; b < 2; b++)
+            const int n = 14;
+            Vector3 top = at + new Vector3(Random.Range(-4f, 4f), 32f, Random.Range(-4f, 4f));
+            var path = new Vector3[n];
+            for (int i = 0; i < n; i++)
             {
-                var go = Track(new GameObject("Bolt"));
-                var lr = go.AddComponent<LineRenderer>();
-                lr.positionCount = 10;
-                lr.widthMultiplier = b == 0 ? 0.5f : 0.18f;
-                if (GameAssets.I.boltMaterial != null) lr.sharedMaterial = GameAssets.I.boltMaterial;
-                for (int i = 0; i < 10; i++)
-                {
-                    float t = i / 9f;
-                    Vector3 p = Vector3.Lerp(at + Vector3.up * 30f, at, t);
-                    if (i > 0 && i < 9) p += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f));
-                    lr.SetPosition(i, p);
-                }
-                Destroy(go, 0.2f);
+                float t = i / (n - 1f);
+                path[i] = Vector3.Lerp(top, at, t);
+                if (i > 0 && i < n - 1) path[i] += new Vector3(Random.Range(-1.8f, 1.8f), 0f, Random.Range(-1.8f, 1.8f)) * (1f - t * 0.5f);
             }
+
+            var lines = new List<(LineRenderer lr, float width)>();
+            var root = Track(new GameObject("Bolt"));
+            lines.Add((BoltLine(root.transform, path, new Color(0.35f, 0.55f, 1f, 0.28f)), 1.5f)); // quầng
+            lines.Add((BoltLine(root.transform, path, new Color(0.6f, 0.8f, 1f, 0.75f)), 0.65f)); // thân
+            lines.Add((BoltLine(root.transform, path, Color.white), 0.28f));                        // lõi
+            int branches = Random.Range(2, 4);
+            for (int b = 0; b < branches; b++)
+            {
+                int from = Random.Range(3, n - 4);
+                var br = new Vector3[5];
+                Vector3 dir = new Vector3(Random.Range(-1f, 1f), -1.1f, Random.Range(-1f, 1f)).normalized;
+                br[0] = path[from];
+                for (int k = 1; k < br.Length; k++) br[k] = br[k - 1] + dir * Random.Range(1.6f, 2.6f) + new Vector3(Random.Range(-0.8f, 0.8f), 0f, Random.Range(-0.8f, 0.8f));
+                lines.Add((BoltLine(root.transform, br, new Color(0.8f, 0.9f, 1f, 0.9f)), 0.45f));
+            }
+
+            const float life = 0.5f;
+            for (float t = 0f; t < life && root != null; t += Time.deltaTime)
+            {
+                bool off = t > 0.09f && t < 0.15f; // nháy tắt một thoáng rồi đánh lại
+                float fade = 1f - Mathf.Clamp01((t - 0.15f) / (life - 0.15f));
+                foreach (var (lr, w) in lines)
+                {
+                    lr.enabled = !off;
+                    lr.widthMultiplier = w * Mathf.Lerp(0.35f, 1f, fade);
+                }
+                yield return null;
+            }
+            if (root != null) Destroy(root);
+        }
+
+        static LineRenderer BoltLine(Transform parent, Vector3[] pts, Color color)
+        {
+            var go = new GameObject("BoltLine");
+            go.transform.SetParent(parent, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.positionCount = pts.Length;
+            lr.SetPositions(pts);
+            lr.numCapVertices = 3;
+            lr.numCornerVertices = 2;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            // Vật liệu hạt cộng sáng nhận màu từng đường: quầng xanh + lõi trắng chồng lên nhau thành tia rực
+            EnsureVfxResources();
+            var mat = matSolidAdditive != null ? matSolidAdditive : GameAssets.I.boltMaterial;
+            if (mat != null) lr.sharedMaterial = mat;
+            lr.startColor = lr.endColor = color;
+            return lr;
         }
 
         /// <summary>Thêm vòng màu phe dưới chân để biết xe tăng/robot của phe nào.</summary>

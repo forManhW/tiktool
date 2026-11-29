@@ -89,7 +89,7 @@ namespace DaiChienXanhDo
             {
                 effect = a.Substring(5);
                 if (!c.User.IsValid || !PlayerRegistry.TryGet(c.User.Id, out var v)) { error = "Người xem chưa tham gia phe nào"; return false; }
-                team = v.Team;
+                team = v.SupportTeam; // phe người đó ủng hộ gần nhất, không khóa cứng theo lệnh đầu tiên
             }
             else { error = $"Lệnh không hỗ trợ: {c.Action}"; return false; }
 
@@ -101,13 +101,16 @@ namespace DaiChienXanhDo
         {
             var viewer = PlayerRegistry.GetOrCreate(c.User, team, out bool isNew);
             viewer.LastActionTime = Time.time;
+            viewer.SupportTeam = team;
 
             bool ownTeam = viewer.Team == team;
             Fighter actor = null;
+            bool freshActor = false; // nhân vật chính vừa được tạo bởi chính lệnh này
             if (ownTeam)
             {
                 bool hadFighter = viewer.HasLiveFighter;
                 actor = EnsureMainFighter(viewer);
+                freshActor = !hadFighter && actor != null;
                 if (isNew && actor != null)
                 {
                     GameEvents.RaisePlayerJoined(viewer);
@@ -127,7 +130,7 @@ namespace DaiChienXanhDo
                 DailyStore.AddPoints(viewer, points);
             }
 
-            if (def.Id != "join") EffectManager.I.Play(def, team, viewer, actor, amount);
+            if (def.Id != "join") EffectManager.I.Play(def, team, viewer, actor, amount, freshActor);
         }
 
         static Fighter EnsureMainFighter(Viewer viewer)

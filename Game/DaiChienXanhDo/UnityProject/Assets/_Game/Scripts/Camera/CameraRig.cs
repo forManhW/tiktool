@@ -20,7 +20,8 @@ namespace DaiChienXanhDo
         Vector3 pivot, goalPivot;
         float yaw, goalYaw, pitch = 55f, goalPitch = 55f, distance = OverviewDistance, goalDistance = OverviewDistance;
         Transform follow;
-        float shakeAmp, shakeUntil, shakeDuration;
+        float shakeAmp, shakeStart, shakeDuration = 1f, shakeSeed;
+        const float ShakeFrequency = 16f;   // Hz: đủ "đầm" mà không giật nhòe
         readonly Vector4[] saved = new Vector4[4];     // x,z pivot, yaw, distance
         readonly bool[] hasSaved = new bool[4];
         int tabIndex;
@@ -48,10 +49,24 @@ namespace DaiChienXanhDo
             goalDistance = Mathf.Clamp(dist, MinDistance, MaxDistance);
         }
 
+        /// <summary>
+        /// Rung ngắn, mượt (Perlin), chỉ lệch ngang/dọc khung hình, tắt dần nhanh. Biên độ tính theo toàn cảnh (70m)
+        /// và tự thu nhỏ khi camera đang ở gần, để zoom sát không bị lắc dữ.
+        /// </summary>
         public void Shake(float amplitude, float duration)
         {
-            if (amplitude < shakeAmp && Time.time < shakeUntil) return;
-            shakeAmp = amplitude; shakeDuration = Mathf.Max(0.01f, duration); shakeUntil = Time.time + duration;
+            if (amplitude < CurrentShake()) return; // cú yếu hơn không đè cú đang mạnh
+            shakeAmp = amplitude;
+            shakeDuration = Mathf.Max(0.05f, duration);
+            shakeStart = Time.time;
+            shakeSeed = Random.Range(0f, 100f);
+        }
+
+        float CurrentShake()
+        {
+            float t = (Time.time - shakeStart) / shakeDuration;
+            if (t >= 1f || t < 0f) return 0f;
+            return shakeAmp * Mathf.Exp(-3.5f * t) * (1f - t);
         }
 
         void LateUpdate()
@@ -72,10 +87,14 @@ namespace DaiChienXanhDo
 
             var rot = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 pos = pivot - rot * Vector3.forward * distance;
-            if (Time.time < shakeUntil)
+            float amp = CurrentShake();
+            if (amp > 0.001f)
             {
-                float remaining = (shakeUntil - Time.time) / shakeDuration;
-                pos += Random.insideUnitSphere * shakeAmp * remaining;
+                amp *= Mathf.Clamp(distance / OverviewDistance, 0.25f, 1f);
+                float ts = (Time.time - shakeStart) * ShakeFrequency;
+                float nx = (Mathf.PerlinNoise(shakeSeed, ts) - 0.5f) * 2f;
+                float ny = (Mathf.PerlinNoise(shakeSeed + 37.1f, ts) - 0.5f) * 2f;
+                pos += rot * new Vector3(nx, ny * 0.7f, 0f) * amp; // không giật tiến/lùi theo trục nhìn
             }
             if (cam != null)
             {

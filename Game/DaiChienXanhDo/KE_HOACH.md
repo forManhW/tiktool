@@ -80,14 +80,14 @@ Game chỉ viết **hàm**. Quà nào, comment gì, bao nhiêu tim ứng với h
 
 | Bậc | Hiệu ứng | Hàm Xanh | Hàm Đỏ | Tác dụng | Gợi ý cài trong TikTool |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Vào phe | `blue_join` | `red_join` | Tạo nhân vật nếu chưa có | Comment `xanh` / `đỏ` (đã cài sẵn) |
+| 0 | Vào phe | `blue_join` | `red_join` | Tạo nhân vật nếu chưa có | Không cài sẵn (quà đã chia phe); streamer tự map nếu muốn |
 | 0 | Tim tiếp sức | `blue_like_power` | `red_like_power` | +5%/đơn vị sát thương cả phe (tối đa +100%) trong 5 giây | Mỗi 50 tim |
 | 1 | Triệu hồi lính | `blue_spawn` | `red_spawn` | Gọi ra `amount` lính, **mỗi lính mang tên người tặng**. Sân đầy (200) thì đổi thành tim tiếp sức | Quà 1 xu (Hoa hồng), follow |
 | 3 | Triệu hồi Siêu Chiến Binh | `blue_superhero` | `red_superhero` | Gọi ra `amount` siêu nhân **mang tên người tặng**: to gấp 1,6, bay, giáp vàng, mạnh x5, chịu đòn tốt, có thanh máu riêng, sống tới khi bị hạ | Quà 20–99 xu |
 | 4 | Sấm sét | `blue_lightning` | `red_lightning` | Mỗi đợt đánh chết 5 lính địch. Địch hết lính thì đánh lõi 30 | Quà 100–299 xu |
-| 5 | Xe tăng | `blue_tank` | `red_tank` | Lăn về lõi địch 20 giây, nghiền lính, 2 giây bắn lõi một phát 20 | Quà 300–999 xu |
+| 5 | Xe tăng | `blue_tank` | `red_tank` | Sống 20 giây, tầm bắn 14m. Ưu tiên đấu súng với xe tăng/robot địch, bắn lính chặn đường, chỉ bắn lõi (20/phát) khi đã vào tầm; nghiền lính khi lăn qua | Quà 300–999 xu |
 | 6 | Mưa thiên thạch | `blue_meteor` | `red_meteor` | Mỗi đợt 12 thiên thạch xuống nửa sân địch, trừ lõi địch 80 | Quà 1000–4999 xu |
-| 7 | Robot khổng lồ | `blue_giant_robot` | `red_giant_robot` | Rơi xuống sân, đi tới lõi địch, giẫm chết lính, mỗi giây đập lõi 50, tồn tại 25 giây | Quà 5000+ xu |
+| 7 | Robot khổng lồ | `blue_giant_robot` | `red_giant_robot` | Rơi xuống sân, lao vào đấm xe tăng/robot địch trước, hạ xong mới tới lõi; giẫm chết lính, mỗi giây đập lõi 50, tồn tại 25 giây | Quà 5000+ xu |
 
 **Hàm theo phe đã tham gia** (cho tim/follow/share). Người chưa có nhân vật thì game bỏ qua, TikTool ghi log `failed`:
 
@@ -154,7 +154,8 @@ Sân 36x36, hai lõi ở hai góc chéo. Camera nghiêng 55°, góc nhìn mặc 
 ### 3.2 Chế độ **Live tự động** (mặc định)
 
 - **Đạo diễn camera** theo ưu tiên: thắng ván > quà bậc 4+ (bám theo xe tăng/robot) > **người mới vào** > lõi sắp vỡ (dưới 20%) > quà bậc 1–3 > toàn cảnh.
-- Mỗi cảnh giữ tối thiểu 1 giây. Cảnh chờ quá 6 giây thì bỏ. Hơn 3 người vào trong 2 giây thì gom thành một thông báo "+N chiến binh mới vào phe X".
+- Nhịp chính là **toàn cảnh** hai lâu đài. Người vào / quà bậc 1–3 chỉ lướt qua ~1 giây ở tầm vừa, chỉ giữ cảnh nhỏ mới nhất (không xếp hàng), giữa hai cảnh nhỏ có 2 giây toàn cảnh. Quà bậc 4+ giữ ~1,5 giây, robot rơi ~2 giây. Hơn 3 người vào trong 2 giây thì gom thành một thông báo "+N chiến binh mới vào phe X".
+- Rung màn hình mượt (Perlin), ngắn, tắt nhanh, nhỏ lại khi camera ở gần. Động đất rung thành 4 cú ngắn; lốc xoáy không rung.
 - **Hiện thông báo**: dải hướng dẫn luân phiên mỗi 6 giây (nội dung trong `settings.json` → `guideLines`), thông báo người vào/quà lớn, đếm ngược sự kiện, banner thắng.
 
 ### 3.3 Chế độ **Thường**
@@ -257,7 +258,7 @@ TikTok LIVE → TikTool (mapping) → ws:8765 → TikToolSource → CommandRoute
 
 ### 4.6 Manifest
 
-Sinh tự động: 20 hàm `blue_*`/`red_*` + `ally_like_power`, `ally_spawn`, `event_x2`, `event_disaster`, `admin_reset_round`, `admin_reset_score`. Tên hiển thị bắt đầu bằng `XANH:` / `ĐỎ:` để trong dashboard các hàm cùng phe nằm cạnh nhau. Mapping mặc định: comment `xanh`/`blue`/`1` → `blue_join`, `đỏ`/`do`/`red`/`2` → `red_join`. Mọi mapping quà streamer tự cài.
+Sinh tự động: 20 hàm `blue_*`/`red_*` + `ally_like_power`, `ally_spawn`, `event_x2`, `event_disaster`, `admin_reset_round`, `admin_reset_score`. Tên hiển thị bắt đầu bằng `XANH:` / `ĐỎ:` để trong dashboard các hàm cùng phe nằm cạnh nhau. Không có mapping mặc định (đã bỏ comment vào phe). Mọi mapping streamer tự cài. `ally_*` chạy cho phe người đó tặng quà gần nhất.
 
 ### 4.7 Tách khỏi TikTool về sau
 

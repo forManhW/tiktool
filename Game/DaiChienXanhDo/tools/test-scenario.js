@@ -6,7 +6,9 @@ const path = require("path");
 
 const repo = process.argv[2];
 const out = process.argv[3];
-const BASE = "http://127.0.0.1:3090";
+// Đặt PORT / GAME_PORT khác 3090 / 8765 để chạy test song song khi TikTool Desktop đang mở
+const BASE = `http://127.0.0.1:${process.env.PORT || 3090}`;
+const WS = `ws://127.0.0.1:${process.env.GAME_PORT || 8765}`;
 const PLAYER_LOG = path.join(process.env.USERPROFILE, "AppData", "LocalLow", "TikTool", "DaiChienXanhDo", "Player.log");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
@@ -38,7 +40,7 @@ const NAMES = ["Nguyễn Thảo Uyên", "Trần Minh Quân", "Lê Hoàng Yến",
     const s = await api("/api/sessions", { gameId: "red-blue-brawl", username: "test" });
     const q = new URL(s.gameUrl).searchParams;
     const exe = path.join(repo, "Game", "DaiChienXanhDo", "Build", "DaiChienXanhDo.exe");
-    game = spawn(exe, ["--session", q.get("session"), "--token", q.get("token"), "--ws", "ws://127.0.0.1:8765", "--test-dir", out], { stdio: "ignore" });
+    game = spawn(exe, ["--session", q.get("session"), "--token", q.get("token"), "--ws", WS, "--test-dir", out], { stdio: "ignore" });
     let online = false;
     for (let i = 0; i < 60 && !online; i++) { await sleep(500); online = ((await api("/api/sessions")) || []).some((x) => x.id === s.id && x.gameOnline); }
     log("game online:", online);
@@ -54,6 +56,9 @@ const NAMES = ["Nguyễn Thảo Uyên", "Trần Minh Quân", "Lê Hoàng Yến",
     const gifts = { "9001": "blue_spawn", "9002": "red_spawn", "9003": "blue_superhero", "9004": "red_superhero", "9005": "blue_lightning", "9006": "red_meteor", "9007": "red_tank", "9008": "red_giant_robot", "9009": "blue_spawn" };
     for (const [giftId, action] of Object.entries(gifts))
       await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "gift", giftId, action, params: { amount: action.endsWith("spawn") ? 3 : 1 } });
+    // game không còn cài sẵn comment vào phe: test tự cài để gọi nhanh nhiều người vào sân
+    await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: ["xanh"], action: "blue_join", params: {} });
+    await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: ["đỏ"], action: "red_join", params: {} });
 
     // B1: đánh nhỏ, 8 người mỗi phe vào bằng comment
     for (let i = 0; i < 16; i++) await ev({ type: "comment", text: i % 2 ? "đỏ" : "xanh", user: user(i) });

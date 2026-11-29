@@ -25,6 +25,41 @@ namespace DaiChienXanhDo.UI
             public float StartTime;
             public float EndTime;
             public int Priority;
+            public string IconId;
+        }
+
+        [Header("Ảnh minh họa (tự tạo lúc chạy nếu để trống)")]
+        public Image iconImage;
+        public float iconSize = 150f;
+        readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>();
+
+        Sprite LoadIcon(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            if (!iconCache.TryGetValue(id, out var s))
+            {
+                s = Resources.Load<Sprite>("UI/Icons/icon_" + id);
+                iconCache[id] = s;
+            }
+            return s;
+        }
+
+        /// <summary>Ảnh to nhô ra bên trái banner để người xem trên điện thoại nhận ra thảm họa trong nửa giây.</summary>
+        void EnsureIconImage()
+        {
+            if (iconImage != null) return;
+            Transform parent = animatedRect != null ? animatedRect : (bannerRoot != null ? bannerRoot.transform : transform);
+            var go = new GameObject("EventIcon", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(-iconSize * 0.18f, -iconSize * 0.12f);
+            rt.sizeDelta = new Vector2(iconSize, iconSize);
+            iconImage = go.AddComponent<Image>();
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            go.SetActive(false);
         }
 
         static readonly Color GoldColor = new Color32(0xFF, 0xD4, 0x3B, 0xFF);
@@ -108,7 +143,8 @@ namespace DaiChienXanhDo.UI
                 HasCountdown = !isImpact && notice.Duration > 0f,
                 StartTime = now,
                 EndTime = now + duration,
-                Priority = GetPriority(notice.Id)
+                Priority = GetPriority(notice.Id),
+                IconId = notice.IconId
             });
 
             RefreshDisplayedEvent(force: true);
@@ -215,6 +251,15 @@ namespace DaiChienXanhDo.UI
             if (titleText != null)
             {
                 titleText.text = ev.DisplayName;
+            }
+
+            var icon = LoadIcon(ev.IconId);
+            if (icon != null) EnsureIconImage();
+            if (iconImage != null)
+            {
+                iconImage.sprite = icon;
+                iconImage.gameObject.SetActive(icon != null);
+                iconImage.transform.SetAsLastSibling();
             }
 
             ApplyStaticStyle(ev);
@@ -327,6 +372,16 @@ namespace DaiChienXanhDo.UI
                 // x2_weak hoặc sự kiện khác
                 scale = 1f + 0.03f * Mathf.Sin(elapsed * 5f);
                 if (remaining < 0.35f) alpha = Mathf.Clamp01(remaining / 0.35f);
+            }
+
+            if (iconImage != null && iconImage.gameObject.activeSelf)
+            {
+                // Ảnh bật ra mạnh lúc xuất hiện rồi nhún theo nhịp, nghiêng nhẹ cho sống động
+                float pop = Mathf.Clamp01(elapsed / 0.3f);
+                float popScale = Mathf.LerpUnclamped(0.2f, 1f, 1f + 2.2f * Mathf.Pow(pop - 1f, 3f) + 1.2f * Mathf.Pow(pop - 1f, 2f));
+                float beat = ev.Id == "disaster_warning" ? 0.08f * Mathf.Sin(elapsed * 14f) : 0.04f * Mathf.Sin(elapsed * 6f);
+                iconImage.rectTransform.localScale = Vector3.one * (popScale + beat);
+                iconImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 6f * Mathf.Sin(elapsed * 5f));
             }
 
             if (canvasGroup != null) canvasGroup.alpha = alpha;

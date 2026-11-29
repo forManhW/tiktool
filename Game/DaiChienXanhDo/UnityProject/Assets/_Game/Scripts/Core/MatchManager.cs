@@ -56,7 +56,7 @@ namespace DaiChienXanhDo
             GameEvents.RaiseRoundWon(winner, mvp);
             GameEvents.RaiseNotice($"PHE {winner.DisplayName()} THẮNG!" + (mvp != null ? $" MVP: {mvp.Nickname}" : ""), NoticeKind.Info);
             Debug.Log($"[Match] Phe {winner} thắng ván. Tỉ số {ScoreBlue}:{ScoreRed}. MVP: {mvp?.Nickname ?? "-"}");
-            if (CameraRig.I != null) CameraRig.I.Shake(1.2f, 1.5f);
+            if (CameraRig.I != null) CameraRig.I.Shake(1.2f, 0.5f); // lâu đài sụp: một cú đầm, dứt khoát
             var lost = Core(loser);
             if (lost != null) { Fx.I.Explosion(lost.transform.position + Vector3.up * 2f, 2.5f); Sfx.Explosion(1f); }
             Sfx.Victory();

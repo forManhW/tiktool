@@ -24,7 +24,7 @@ namespace DaiChienXanhDo
         {
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
-                if (args[i] == "--test-dir") dir = args[i + 1];
+                if (args[i] == "--test-dir") dir = Path.GetFullPath(args[i + 1]); // đường dẫn tương đối không được ScreenCapture ghi ra trong bản build
             if (dir != null) { Directory.CreateDirectory(dir); Debug.Log($"[Test] Bật móc test, thư mục: {dir}"); }
         }
 

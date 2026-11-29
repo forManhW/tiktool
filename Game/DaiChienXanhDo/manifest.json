@@ -264,33 +264,5 @@
       "parameters": {}
     }
   ],
-  "defaultMappings": [
-    {
-      "eventType": "comment",
-      "matchMode": "exact",
-      "keywords": [
-        "xanh",
-        "blue",
-        "1"
-      ],
-      "action": "blue_join",
-      "params": {},
-      "priority": 20,
-      "userCooldownMs": 5000
-    },
-    {
-      "eventType": "comment",
-      "matchMode": "exact",
-      "keywords": [
-        "đỏ",
-        "do",
-        "red",
-        "2"
-      ],
-      "action": "red_join",
-      "params": {},
-      "priority": 20,
-      "userCooldownMs": 5000
-    }
-  ]
+  "defaultMappings": []
 }

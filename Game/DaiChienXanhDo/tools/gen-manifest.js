@@ -34,10 +34,8 @@ const manifest = {
   triggers: ["gift", "like", "comment", "follow", "share"],
   liveEvents: [],
   actions,
-  defaultMappings: [
-    { eventType: "comment", matchMode: "exact", keywords: ["xanh", "blue", "1"], action: "blue_join", params: {}, priority: 20, userCooldownMs: 5000 },
-    { eventType: "comment", matchMode: "exact", keywords: ["đỏ", "do", "red", "2"], action: "red_join", params: {}, priority: 20, userCooldownMs: 5000 },
-  ],
+  // Không cài sẵn comment vào phe: quà đã chia rõ phe Xanh/Đỏ. Streamer vẫn tự map blue_join/red_join nếu muốn.
+  defaultMappings: [],
 };
 fs.writeFileSync(out, JSON.stringify(manifest, null, 2) + "\n");
 console.log(`${actions.length} actions -> ${out}`);

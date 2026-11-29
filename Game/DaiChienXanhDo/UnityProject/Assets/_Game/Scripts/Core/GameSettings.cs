@@ -11,7 +11,7 @@ namespace DaiChienXanhDo
     [Serializable]
     public class GameSettings
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
         public int version = CurrentVersion;
         public string mode = "live";              // live | manual
         public int windowSize = 1080;             // cửa sổ vuông
@@ -44,10 +44,12 @@ namespace DaiChienXanhDo
 
         public string[] guideLines =
         {
-            "Comment XANH hoặc ĐỎ để vào trận!",
-            "Tặng quà để tiếp sức cho phe của bạn",
-            "Phe nào bị phá lõi sẽ thua, phe kia +1 điểm",
+            "Tặng quà để triệu hồi chiến binh mang tên bạn!",
+            "Thả tim để tiếp sức cho phe bạn ủng hộ",
+            "Phe nào bị phá lâu đài sẽ thua, phe kia +1 điểm",
         };
+
+        const string OldJoinGuide = "Comment XANH hoặc ĐỎ để vào trận!";
 
         public static GameSettings Current { get; private set; } = new GameSettings();
         public static string FilePath => Path.Combine(Application.persistentDataPath, "settings.json");
@@ -64,6 +66,10 @@ namespace DaiChienXanhDo
                     if (loaded != null) Current = loaded;
                     // Nâng cấp file cài đặt cũ: v1 có máu lính 100, quá thấp
                     if (Current.version < 2 && Current.fighterHp <= 100f) Current.fighterHp = 300f;
+                    // v3: bỏ luật comment vào phe, thay dòng hướng dẫn cũ bằng lời kêu gọi tặng quà
+                    if (Current.version < 3 && Current.guideLines != null)
+                        for (int i = 0; i < Current.guideLines.Length; i++)
+                            if (Current.guideLines[i] == OldJoinGuide) Current.guideLines[i] = new GameSettings().guideLines[0];
                     Current.version = CurrentVersion;
                 }
                 Save(); // ghi lại để file luôn có đủ trường mới
