@@ -25,6 +25,7 @@ namespace DaiChienXanhDo.UI
             public Image hitFlashOverlay;
             public TMP_Text hpText;
             public TMP_Text teamTagText;
+            public bool hasArtFrame;
         }
 
         [Header("Canvas & Positioning")]
@@ -80,7 +81,8 @@ namespace DaiChienXanhDo.UI
         {
             if (w == null) return;
             UIStyleHelper.EnsureRoundedSprite(w.backgroundImage, 10, 48);
-            UIStyleHelper.EnsureRoundedOutlineSprite(w.borderImage, 10, 2, 48);
+            if (!w.hasArtFrame) UIStyleHelper.EnsureRoundedOutlineSprite(w.borderImage, 10, 2, 48);
+            else if (w.borderImage != null) w.borderImage.color = Color.white;
             UIStyleHelper.EnsureHorizontalFill(w.trailFillImage);
             UIStyleHelper.EnsureHorizontalFill(w.mainFillImage);
 
@@ -312,9 +314,16 @@ namespace DaiChienXanhDo.UI
 
                 if (w.borderImage != null)
                 {
-                    Color warn = UIStyleHelper.StatusErrorColor;
-                    warn.a = Mathf.Lerp(0.45f, 1f, pulse);
-                    w.borderImage.color = warn;
+                    if (w.hasArtFrame)
+                    {
+                        w.borderImage.color = Color.Lerp(Color.white, new Color(1f, 0.42f, 0.42f, 1f), pulse);
+                    }
+                    else
+                    {
+                        Color warn = UIStyleHelper.StatusErrorColor;
+                        warn.a = Mathf.Lerp(0.45f, 1f, pulse);
+                        w.borderImage.color = warn;
+                    }
                 }
 
                 if (w.mainFillImage != null)
@@ -333,7 +342,7 @@ namespace DaiChienXanhDo.UI
 
                 if (w.borderImage != null)
                 {
-                    w.borderImage.color = UIStyleHelper.PanelBorderColor;
+                    w.borderImage.color = w.hasArtFrame ? Color.white : UIStyleHelper.PanelBorderColor;
                 }
 
                 if (w.mainFillImage != null)

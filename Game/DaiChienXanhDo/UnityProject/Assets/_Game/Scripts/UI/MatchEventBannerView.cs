@@ -7,11 +7,8 @@ namespace DaiChienXanhDo.UI
 {
     /// <summary>
     /// UI-4.4: Banner sự kiện giữa trận đặt ở phía trên chính giữa (chỉ hiện ở Live tự động).
-    /// Hỗ trợ đếm ngược trực tiếp:
-    /// - x2: vàng rực (#FFD43B) đập nhịp
-    /// - x2_weak: màu phe được ưu tiên
-    /// - disaster_warning: đỏ khẩn cấp (#FF2B2B) nhấp nháy + rung nhẹ
-    /// - disaster: banner tác động kịch tính trong 2.5 giây
+    /// - Thảm họa (disaster_warning / disaster): dùng khung 3D banner_warning.png + icon minh họa to bên trái + đếm ngược.
+    /// - X2 Sức Mạnh (x2): dùng huy hiệu 3D badge_x2.png đập nhịp + pill đếm ngược nổi bật.
     /// </summary>
     public class MatchEventBannerView : MonoBehaviour
     {
@@ -28,9 +25,9 @@ namespace DaiChienXanhDo.UI
             public string IconId;
         }
 
-        [Header("Ảnh minh họa (tự tạo lúc chạy nếu để trống)")]
+        [Header("Ảnh minh họa thảm họa (tự tạo lúc chạy nếu để trống)")]
         public Image iconImage;
-        public float iconSize = 118f;   // 150 đè lên ô "XX lính" dưới bảng tỉ số
+        public float iconSize = 114f;
         readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>();
 
         Sprite LoadIcon(string id)
@@ -44,19 +41,27 @@ namespace DaiChienXanhDo.UI
             return s;
         }
 
-        /// <summary>Ảnh to nhô ra bên trái banner để người xem trên điện thoại nhận ra thảm họa trong nửa giây.</summary>
         void EnsureIconImage()
         {
             if (iconImage != null) return;
-            Transform parent = animatedRect != null ? animatedRect : (bannerRoot != null ? bannerRoot.transform : transform);
+            Transform parent = warningPanel != null ? warningPanel.transform : (animatedRect != null ? animatedRect : transform);
             var go = new GameObject("EventIcon", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            // Mép trên của ảnh thấp hơn mép trên banner một chút: không nhô lên vùng bảng tỉ số / bộ đếm lính
-            float bannerH = animatedRect != null ? animatedRect.rect.height : 52f;
-            rt.anchoredPosition = new Vector2(-iconSize * 0.22f, -(iconSize * 0.5f - bannerH * 0.5f) - 6f);
+            if (useArtFrame)
+            {
+                // Đặt ở mép trái khung sọc vàng-đen của banner_warning.png, dưới hẳn cụm bộ đếm lính góc trên trái
+                rt.anchorMin = rt.anchorMax = new Vector2(0.135f, 0.34f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = Vector2.zero;
+            }
+            else
+            {
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                float bannerH = animatedRect != null ? animatedRect.rect.height : 52f;
+                rt.anchoredPosition = new Vector2(-iconSize * 0.22f, -(iconSize * 0.5f - bannerH * 0.5f) - 6f);
+            }
             rt.sizeDelta = new Vector2(iconSize, iconSize);
             iconImage = go.AddComponent<Image>();
             iconImage.preserveAspect = true;
@@ -76,10 +81,17 @@ namespace DaiChienXanhDo.UI
         public GameObject bannerRoot;
         public RectTransform animatedRect;
         public CanvasGroup canvasGroup;
+        public GameObject warningPanel;
         public Image backgroundImage;
         public Image borderImage;
         public TMP_Text titleText;
         public TMP_Text countdownText;
+
+        [Header("Art Mode (banner_warning.png & badge_x2.png)")]
+        public bool useArtFrame;
+        public GameObject x2BadgePanel;
+        public RectTransform x2BadgeRect;
+        public TMP_Text x2CountdownText;
 
         [Header("Settings")]
         public float disasterImpactDuration = 2.5f;
@@ -129,7 +141,6 @@ namespace DaiChienXanhDo.UI
             bool isImpact = notice.Id == "disaster" || notice.Duration <= 0f;
             float duration = isImpact ? Mathf.Max(0.5f, disasterImpactDuration) : notice.Duration;
 
-            // Ghi đè sự kiện cùng Id nếu đã tồn tại
             for (int i = activeEvents.Count - 1; i >= 0; i--)
             {
                 if (activeEvents[i].Id == notice.Id)
@@ -193,6 +204,8 @@ namespace DaiChienXanhDo.UI
                 animatedRect.anchoredPosition = baseAnchoredPos;
                 animatedRect.localScale = Vector3.one;
             }
+            if (warningPanel != null) warningPanel.SetActive(false);
+            if (x2BadgePanel != null) x2BadgePanel.SetActive(false);
             if (bannerRoot != null && bannerRoot != gameObject)
             {
                 bannerRoot.SetActive(false);
@@ -238,7 +251,7 @@ namespace DaiChienXanhDo.UI
             }
 
             ActiveEvent ev = activeEvents[bestIdx];
-            string key = ev.Id + (ev.HasTeam ? (ev.Team == Team.Blue ? "_B" : "_R") : "");
+            string key = ev.Id + (ev.HasTeam ? (ev.Team == Team.Blue ? "_B" : "_R") : "") + "_" + ev.IconId;
             if (!force && key == displayedEventKey) return;
 
             displayedEventKey = key;
@@ -250,26 +263,47 @@ namespace DaiChienXanhDo.UI
             }
             if (canvasGroup != null) canvasGroup.alpha = 1f;
 
-            if (titleText != null)
+            bool showX2Badge = ev.Id == "x2" && x2BadgePanel != null;
+            if (x2BadgePanel != null) x2BadgePanel.SetActive(showX2Badge);
+            if (warningPanel != null) warningPanel.SetActive(!showX2Badge);
+
+            if (!showX2Badge)
             {
-                titleText.text = ev.DisplayName;
+                if (titleText != null) titleText.text = ev.DisplayName;
+
+                var icon = LoadIcon(ev.IconId);
+                if (icon != null) EnsureIconImage();
+                if (iconImage != null)
+                {
+                    iconImage.sprite = icon;
+                    iconImage.gameObject.SetActive(icon != null);
+                    iconImage.transform.SetAsLastSibling();
+                }
+
+                ApplyStaticStyle(ev);
             }
 
-            var icon = LoadIcon(ev.IconId);
-            if (icon != null) EnsureIconImage();
-            if (iconImage != null)
-            {
-                iconImage.sprite = icon;
-                iconImage.gameObject.SetActive(icon != null);
-                iconImage.transform.SetAsLastSibling();
-            }
-
-            ApplyStaticStyle(ev);
             UpdateCountdown(ev, Time.time);
         }
 
         void ApplyStaticStyle(ActiveEvent ev)
         {
+            if (useArtFrame)
+            {
+                if (backgroundImage != null) backgroundImage.color = Color.white;
+                if (borderImage != null) borderImage.gameObject.SetActive(false);
+                if (titleText != null)
+                {
+                    titleText.color = ev.Id == "x2" ? GoldColor : Color.white;
+                }
+                if (countdownText != null)
+                {
+                    countdownText.color = ev.Id == "disaster_warning" ? UrgentFlashColor : GoldColor;
+                    countdownText.gameObject.SetActive(ev.HasCountdown);
+                }
+                return;
+            }
+
             Color accent;
             Color bg;
             Color titleColor;
@@ -299,7 +333,7 @@ namespace DaiChienXanhDo.UI
                     break;
             }
 
-            if (borderImage != null) borderImage.color = accent;
+            if (borderImage != null) { borderImage.gameObject.SetActive(true); borderImage.color = accent; }
             if (backgroundImage != null) backgroundImage.color = bg;
             if (titleText != null) titleText.color = titleColor;
             if (countdownText != null)
@@ -311,13 +345,15 @@ namespace DaiChienXanhDo.UI
 
         void UpdateCountdown(ActiveEvent ev, float now)
         {
-            if (countdownText == null || !ev.HasCountdown) return;
+            if (!ev.HasCountdown) return;
 
             int seconds = Mathf.Max(0, Mathf.CeilToInt(ev.EndTime - now));
             if (seconds != lastDisplayedSeconds)
             {
                 lastDisplayedSeconds = seconds;
-                countdownText.text = $"{seconds}s";
+                string txt = $"{seconds}s";
+                if (countdownText != null) countdownText.text = txt;
+                if (x2CountdownText != null) x2CountdownText.text = txt;
             }
         }
 
@@ -332,53 +368,62 @@ namespace DaiChienXanhDo.UI
 
             if (ev.Id == "disaster_warning")
             {
-                // Đỏ khẩn cấp nhấp nháy nhanh + rung nhẹ
                 float flash = 0.5f + 0.5f * Mathf.Sin(elapsed * 14f);
-                if (borderImage != null)
-                    borderImage.color = Color.Lerp(UrgentRedColor, UrgentFlashColor, flash);
-                if (backgroundImage != null)
-                    backgroundImage.color = Color.Lerp(UrgentBgColor, new Color(0.55f, 0.05f, 0.05f, 0.95f), flash * 0.65f);
+                if (useArtFrame)
+                {
+                    if (backgroundImage != null)
+                        backgroundImage.color = Color.Lerp(Color.white, new Color(1f, 0.78f, 0.72f, 1f), flash * 0.65f);
+                }
+                else
+                {
+                    if (borderImage != null)
+                        borderImage.color = Color.Lerp(UrgentRedColor, UrgentFlashColor, flash);
+                    if (backgroundImage != null)
+                        backgroundImage.color = Color.Lerp(UrgentBgColor, new Color(0.55f, 0.05f, 0.05f, 0.95f), flash * 0.65f);
+                }
 
-                scale = 1f + 0.045f * Mathf.Sin(elapsed * 14f);
-                offset = new Vector2(Mathf.Sin(elapsed * 42f) * 4f, Mathf.Cos(elapsed * 37f) * 2f);
+                scale = 1f + 0.04f * Mathf.Sin(elapsed * 14f);
+                offset = new Vector2(Mathf.Sin(elapsed * 40f) * 3.5f, Mathf.Cos(elapsed * 35f) * 1.8f);
             }
             else if (ev.Id == "disaster")
             {
-                // Banner tác động mạnh mẽ trong 2.5 giây
                 float punchT = Mathf.Clamp01(elapsed / 0.25f);
-                scale = Mathf.Lerp(1.25f, 1f, 1f - (1f - punchT) * (1f - punchT));
+                scale = Mathf.Lerp(1.2f, 1f, 1f - (1f - punchT) * (1f - punchT));
 
-                float flash = 0.5f + 0.5f * Mathf.Sin(elapsed * 16f);
-                if (borderImage != null)
+                if (!useArtFrame && borderImage != null)
+                {
+                    float flash = 0.5f + 0.5f * Mathf.Sin(elapsed * 16f);
                     borderImage.color = Color.Lerp(UrgentRedColor, GoldColor, flash * 0.5f);
-
-                if (elapsed < 0.45f)
-                {
-                    float mag = (1f - elapsed / 0.45f) * 6f;
-                    offset = new Vector2(Mathf.Sin(elapsed * 55f) * mag, Mathf.Cos(elapsed * 47f) * mag * 0.5f);
                 }
 
-                if (remaining < 0.4f)
+                if (elapsed < 0.4f)
                 {
-                    alpha = Mathf.Clamp01(remaining / 0.4f);
+                    float mag = (1f - elapsed / 0.4f) * 5f;
+                    offset = new Vector2(Mathf.Sin(elapsed * 52f) * mag, Mathf.Cos(elapsed * 45f) * mag * 0.5f);
                 }
+
+                if (remaining < 0.4f) alpha = Mathf.Clamp01(remaining / 0.4f);
             }
             else if (ev.Id == "x2")
             {
-                // Vàng rực đập nhịp nhẹ
-                scale = 1f + 0.04f * Mathf.Sin(elapsed * 6f);
+                // Huy hiệu X2 3D bật nảy lúc bắt đầu rồi đập nhịp sống động
+                float pop = Mathf.Clamp01(elapsed / 0.35f);
+                float popScale = pop < 1f ? Mathf.LerpUnclamped(0.35f, 1f, 1f + 2.1f * Mathf.Pow(pop - 1f, 3f) + 1.1f * Mathf.Pow(pop - 1f, 2f)) : 1f;
+                scale = popScale * (1f + 0.055f * Mathf.Sin(elapsed * 6f));
+                if (x2BadgeRect != null)
+                {
+                    x2BadgeRect.localRotation = Quaternion.Euler(0f, 0f, 4.5f * Mathf.Sin(elapsed * 4f));
+                }
                 if (remaining < 0.35f) alpha = Mathf.Clamp01(remaining / 0.35f);
             }
             else
             {
-                // x2_weak hoặc sự kiện khác
                 scale = 1f + 0.03f * Mathf.Sin(elapsed * 5f);
                 if (remaining < 0.35f) alpha = Mathf.Clamp01(remaining / 0.35f);
             }
 
-            if (iconImage != null && iconImage.gameObject.activeSelf)
+            if (iconImage != null && iconImage.gameObject.activeSelf && (warningPanel == null || warningPanel.activeSelf))
             {
-                // Ảnh bật ra mạnh lúc xuất hiện rồi nhún theo nhịp, nghiêng nhẹ cho sống động
                 float pop = Mathf.Clamp01(elapsed / 0.3f);
                 float popScale = Mathf.LerpUnclamped(0.2f, 1f, 1f + 2.2f * Mathf.Pow(pop - 1f, 3f) + 1.2f * Mathf.Pow(pop - 1f, 2f));
                 float beat = ev.Id == "disaster_warning" ? 0.08f * Mathf.Sin(elapsed * 14f) : 0.04f * Mathf.Sin(elapsed * 6f);

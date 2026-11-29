@@ -43,6 +43,13 @@ namespace DaiChienXanhDo.UI.EditorTools
         const string CircleSpritePath = SpritesDir + "/ui_circle.png";
         const string WhiteSpritePath = SpritesDir + "/ui_white.png";
         const string ScoreFramePath = SpritesDir + "/score_frame.png";
+        const string HpFramePath = SpritesDir + "/hp_frame.png";
+        const string GiftBannerPath = SpritesDir + "/gift_banner.png";
+        const string BannerWarningPath = SpritesDir + "/banner_warning.png";
+        const string BadgeX2Path = SpritesDir + "/badge_x2.png";
+        const string BannerWinBluePath = SpritesDir + "/banner_win_blue.png";
+        const string BannerWinRedPath = SpritesDir + "/banner_win_red.png";
+        const string LogoPath = SpritesDir + "/logo.png";
 
         // Tập ký tự ASCII + toàn bộ bảng chữ cái tiếng Việt có dấu để pre-bake vào Dynamic atlas
         const string VietnamesePrebakeChars =
@@ -74,6 +81,13 @@ namespace DaiChienXanhDo.UI.EditorTools
             public Sprite Circle;
             public Sprite White;
             public Sprite ScoreFrame;
+            public Sprite HpFrame;
+            public Sprite GiftBanner;
+            public Sprite BannerWarning;
+            public Sprite BadgeX2;
+            public Sprite BannerWinBlue;
+            public Sprite BannerWinRed;
+            public Sprite Logo;
         }
 
         struct BuiltFonts
@@ -395,7 +409,14 @@ namespace DaiChienXanhDo.UI.EditorTools
                 RoundedOutline = AssetDatabase.LoadAssetAtPath<Sprite>(RoundedOutlinePath),
                 Circle = AssetDatabase.LoadAssetAtPath<Sprite>(CircleSpritePath),
                 White = AssetDatabase.LoadAssetAtPath<Sprite>(WhiteSpritePath),
-                ScoreFrame = AssetDatabase.LoadAssetAtPath<Sprite>(ScoreFramePath)
+                ScoreFrame = AssetDatabase.LoadAssetAtPath<Sprite>(ScoreFramePath),
+                HpFrame = AssetDatabase.LoadAssetAtPath<Sprite>(HpFramePath),
+                GiftBanner = AssetDatabase.LoadAssetAtPath<Sprite>(GiftBannerPath),
+                BannerWarning = AssetDatabase.LoadAssetAtPath<Sprite>(BannerWarningPath),
+                BadgeX2 = AssetDatabase.LoadAssetAtPath<Sprite>(BadgeX2Path),
+                BannerWinBlue = AssetDatabase.LoadAssetAtPath<Sprite>(BannerWinBluePath),
+                BannerWinRed = AssetDatabase.LoadAssetAtPath<Sprite>(BannerWinRedPath),
+                Logo = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath)
             };
         }
 
@@ -629,23 +650,75 @@ namespace DaiChienXanhDo.UI.EditorTools
         static CoreHealthBarsView.CoreBarWidgets BuildSingleCoreBar(
             Transform parent, string name, string tagLabel, Color teamColor, BuiltFonts fonts, BuiltSprites sprites)
         {
+            bool useArt = sprites.HpFrame != null;
             var rootGo = new GameObject(name, typeof(RectTransform));
             rootGo.transform.SetParent(parent, false);
             var rootRt = rootGo.GetComponent<RectTransform>();
             rootRt.anchorMin = new Vector2(0.5f, 0.5f);
             rootRt.anchorMax = new Vector2(0.5f, 0.5f);
             rootRt.pivot = new Vector2(0.5f, 0.5f);
-            rootRt.sizeDelta = new Vector2(226f, 32f);
+            rootRt.sizeDelta = useArt ? new Vector2(236f, 46f) : new Vector2(226f, 32f);
 
             var shakeGo = CreateStretchChild("ShakeTarget", rootGo.transform);
             var shakeRt = shakeGo.GetComponent<RectTransform>();
 
-            // Nền tối bo góc
-            var bgImg = CreateImage("Background", shakeGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x09, 0x0E, 0x1A, 0xDF), false);
-            Stretch(bgImg.rectTransform);
+            Image bgImg;
+            GameObject trackGo;
+            Image flashImg;
+            Image borderImg;
+            TMP_Text hpTmp;
 
-            // Vùng chứa thanh fill (lùi vào 4px)
-            var trackGo = CreateStretchChild("FillTrack", shakeGo.transform, 4f, 4f, 4f, 4f);
+            if (useArt)
+            {
+                // hp_frame.png 600x80 có phần khung nhìn thấy ở X=[18.2%..82.0%] (230px trong Rect 360x48),
+                // ô rỗng thanh máu nằm ở X=[28.8%..78.2%] -> map vào root 236x46 tại anchor X=[0.175..0.935], Y=[0.22..0.78].
+                var cavityGo = new GameObject("Cavity", typeof(RectTransform));
+                cavityGo.transform.SetParent(shakeGo.transform, false);
+                var cavRt = cavityGo.GetComponent<RectTransform>();
+                cavRt.anchorMin = new Vector2(0.175f, 0.22f);
+                cavRt.anchorMax = new Vector2(0.935f, 0.78f);
+                cavRt.offsetMin = Vector2.zero;
+                cavRt.offsetMax = Vector2.zero;
+
+                bgImg = CreateImage("Background", cavityGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x09, 0x0E, 0x1A, 0xEC), false);
+                Stretch(bgImg.rectTransform);
+
+                trackGo = CreateStretchChild("FillTrack", cavityGo.transform, 2f, 2f, 2f, 2f);
+
+                flashImg = CreateImage("HitFlash", cavityGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color(1f, 1f, 1f, 0f), false);
+                Stretch(flashImg.rectTransform);
+
+                // Khung 3D có trái tim đỏ phủ lên trên fill
+                borderImg = CreateImage("Border", shakeGo.transform, sprites.HpFrame, Image.Type.Simple, Color.white, false);
+                borderImg.preserveAspect = true;
+                var bRt = borderImg.rectTransform;
+                bRt.anchorMin = bRt.anchorMax = new Vector2(0.5f, 0.5f);
+                bRt.pivot = new Vector2(0.5f, 0.5f);
+                bRt.anchoredPosition = Vector2.zero;
+                bRt.sizeDelta = new Vector2(360f, 48f);
+
+                hpTmp = CreateTmp("HpText", shakeGo.transform, "1000 / 1000", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 14.5f, Color.white, TextAlignmentOptions.Center);
+                hpTmp.rectTransform.anchorMin = new Vector2(0.18f, 0.14f);
+                hpTmp.rectTransform.anchorMax = new Vector2(0.93f, 0.86f);
+                hpTmp.rectTransform.offsetMin = Vector2.zero;
+                hpTmp.rectTransform.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                bgImg = CreateImage("Background", shakeGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x09, 0x0E, 0x1A, 0xDF), false);
+                Stretch(bgImg.rectTransform);
+
+                trackGo = CreateStretchChild("FillTrack", shakeGo.transform, 4f, 4f, 4f, 4f);
+
+                flashImg = CreateImage("HitFlash", shakeGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color(1f, 1f, 1f, 0f), false);
+                Stretch(flashImg.rectTransform);
+
+                borderImg = CreateImage("Border", shakeGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.PanelBorderColor, false);
+                Stretch(borderImg.rectTransform);
+
+                hpTmp = CreateTmp("HpText", shakeGo.transform, "1000 / 1000", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 15.5f, Color.white, TextAlignmentOptions.Center);
+                Stretch(hpTmp.rectTransform);
+            }
 
             var trailImg = CreateImage("TrailFill", trackGo.transform, sprites.White, Image.Type.Filled, new Color(1f, 1f, 1f, 0.85f), false);
             trailImg.fillMethod = Image.FillMethod.Horizontal;
@@ -659,25 +732,21 @@ namespace DaiChienXanhDo.UI.EditorTools
             mainImg.fillAmount = 1f;
             Stretch(mainImg.rectTransform);
 
-            // Lớp nháy trắng khi trúng đòn
-            var flashImg = CreateImage("HitFlash", shakeGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color(1f, 1f, 1f, 0f), false);
-            Stretch(flashImg.rectTransform);
-
-            // Viền bo góc (đổi đỏ nhấp nháy khi < 20%)
-            var borderImg = CreateImage("Border", shakeGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.PanelBorderColor, false);
-            Stretch(borderImg.rectTransform);
+            // Đảm bảo thứ tự vẽ: Cavity/Fill -> HitFlash -> Border (khung 3D) -> TeamTag & HpText
+            if (useArt)
+            {
+                flashImg.transform.SetAsLastSibling();
+                borderImg.transform.SetAsLastSibling();
+                hpTmp.transform.SetAsLastSibling();
+            }
 
             // Nhãn phe nhỏ phía trên thanh máu
             var tagTmp = CreateTmp("TeamTag", shakeGo.transform, tagLabel, fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 12.5f, teamColor, TextAlignmentOptions.Bottom);
             tagTmp.rectTransform.anchorMin = new Vector2(0f, 1f);
             tagTmp.rectTransform.anchorMax = new Vector2(1f, 1f);
             tagTmp.rectTransform.pivot = new Vector2(0.5f, 0f);
-            tagTmp.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            tagTmp.rectTransform.anchoredPosition = new Vector2(useArt ? 14f : 0f, 1f);
             tagTmp.rectTransform.sizeDelta = new Vector2(0f, 18f);
-
-            // Số máu ở giữa thanh
-            var hpTmp = CreateTmp("HpText", shakeGo.transform, "1000 / 1000", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 15.5f, Color.white, TextAlignmentOptions.Center);
-            Stretch(hpTmp.rectTransform);
 
             return new CoreHealthBarsView.CoreBarWidgets
             {
@@ -689,7 +758,8 @@ namespace DaiChienXanhDo.UI.EditorTools
                 mainFillImage = mainImg,
                 hitFlashOverlay = flashImg,
                 hpText = hpTmp,
-                teamTagText = tagTmp
+                teamTagText = tagTmp,
+                hasArtFrame = useArt
             };
         }
 
@@ -912,7 +982,7 @@ namespace DaiChienXanhDo.UI.EditorTools
             var maskGo = CreateStretchChild("TextMask", barGo.transform, 22f, 22f, 4f, 4f);
             maskGo.AddComponent<RectMask2D>();
 
-            var txtTmp = CreateTmp("GuideText", maskGo.transform, "Comment XANH hoặc ĐỎ để vào trận!", fonts.Bold, null, 19f, new Color32(0xF8, 0xFA, 0xFC, 0xFF), TextAlignmentOptions.Center);
+            var txtTmp = CreateTmp("GuideText", maskGo.transform, "Tặng quà để triệu hồi chiến binh mang tên bạn!", fonts.Bold, null, 19f, new Color32(0xF8, 0xFA, 0xFC, 0xFF), TextAlignmentOptions.Center);
             Stretch(txtTmp.rectTransform);
             txtTmp.textWrappingMode = TextWrappingModes.NoWrap;
             txtTmp.overflowMode = TextOverflowModes.Ellipsis;
@@ -993,14 +1063,17 @@ namespace DaiChienXanhDo.UI.EditorTools
 
         static void BuildGiftBanner(Transform parent, BuiltFonts fonts, BuiltSprites sprites)
         {
+            bool useArt = sprites.GiftBanner != null;
+
             var go = new GameObject("GiftBanner", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 1f);
-            rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -198f);
-            rt.sizeDelta = new Vector2(540f, 92f);
+            // Bật TO, RÕ ở vùng giữa-trên màn hình và hơi lệch sang bên phe đó (Xanh trái, Đỏ phải)
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, 118f);
+            rt.sizeDelta = useArt ? new Vector2(840f, 205f) : new Vector2(620f, 110f);
 
             var view = go.AddComponent<GiftBannerView>();
 
@@ -1011,57 +1084,127 @@ namespace DaiChienXanhDo.UI.EditorTools
             cg.blocksRaycasts = false;
             cg.interactable = false;
 
-            var glowImg = CreateImage("AccentGlow", bannerGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color(0.18f, 0.49f, 1f, 0.35f), false);
-            Stretch(glowImg.rectTransform, -5f, -5f, -5f, -5f);
+            Image glowImg;
+            Image bgImg;
+            Image frameImg;
+            GameObject iconContainerGo;
+            Image iconImg;
+            RectTransform textColRt;
+            TMP_Text teamBadge;
+            TMP_Text senderTmp;
+            TMP_Text effectTmp;
 
-            var bgImg = CreateImage("Background", bannerGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color32(0x0B, 0x1E, 0x3D, 0xEA), false);
-            Stretch(bgImg.rectTransform);
+            if (useArt)
+            {
+                // Hào quang màu phe sau thân khung 3D gift_banner.png
+                glowImg = CreateImage("AccentGlow", bannerGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color(0.18f, 0.49f, 1f, 0.55f), false);
+                glowImg.rectTransform.anchorMin = new Vector2(0.145f, 0.14f);
+                glowImg.rectTransform.anchorMax = new Vector2(0.855f, 0.72f);
+                glowImg.rectTransform.offsetMin = Vector2.zero;
+                glowImg.rectTransform.offsetMax = Vector2.zero;
 
-            var frameImg = CreateImage("Frame", bannerGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.BlueColor, false);
-            Stretch(frameImg.rectTransform);
+                bgImg = CreateImage("Background", bannerGo.transform, sprites.GiftBanner, Image.Type.Simple, Color.white, false);
+                bgImg.preserveAspect = true;
+                Stretch(bgImg.rectTransform);
 
-            // Layout nội dung ngang: Icon bên trái + thông tin bên phải
-            var contentGo = CreateStretchChild("Content", bannerGo.transform, 14f, 16f, 8f, 8f);
-            var hlg = contentGo.AddComponent<HorizontalLayoutGroup>();
-            hlg.childAlignment = TextAnchor.MiddleLeft;
-            hlg.spacing = 14f;
-            hlg.childControlWidth = false;
-            hlg.childControlHeight = false;
-            hlg.childForceExpandWidth = false;
+                frameImg = CreateImage("Frame", bannerGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.BlueColor, false);
+                Stretch(frameImg.rectTransform);
+                frameImg.gameObject.SetActive(false);
 
-            // Khung icon (tự ẩn khi không có icon)
-            var iconContainerGo = new GameObject("IconContainer", typeof(RectTransform));
-            iconContainerGo.transform.SetParent(contentGo.transform, false);
-            iconContainerGo.GetComponent<RectTransform>().sizeDelta = new Vector2(74f, 74f);
-            var iconBg = CreateImage("IconBackdrop", iconContainerGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color(1f, 1f, 1f, 0.1f), false);
-            Stretch(iconBg.rectTransform);
-            var iconImg = CreateImage("IconImage", iconContainerGo.transform, null, Image.Type.Simple, Color.white, false);
-            iconImg.preserveAspect = true;
-            Stretch(iconImg.rectTransform, 4f, 4f, 4f, 4f);
+                // Icon hiệu ứng to rõ đặt đúng tâm ổ tròn xanh navy bên trái gift_banner.png (X=24.8%, Y=42.5%)
+                iconContainerGo = new GameObject("IconContainer", typeof(RectTransform));
+                iconContainerGo.transform.SetParent(bannerGo.transform, false);
+                var iconContRt = iconContainerGo.GetComponent<RectTransform>();
+                iconContRt.anchorMin = iconContRt.anchorMax = new Vector2(0.248f, 0.425f);
+                iconContRt.pivot = new Vector2(0.5f, 0.5f);
+                iconContRt.anchoredPosition = Vector2.zero;
+                iconContRt.sizeDelta = new Vector2(114f, 114f);
 
-            // Cột chữ bên phải
-            var textCol = new GameObject("TextColumn", typeof(RectTransform));
-            textCol.transform.SetParent(contentGo.transform, false);
-            textCol.GetComponent<RectTransform>().sizeDelta = new Vector2(416f, 74f);
-            var vlg = textCol.AddComponent<VerticalLayoutGroup>();
-            vlg.childAlignment = TextAnchor.MiddleLeft;
-            vlg.spacing = 1f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = false;
-            vlg.childForceExpandWidth = true;
+                iconImg = CreateImage("IconImage", iconContainerGo.transform, null, Image.Type.Simple, Color.white, false);
+                iconImg.preserveAspect = true;
+                Stretch(iconImg.rectTransform, 4f, 4f, 4f, 4f);
 
-            var teamBadge = CreateTmp("TeamBadgeText", textCol.transform, "PHE XANH", fonts.ExtraBold, null, 13f, UIStyleHelper.BlueColor, TextAlignmentOptions.MidlineLeft);
-            teamBadge.rectTransform.sizeDelta = new Vector2(0f, 18f);
+                // Vùng chữ nằm gọn trong ô nền trắng sáng ở giữa gift_banner.png (X=[34.5%..79.5%], Y=[19.5%..64.0%])
+                var textCol = new GameObject("TextColumn", typeof(RectTransform));
+                textCol.transform.SetParent(bannerGo.transform, false);
+                textColRt = textCol.GetComponent<RectTransform>();
+                textColRt.anchorMin = new Vector2(0.345f, 0.195f);
+                textColRt.anchorMax = new Vector2(0.795f, 0.640f);
+                textColRt.offsetMin = Vector2.zero;
+                textColRt.offsetMax = Vector2.zero;
 
-            var senderTmp = CreateTmp("SenderText", textCol.transform, "Người xem", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
-            senderTmp.rectTransform.sizeDelta = new Vector2(0f, 28f);
-            senderTmp.textWrappingMode = TextWrappingModes.NoWrap;
-            senderTmp.overflowMode = TextOverflowModes.Ellipsis;
+                var vlg = textCol.AddComponent<VerticalLayoutGroup>();
+                vlg.childAlignment = TextAnchor.MiddleLeft;
+                vlg.spacing = 1f;
+                vlg.childControlWidth = true;
+                vlg.childControlHeight = false;
+                vlg.childForceExpandWidth = true;
 
-            var effectTmp = CreateTmp("EffectText", textCol.transform, "Xe tăng", fonts.Bold, null, 18f, UIStyleHelper.GoldColor, TextAlignmentOptions.MidlineLeft);
-            effectTmp.rectTransform.sizeDelta = new Vector2(0f, 24f);
-            effectTmp.textWrappingMode = TextWrappingModes.NoWrap;
-            effectTmp.overflowMode = TextOverflowModes.Ellipsis;
+                teamBadge = CreateTmp("TeamBadgeText", textCol.transform, "PHE XANH", fonts.ExtraBold, null, 15.5f, new Color32(0x15, 0x5E, 0xD8, 0xFF), TextAlignmentOptions.MidlineLeft);
+                teamBadge.rectTransform.sizeDelta = new Vector2(0f, 20f);
+
+                senderTmp = CreateTmp("SenderText", textCol.transform, "Người xem", fonts.ExtraBold, null, 26f, new Color32(0x0E, 0x17, 0x2A, 0xFF), TextAlignmentOptions.MidlineLeft);
+                senderTmp.rectTransform.sizeDelta = new Vector2(0f, 34f);
+                senderTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                senderTmp.overflowMode = TextOverflowModes.Ellipsis;
+
+                effectTmp = CreateTmp("EffectText", textCol.transform, "Xe tăng", fonts.ExtraBold, null, 20.5f, new Color32(0xC2, 0x41, 0x0C, 0xFF), TextAlignmentOptions.MidlineLeft);
+                effectTmp.rectTransform.sizeDelta = new Vector2(0f, 28f);
+                effectTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                effectTmp.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            else
+            {
+                glowImg = CreateImage("AccentGlow", bannerGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color(0.18f, 0.49f, 1f, 0.35f), false);
+                Stretch(glowImg.rectTransform, -5f, -5f, -5f, -5f);
+
+                bgImg = CreateImage("Background", bannerGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color32(0x0B, 0x1E, 0x3D, 0xEA), false);
+                Stretch(bgImg.rectTransform);
+
+                frameImg = CreateImage("Frame", bannerGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.BlueColor, false);
+                Stretch(frameImg.rectTransform);
+
+                var contentGo = CreateStretchChild("Content", bannerGo.transform, 14f, 16f, 8f, 8f);
+                var hlg = contentGo.AddComponent<HorizontalLayoutGroup>();
+                hlg.childAlignment = TextAnchor.MiddleLeft;
+                hlg.spacing = 14f;
+                hlg.childControlWidth = false;
+                hlg.childControlHeight = false;
+                hlg.childForceExpandWidth = false;
+
+                iconContainerGo = new GameObject("IconContainer", typeof(RectTransform));
+                iconContainerGo.transform.SetParent(contentGo.transform, false);
+                iconContainerGo.GetComponent<RectTransform>().sizeDelta = new Vector2(88f, 88f);
+                var iconBg = CreateImage("IconBackdrop", iconContainerGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color(1f, 1f, 1f, 0.1f), false);
+                Stretch(iconBg.rectTransform);
+                iconImg = CreateImage("IconImage", iconContainerGo.transform, null, Image.Type.Simple, Color.white, false);
+                iconImg.preserveAspect = true;
+                Stretch(iconImg.rectTransform, 4f, 4f, 4f, 4f);
+
+                var textCol = new GameObject("TextColumn", typeof(RectTransform));
+                textCol.transform.SetParent(contentGo.transform, false);
+                textColRt = textCol.GetComponent<RectTransform>();
+                textColRt.sizeDelta = new Vector2(460f, 88f);
+                var vlg = textCol.AddComponent<VerticalLayoutGroup>();
+                vlg.childAlignment = TextAnchor.MiddleLeft;
+                vlg.spacing = 2f;
+                vlg.childControlWidth = true;
+                vlg.childControlHeight = false;
+                vlg.childForceExpandWidth = true;
+
+                teamBadge = CreateTmp("TeamBadgeText", textCol.transform, "PHE XANH", fonts.ExtraBold, null, 14f, UIStyleHelper.BlueColor, TextAlignmentOptions.MidlineLeft);
+                teamBadge.rectTransform.sizeDelta = new Vector2(0f, 20f);
+
+                senderTmp = CreateTmp("SenderText", textCol.transform, "Người xem", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 25f, Color.white, TextAlignmentOptions.MidlineLeft);
+                senderTmp.rectTransform.sizeDelta = new Vector2(0f, 32f);
+                senderTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                senderTmp.overflowMode = TextOverflowModes.Ellipsis;
+
+                effectTmp = CreateTmp("EffectText", textCol.transform, "Xe tăng", fonts.Bold, null, 20f, UIStyleHelper.GoldColor, TextAlignmentOptions.MidlineLeft);
+                effectTmp.rectTransform.sizeDelta = new Vector2(0f, 26f);
+                effectTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                effectTmp.overflowMode = TextOverflowModes.Ellipsis;
+            }
 
             bannerGo.SetActive(false);
 
@@ -1093,20 +1236,29 @@ namespace DaiChienXanhDo.UI.EditorTools
             view.senderText = senderTmp;
             view.effectText = effectTmp;
             view.teamBadgeText = teamBadge;
+            view.textColumnRect = textColRt;
+            view.useArtFrame = useArt;
+            view.displayDuration = 1.05f;
+            view.busyDisplayDuration = 0.85f;
+            view.slideInDuration = 0.16f;
+            view.fadeOutDuration = 0.16f;
+            view.teamOffsetX = 76f;
             view.icons = iconEntries.ToArray();
         }
 
         static void BuildMatchEventBanner(Transform parent, BuiltFonts fonts, BuiltSprites sprites)
         {
+            bool useArt = sprites.BannerWarning != null;
+
             var go = new GameObject("MatchEventBanner", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            // Đặt dưới hẳn ScoreHud + FighterCountRow (y = -136) để không bao giờ đè lên ScoreHud góc trên trái
-            rt.anchoredPosition = new Vector2(0f, -136f);
-            rt.sizeDelta = new Vector2(460f, 52f);
+            // Đặt dưới hẳn ScoreHud + FighterCountRow để không bao giờ đè lên bộ đếm lính góc trên trái
+            rt.anchoredPosition = new Vector2(0f, useArt ? -122f : -136f);
+            rt.sizeDelta = useArt ? new Vector2(720f, 144f) : new Vector2(460f, 52f);
 
             var view = go.AddComponent<MatchEventBannerView>();
 
@@ -1117,41 +1269,134 @@ namespace DaiChienXanhDo.UI.EditorTools
             cg.blocksRaycasts = false;
             cg.interactable = false;
 
-            var bgImg = CreateImage("Background", bannerGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color32(0x2A, 0x20, 0x05, 0xE6), false);
-            Stretch(bgImg.rectTransform);
+            // 1. Panel cảnh báo / thảm họa (dùng khung 3D banner_warning.png nếu có)
+            var warningPanelGo = CreateStretchChild("WarningPanel", bannerGo.transform);
 
-            var borderImg = CreateImage("Border", bannerGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.GoldColor, false);
-            Stretch(borderImg.rectTransform);
+            Image bgImg;
+            Image borderImg;
+            TMP_Text titleTmp;
+            TMP_Text cdTmp;
 
-            var row = CreateStretchChild("Content", bannerGo.transform, 18f, 18f, 4f, 4f);
-            var hlg = row.AddComponent<HorizontalLayoutGroup>();
-            hlg.childAlignment = TextAnchor.MiddleCenter;
-            hlg.spacing = 12f;
-            hlg.childControlWidth = false;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = false;
+            if (useArt)
+            {
+                bgImg = CreateImage("Background", warningPanelGo.transform, sprites.BannerWarning, Image.Type.Simple, Color.white, false);
+                bgImg.preserveAspect = true;
+                Stretch(bgImg.rectTransform);
 
-            var titleTmp = CreateTmp("TitleText", row.transform, "X2 SỨC MẠNH!", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 22f, UIStyleHelper.GoldColor, TextAlignmentOptions.Center);
-            titleTmp.rectTransform.sizeDelta = new Vector2(320f, 42f);
-            titleTmp.textWrappingMode = TextWrappingModes.NoWrap;
-            titleTmp.overflowMode = TextOverflowModes.Ellipsis;
+                borderImg = CreateImage("Border", warningPanelGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.GoldColor, false);
+                Stretch(borderImg.rectTransform);
+                borderImg.gameObject.SetActive(false);
 
-            var cdTmp = CreateTmp("CountdownText", row.transform, "30s", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 24f, Color.white, TextAlignmentOptions.Center);
-            cdTmp.rectTransform.sizeDelta = new Vector2(68f, 42f);
+                // Vùng nền tối giữa banner_warning.png: X=[24.0%..76.5%], Y=[13.5%..50.5%]
+                var row = new GameObject("Content", typeof(RectTransform));
+                row.transform.SetParent(warningPanelGo.transform, false);
+                var rowRt = row.GetComponent<RectTransform>();
+                rowRt.anchorMin = new Vector2(0.24f, 0.135f);
+                rowRt.anchorMax = new Vector2(0.765f, 0.505f);
+                rowRt.offsetMin = Vector2.zero;
+                rowRt.offsetMax = Vector2.zero;
+
+                var hlg = row.AddComponent<HorizontalLayoutGroup>();
+                hlg.childAlignment = TextAnchor.MiddleCenter;
+                hlg.spacing = 10f;
+                hlg.childControlWidth = false;
+                hlg.childControlHeight = true;
+                hlg.childForceExpandWidth = false;
+
+                titleTmp = CreateTmp("TitleText", row.transform, "CẢNH BÁO!", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 22f, Color.white, TextAlignmentOptions.Center);
+                titleTmp.rectTransform.sizeDelta = new Vector2(292f, 44f);
+                titleTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                titleTmp.overflowMode = TextOverflowModes.Ellipsis;
+
+                cdTmp = CreateTmp("CountdownText", row.transform, "3s", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 24f, UIStyleHelper.GoldColor, TextAlignmentOptions.Center);
+                cdTmp.rectTransform.sizeDelta = new Vector2(56f, 44f);
+            }
+            else
+            {
+                bgImg = CreateImage("Background", warningPanelGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color32(0x2A, 0x20, 0x05, 0xE6), false);
+                Stretch(bgImg.rectTransform);
+
+                borderImg = CreateImage("Border", warningPanelGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.GoldColor, false);
+                Stretch(borderImg.rectTransform);
+
+                var row = CreateStretchChild("Content", warningPanelGo.transform, 18f, 18f, 4f, 4f);
+                var hlg = row.AddComponent<HorizontalLayoutGroup>();
+                hlg.childAlignment = TextAnchor.MiddleCenter;
+                hlg.spacing = 12f;
+                hlg.childControlWidth = false;
+                hlg.childControlHeight = true;
+                hlg.childForceExpandWidth = false;
+
+                titleTmp = CreateTmp("TitleText", row.transform, "X2 SỨC MẠNH!", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 22f, UIStyleHelper.GoldColor, TextAlignmentOptions.Center);
+                titleTmp.rectTransform.sizeDelta = new Vector2(320f, 42f);
+                titleTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                titleTmp.overflowMode = TextOverflowModes.Ellipsis;
+
+                cdTmp = CreateTmp("CountdownText", row.transform, "30s", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 24f, Color.white, TextAlignmentOptions.Center);
+                cdTmp.rectTransform.sizeDelta = new Vector2(68f, 42f);
+            }
+
+            // 2. Panel huy hiệu X2 Sức Mạnh (dùng badge_x2.png 400x400 nổi bật kèm pill đếm ngược)
+            GameObject x2PanelGo = null;
+            RectTransform x2BadgeRt = null;
+            TMP_Text x2CdTmp = null;
+            if (sprites.BadgeX2 != null)
+            {
+                x2PanelGo = new GameObject("X2BadgePanel", typeof(RectTransform));
+                x2PanelGo.transform.SetParent(bannerGo.transform, false);
+                var x2Rt = x2PanelGo.GetComponent<RectTransform>();
+                x2Rt.anchorMin = x2Rt.anchorMax = new Vector2(0.5f, 1f);
+                x2Rt.pivot = new Vector2(0.5f, 1f);
+                x2Rt.anchoredPosition = new Vector2(0f, -4f);
+                x2Rt.sizeDelta = new Vector2(180f, 166f);
+
+                var badgeImg = CreateImage("BadgeX2", x2PanelGo.transform, sprites.BadgeX2, Image.Type.Simple, Color.white, false);
+                badgeImg.preserveAspect = true;
+                x2BadgeRt = badgeImg.rectTransform;
+                x2BadgeRt.anchorMin = x2BadgeRt.anchorMax = new Vector2(0.5f, 1f);
+                x2BadgeRt.pivot = new Vector2(0.5f, 1f);
+                x2BadgeRt.anchoredPosition = Vector2.zero;
+                x2BadgeRt.sizeDelta = new Vector2(134f, 134f);
+
+                var pillGo = new GameObject("X2TimerPill", typeof(RectTransform));
+                pillGo.transform.SetParent(x2PanelGo.transform, false);
+                var pillRt = pillGo.GetComponent<RectTransform>();
+                pillRt.anchorMin = pillRt.anchorMax = new Vector2(0.5f, 0f);
+                pillRt.pivot = new Vector2(0.5f, 0f);
+                pillRt.anchoredPosition = new Vector2(0f, 4f);
+                pillRt.sizeDelta = new Vector2(118f, 32f);
+
+                var pillBg = CreateImage("PillBg", pillGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x1E, 0x14, 0x04, 0xEC), false);
+                Stretch(pillBg.rectTransform);
+                var pillBorder = CreateImage("PillBorder", pillGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.GoldColor, false);
+                Stretch(pillBorder.rectTransform);
+
+                x2CdTmp = CreateTmp("X2CountdownText", pillGo.transform, "30s", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 20f, UIStyleHelper.GoldColor, TextAlignmentOptions.Center);
+                Stretch(x2CdTmp.rectTransform);
+
+                x2PanelGo.SetActive(false);
+            }
 
             bannerGo.SetActive(false);
 
             view.bannerRoot = bannerGo;
             view.animatedRect = bannerRt;
             view.canvasGroup = cg;
+            view.warningPanel = warningPanelGo;
             view.backgroundImage = bgImg;
             view.borderImage = borderImg;
             view.titleText = titleTmp;
             view.countdownText = cdTmp;
+            view.useArtFrame = useArt;
+            view.x2BadgePanel = x2PanelGo;
+            view.x2BadgeRect = x2BadgeRt;
+            view.x2CountdownText = x2CdTmp;
         }
 
         static void BuildWinBanner(Transform parent, BuiltFonts fonts, BuiltSprites sprites)
         {
+            bool useArt = sprites.BannerWinBlue != null && sprites.BannerWinRed != null;
+
             var go = new GameObject("WinBanner", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
@@ -1159,7 +1404,7 @@ namespace DaiChienXanhDo.UI.EditorTools
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(0f, 48f);
-            rt.sizeDelta = new Vector2(720f, 188f);
+            rt.sizeDelta = useArt ? new Vector2(860f, 258f) : new Vector2(720f, 188f);
 
             var view = go.AddComponent<WinBannerView>();
 
@@ -1170,7 +1415,10 @@ namespace DaiChienXanhDo.UI.EditorTools
             cg.blocksRaycasts = false;
             cg.interactable = false;
 
-            var bgImg = CreateImage("Background", bannerGo.transform, sprites.RoundedRect, Image.Type.Sliced, new Color32(0x0A, 0x1E, 0x42, 0xF0), false);
+            var bgImg = CreateImage("Background", bannerGo.transform, useArt ? sprites.BannerWinBlue : sprites.RoundedRect,
+                useArt ? Image.Type.Simple : Image.Type.Sliced,
+                useArt ? Color.white : (Color)new Color32(0x0A, 0x1E, 0x42, 0xF0), false);
+            if (useArt) bgImg.preserveAspect = true;
             Stretch(bgImg.rectTransform);
 
             var ribbonImg = CreateImage("AccentRibbon", bannerGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, UIStyleHelper.BlueColor, false);
@@ -1179,28 +1427,46 @@ namespace DaiChienXanhDo.UI.EditorTools
             ribbonImg.rectTransform.pivot = new Vector2(0.5f, 1f);
             ribbonImg.rectTransform.anchoredPosition = new Vector2(0f, -6f);
             ribbonImg.rectTransform.sizeDelta = new Vector2(0f, 8f);
+            if (useArt) ribbonImg.gameObject.SetActive(false);
 
             var borderImg = CreateImage("Border", bannerGo.transform, sprites.RoundedOutline, Image.Type.Sliced, UIStyleHelper.BlueColor, false);
             Stretch(borderImg.rectTransform);
+            if (useArt) borderImg.gameObject.SetActive(false);
 
-            var col = CreateStretchChild("Content", bannerGo.transform, 28f, 28f, 20f, 18f);
+            GameObject col;
+            if (useArt)
+            {
+                // Lòng dải băng rôn 3D nằm ở X=[19%..81%], Y=[14%..62%]
+                col = new GameObject("Content", typeof(RectTransform));
+                col.transform.SetParent(bannerGo.transform, false);
+                var colRt = col.GetComponent<RectTransform>();
+                colRt.anchorMin = new Vector2(0.19f, 0.14f);
+                colRt.anchorMax = new Vector2(0.81f, 0.62f);
+                colRt.offsetMin = Vector2.zero;
+                colRt.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                col = CreateStretchChild("Content", bannerGo.transform, 28f, 28f, 20f, 18f);
+            }
+
             var vlg = col.AddComponent<VerticalLayoutGroup>();
             vlg.childAlignment = TextAnchor.MiddleCenter;
-            vlg.spacing = 12f;
+            vlg.spacing = useArt ? 6f : 12f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = false;
             vlg.childForceExpandWidth = true;
 
-            var titleTmp = CreateTmp("TitleText", col.transform, "PHE XANH THẮNG!", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 48f, Color.white, TextAlignmentOptions.Center);
-            titleTmp.rectTransform.sizeDelta = new Vector2(0f, 66f);
+            var titleTmp = CreateTmp("TitleText", col.transform, "PHE XANH THẮNG!", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, useArt ? 42f : 48f, Color.white, TextAlignmentOptions.Center);
+            titleTmp.rectTransform.sizeDelta = new Vector2(0f, useArt ? 54f : 66f);
 
             var mvpBox = new GameObject("MvpContainer", typeof(RectTransform));
             mvpBox.transform.SetParent(col.transform, false);
-            mvpBox.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 44f);
+            mvpBox.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, useArt ? 38f : 44f);
             var mvpBg = CreateImage("MvpBackdrop", mvpBox.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x00, 0x00, 0x00, 0x70), false);
-            Stretch(mvpBg.rectTransform, 64f, 64f, 0f, 0f);
-            var mvpTmp = CreateTmp("MvpText", mvpBox.transform, "MVP: Người chơi", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, 25f, UIStyleHelper.HighlightGoldColor, TextAlignmentOptions.Center);
-            Stretch(mvpTmp.rectTransform, 72f, 72f, 0f, 0f);
+            Stretch(mvpBg.rectTransform, useArt ? 32f : 64f, useArt ? 32f : 64f, 0f, 0f);
+            var mvpTmp = CreateTmp("MvpText", mvpBox.transform, "MVP: Người chơi", fonts.ExtraBold, fonts.ExtraBoldOutlineMat, useArt ? 22f : 25f, UIStyleHelper.HighlightGoldColor, TextAlignmentOptions.Center);
+            Stretch(mvpTmp.rectTransform, useArt ? 40f : 72f, useArt ? 40f : 72f, 0f, 0f);
             mvpTmp.textWrappingMode = TextWrappingModes.NoWrap;
             mvpTmp.overflowMode = TextOverflowModes.Ellipsis;
 
@@ -1215,6 +1481,8 @@ namespace DaiChienXanhDo.UI.EditorTools
             view.titleText = titleTmp;
             view.mvpContainer = mvpBox;
             view.mvpText = mvpTmp;
+            view.blueWinSprite = sprites.BannerWinBlue;
+            view.redWinSprite = sprites.BannerWinRed;
         }
 
         static void BuildSettingsMenu(Transform parent, BuiltFonts fonts, BuiltSprites sprites)
@@ -1257,8 +1525,21 @@ namespace DaiChienXanhDo.UI.EditorTools
             var headerBg = CreateImage("HeaderBg", headerGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x16, 0x20, 0x36, 0xFF), false);
             Stretch(headerBg.rectTransform, 4f, 4f, 4f, 0f);
 
-            var titleTmp = CreateTmp("Title", headerGo.transform, "CÀI ĐẶT TRẬN ĐẤU (F10)", fonts.ExtraBold, null, 25f, UIStyleHelper.GoldColor, TextAlignmentOptions.MidlineLeft);
-            Stretch(titleTmp.rectTransform, 24f, 70f, 6f, 6f);
+            float titleLeft = 24f;
+            if (sprites.Logo != null)
+            {
+                var logoImg = CreateImage("HeaderLogo", headerGo.transform, sprites.Logo, Image.Type.Simple, Color.white, false);
+                logoImg.preserveAspect = true;
+                var lRt = logoImg.rectTransform;
+                lRt.anchorMin = lRt.anchorMax = new Vector2(0f, 0.5f);
+                lRt.pivot = new Vector2(0f, 0.5f);
+                lRt.anchoredPosition = new Vector2(18f, 0f);
+                lRt.sizeDelta = new Vector2(54f, 54f);
+                titleLeft = 82f;
+            }
+
+            var titleTmp = CreateTmp("Title", headerGo.transform, "CÀI ĐẶT TRẬN ĐẤU (ESC / F10)", fonts.ExtraBold, null, 24f, UIStyleHelper.GoldColor, TextAlignmentOptions.MidlineLeft);
+            Stretch(titleTmp.rectTransform, titleLeft, 70f, 6f, 6f);
 
             view.closeButton = CreateButton("CloseButton", headerGo.transform, "X", fonts.ExtraBold, 20f, sprites.RoundedRectSm,
                 new Color32(0x33, 0x41, 0x55, 0xFF), Color.white, new Vector2(40f, 40f));
@@ -1331,10 +1612,12 @@ namespace DaiChienXanhDo.UI.EditorTools
             scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
 
             // --- Các nhóm cài đặt bên trong Content ---
-            CreateSettingsSectionHeader(contentGo.transform, "CHẾ ĐỘ & CỬA SỔ", fonts);
+            CreateSettingsSectionHeader(contentGo.transform, "CHẾ ĐỘ, ÂM THANH & CỬA SỔ", fonts);
             view.modeDropdown = CreateSettingsDropdownRow(contentGo.transform, "Chế độ hoạt động", new[] { "Live tự động", "Thường" }, fonts, sprites);
             view.musicDropdown = CreateSettingsDropdownRow(contentGo.transform, "Nhạc nền (phím M)", new[] { "Bật", "Tắt" }, fonts, sprites);
+            view.musicVolumeSlider = CreateSettingsSliderRow(contentGo.transform, "Âm lượng nhạc nền", 0.35f, fonts, sprites, out view.musicVolumeLabel);
             view.sfxDropdown = CreateSettingsDropdownRow(contentGo.transform, "Âm thanh hiệu ứng, đấm nhau (phím N)", new[] { "Bật", "Tắt" }, fonts, sprites);
+            view.sfxVolumeSlider = CreateSettingsSliderRow(contentGo.transform, "Âm lượng hiệu ứng", 0.8f, fonts, sprites, out view.sfxVolumeLabel);
             view.windowSizeDropdown = CreateSettingsDropdownRow(contentGo.transform, "Kích thước cửa sổ (vuông)", new[] { "720 x 720", "1080 x 1080", "1440 x 1440" }, fonts, sprites);
 
             CreateSettingsSectionHeader(contentGo.transform, "CHIẾN TRƯỜNG & HIỂN THỊ", fonts);
@@ -1469,11 +1752,78 @@ namespace DaiChienXanhDo.UI.EditorTools
             modalGo.SetActive(false);
             view.modalRoot = modalGo;
             view.scrollRect = scrollRect;
+
+            // Nút nhỏ mở Cài đặt ở góc dưới phải (mờ nhẹ để không vướng khung live, bấm chuột hoặc ấn Esc/F10 đều mở được)
+            var openBtn = CreateButton("OpenSettingsButton", hostGo.transform, "Cài đặt", fonts.Bold, 13f, sprites.RoundedRectSm,
+                new Color32(0x0B, 0x11, 0x20, 0x88), new Color32(0xE2, 0xE8, 0xF0, 0xCC), new Vector2(74f, 28f));
+            var openRt = openBtn.GetComponent<RectTransform>();
+            openRt.anchorMin = openRt.anchorMax = new Vector2(1f, 0f);
+            openRt.pivot = new Vector2(1f, 0f);
+            openRt.anchoredPosition = new Vector2(-12f, 8f);
+            openBtn.transform.SetAsFirstSibling(); // nằm dưới modal để khi mở menu không đè lên modal
+            view.openSettingsButton = openBtn;
         }
 
         #endregion
 
         #region UI Primitive Builders
+
+        static Slider CreateSettingsSliderRow(
+            Transform parent, string label, float initialValue, BuiltFonts fonts, BuiltSprites sprites, out TMP_Text pctLabel)
+        {
+            var rowGo = new GameObject("SliderRow_" + label, typeof(RectTransform), typeof(LayoutElement));
+            rowGo.transform.SetParent(parent, false);
+            rowGo.GetComponent<LayoutElement>().preferredHeight = 42f;
+
+            var rowBg = CreateImage("RowBg", rowGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x16, 0x20, 0x36, 0xCC), false);
+            Stretch(rowBg.rectTransform);
+
+            var lbl = CreateTmp("Label", rowGo.transform, label, fonts.SemiBold, null, 16.5f, new Color32(0xE2, 0xE8, 0xF0, 0xFF), TextAlignmentOptions.MidlineLeft);
+            lbl.rectTransform.anchorMin = new Vector2(0f, 0f);
+            lbl.rectTransform.anchorMax = new Vector2(0.56f, 1f);
+            lbl.rectTransform.offsetMin = new Vector2(14f, 0f);
+            lbl.rectTransform.offsetMax = new Vector2(-8f, 0f);
+
+            var sliderGo = new GameObject("Slider", typeof(RectTransform), typeof(Slider));
+            sliderGo.transform.SetParent(rowGo.transform, false);
+            var sRt = sliderGo.GetComponent<RectTransform>();
+            sRt.anchorMin = new Vector2(0.57f, 0.5f);
+            sRt.anchorMax = new Vector2(0.88f, 0.5f);
+            sRt.pivot = new Vector2(0.5f, 0.5f);
+            sRt.offsetMin = Vector2.zero;
+            sRt.offsetMax = Vector2.zero;
+            sRt.sizeDelta = new Vector2(0f, 22f);
+
+            var bg = CreateImage("Background", sliderGo.transform, sprites.RoundedRectSm, Image.Type.Sliced, new Color32(0x0B, 0x11, 0x20, 0xFF), true);
+            bg.rectTransform.anchorMin = new Vector2(0f, 0.3f);
+            bg.rectTransform.anchorMax = new Vector2(1f, 0.7f);
+            bg.rectTransform.offsetMin = Vector2.zero;
+            bg.rectTransform.offsetMax = Vector2.zero;
+
+            var fillArea = CreateStretchChild("FillArea", sliderGo.transform, 4f, 4f, 6f, 6f);
+            var fillImg = CreateImage("Fill", fillArea.transform, sprites.RoundedRectSm, Image.Type.Sliced, UIStyleHelper.BlueColor, false);
+            Stretch(fillImg.rectTransform);
+
+            var handleArea = CreateStretchChild("HandleSlideArea", sliderGo.transform, 8f, 8f, 0f, 0f);
+            var handleImg = CreateImage("Handle", handleArea.transform, sprites.Circle, Image.Type.Simple, Color.white, true);
+            handleImg.rectTransform.sizeDelta = new Vector2(20f, 20f);
+
+            var slider = sliderGo.GetComponent<Slider>();
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = Mathf.Clamp01(initialValue);
+            slider.fillRect = fillImg.rectTransform;
+            slider.handleRect = handleImg.rectTransform;
+            slider.targetGraphic = handleImg;
+
+            pctLabel = CreateTmp("PctLabel", rowGo.transform, $"{Mathf.RoundToInt(initialValue * 100f)}%", fonts.Bold, null, 15.5f, UIStyleHelper.GoldColor, TextAlignmentOptions.MidlineRight);
+            pctLabel.rectTransform.anchorMin = new Vector2(0.89f, 0f);
+            pctLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
+            pctLabel.rectTransform.offsetMin = new Vector2(0f, 0f);
+            pctLabel.rectTransform.offsetMax = new Vector2(-12f, 0f);
+
+            return slider;
+        }
 
         static void CreateSettingsSectionHeader(Transform parent, string title, BuiltFonts fonts)
         {

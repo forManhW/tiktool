@@ -111,6 +111,59 @@ namespace DaiChienXanhDo.UI
                 panelPunchTimer = Mathf.Max(0f, panelPunchTimer - dt);
                 ApplyPunchTransform(panelRoot, panelPunchTimer, 1.06f);
             }
+
+            UpdateBuff(Team.Blue, blueCountPill, ref blueBuff);
+            UpdateBuff(Team.Red, redCountPill, ref redBuff);
+        }
+
+        // Chữ "TIM +X%" cạnh ô số lính khi phe đang được tim tiếp sức (trước đây buff chạy ngầm, người xem không thấy)
+        TMP_Text blueBuff, redBuff;
+        readonly Vector3[] corners = new Vector3[4];
+
+        void UpdateBuff(Team team, Image pill, ref TMP_Text label)
+        {
+            if (pill == null) return;
+            float bonus = TeamPower.LikeMultiplier(team) - 1f;
+            bool show = bonus > 0.001f;
+            if (label == null)
+            {
+                if (!show) return;
+                label = CreateBuffLabel(pill.transform, team == Team.Blue); // hai ô số lính nằm sát nhau: Xanh ghi bên trái, Đỏ ghi bên phải
+            }
+            if (label.gameObject.activeSelf != show) label.gameObject.SetActive(show);
+            if (!show) return;
+            label.SetText("TIM +{0:0}%", bonus * 100f);
+            // Bám mép ngoài của ô số lính (Xanh: mép trái, Đỏ: mép phải); tính theo tọa độ thế giới vì chữ không nằm trong hàng ô
+            var prt = pill.rectTransform;
+            prt.GetWorldCorners(corners);
+            bool left = team == Team.Blue;
+            Vector3 edge = left ? (corners[0] + corners[1]) * 0.5f : (corners[2] + corners[3]) * 0.5f;
+            label.rectTransform.position = edge + (left ? Vector3.left : Vector3.right) * 6f * prt.lossyScale.x;
+            float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 9f);
+            label.rectTransform.localScale = new Vector3(pulse, pulse, 1f);
+        }
+
+        TMP_Text CreateBuffLabel(Transform pill, bool leftSide)
+        {
+            var go = new GameObject("LikeBuff", typeof(RectTransform));
+            // Gắn vào khung bảng tỉ số (không bị hàng ô số lính cắt mất phần thò ra ngoài); vị trí cập nhật mỗi khung hình
+            go.transform.SetParent(panelRoot != null ? panelRoot : transform, false);
+            go.transform.SetAsLastSibling();
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(leftSide ? 1f : 0f, 0.5f);
+            rt.sizeDelta = new Vector2(110f, 24f);
+            var t = go.AddComponent<TextMeshProUGUI>();
+            var src = blueCountText != null ? blueCountText : redCountText;
+            if (src != null) { t.font = src.font; t.fontSharedMaterial = src.fontSharedMaterial; t.fontSize = src.fontSize; }
+            t.fontStyle = FontStyles.Bold;
+            t.color = new Color32(0xFF, 0xD4, 0x3B, 0xFF);
+            t.alignment = leftSide ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.raycastTarget = false;
+            t.outlineWidth = 0.28f;                          // viền tối để chữ vàng nổi trên nền tường sáng
+            t.outlineColor = new Color32(0x14, 0x10, 0x08, 0xFF);
+            return t;
         }
 
         void OnScoreChanged(int blue, int red)

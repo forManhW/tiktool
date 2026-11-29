@@ -24,11 +24,6 @@
   "liveEvents": [],
   "actions": [
     {
-      "id": "blue_join",
-      "name": "XANH: Vào phe",
-      "parameters": {}
-    },
-    {
       "id": "blue_spawn",
       "name": "XANH: Triệu hồi lính mang tên mình",
       "parameters": {
@@ -119,11 +114,6 @@
           "scale": false
         }
       }
-    },
-    {
-      "id": "red_join",
-      "name": "ĐỎ: Vào phe",
-      "parameters": {}
     },
     {
       "id": "red_spawn",

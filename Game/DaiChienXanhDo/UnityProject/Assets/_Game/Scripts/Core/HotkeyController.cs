@@ -34,7 +34,8 @@ namespace DaiChienXanhDo
                 GameSettings.Save();
                 GameEvents.RaiseNotice(GameSettings.Current.sfxEnabled ? "Đã bật âm thanh hiệu ứng" : "Đã tắt âm thanh hiệu ứng", NoticeKind.Info);
             }
-            if (kb.f10Key.wasPressedThisFrame && !GameEvents.RaiseSettingsMenuRequested())
+            bool followingInManual = GameState.Mode == GameMode.Manual && CameraRig.I != null && CameraRig.I.Following != null;
+            if ((kb.f10Key.wasPressedThisFrame || (kb.escapeKey.wasPressedThisFrame && !followingInManual)) && !GameEvents.RaiseSettingsMenuRequested())
             {
                 GameSettings.Save();
                 Application.OpenURL("file:///" + GameSettings.FilePath.Replace('\\', '/'));

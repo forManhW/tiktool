@@ -20,7 +20,7 @@ fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, "d
     const sid = s.id, ev = (e) => api("/api/events", { sessionId: sid, ...e }), test = (a, p = {}) => api("/api/test", { sessionId: sid, action: a, params: p });
     const shot = async (label) => { await test("debug_screenshot"); console.log("ảnh:", label); await sleep(300); };
     for (const [g, a] of Object.entries({ "9003": "blue_superhero", "9006": "red_meteor", "9001": "blue_spawn", "9002": "red_spawn", "9011": "blue_tank", "9012": "blue_giant_robot" })) await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "gift", giftId: g, action: a, params: { amount: 1 } });
-    for (const [kw, a] of [["xanh", "blue_join"], ["đỏ", "red_join"]]) await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: [kw], action: a, params: {} });
+    for (const [kw, a] of [["xanh", "blue_spawn"], ["đỏ", "red_spawn"]]) await api("/api/mappings", { gameId: "red-blue-brawl", eventType: "comment", matchMode: "exact", keywords: [kw], action: a, params: { amount: 1 } });
     const names = ["Nguyễn Thảo Uyên", "Trần Minh Quân", "Lê Hoàng Yến", "Phạm Đức Anh", "Vũ Ngọc Lan", "Đặng Gia Huy", "Bùi Khánh Linh", "Đỗ Tuấn Kiệt", "Hồ Bảo Ngọc", "Ngô Thành Đạt", "Dương Mỹ Tâm", "Lý Quốc Bảo"];
     for (let i = 0; i < 12; i++) await ev({ type: "comment", text: i % 2 ? "đỏ" : "xanh", user: { id: "v" + i, nickname: names[i] } });
     await sleep(6000);
