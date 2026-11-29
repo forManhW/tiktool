@@ -163,6 +163,26 @@ namespace DaiChienXanhDo
                 size * Random.Range(1.1f, 1.65f), Random.Range(0.7f, 1.15f), new Color(0.11f, 0.09f, 0.09f, 0.78f));
         }
 
+        /// <summary>Một nhịp của cột phun dung nham (gọi mỗi frame): lửa phụt thẳng lên, tàn lửa văng vòng cung, khói đen bốc.</summary>
+        public void LavaFountain(Vector3 vent, float strength)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 v = new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(9f, 15f) * strength, Random.Range(-1.6f, 1.6f));
+                Emit(fire, vent + Random.insideUnitSphere * 0.8f + Vector3.up * 0.3f, v, Random.Range(1.6f, 2.8f) * strength, Random.Range(0.5f, 0.85f),
+                    new Color(1f, Random.Range(0.3f, 0.7f), 0.05f));
+            }
+            if (Random.value < 0.7f)
+                Emit(sparks, vent + Vector3.up * 0.5f, new Vector3(Random.Range(-6f, 6f), Random.Range(10f, 16f) * strength, Random.Range(-6f, 6f)),
+                    Random.Range(0.18f, 0.34f), Random.Range(0.9f, 1.4f), new Color(1f, Random.Range(0.5f, 0.85f), 0.15f));
+            if (Random.value < 0.5f)
+            {
+                float shade = Random.Range(0.08f, 0.16f);
+                Emit(smoke, vent + Vector3.up * Random.Range(2f, 5f), new Vector3(Random.Range(-1f, 1f), Random.Range(3f, 5f), Random.Range(-1f, 1f)),
+                    Random.Range(2.5f, 4f), Random.Range(1.6f, 2.4f), new Color(shade, shade, shade, 0.8f));
+            }
+        }
+
         /// <summary>Cột khói bốc cao từ lâu đài bị thương (cháy thì kèm lửa + tàn lửa), đủ cao để lọt vào khung hình toàn cảnh.</summary>
         public void CastleSmoke(Vector3 pos, bool burning)
         {

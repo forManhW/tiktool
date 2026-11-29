@@ -222,7 +222,7 @@ namespace DaiChienXanhDo.UI
 
                 if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(containerRect, new Vector2(cd.sx, y), uiCam, out Vector2 localPt))
                     continue;
-                ApplySlot(used, cd.display, cd.isMain, cd.isSuper, cd.highlight, localPt);
+                ApplySlot(used, cd.display, cd.isMain, cd.isSuper, cd.highlight, cd.team, localPt);
                 used++;
             }
 
@@ -237,6 +237,7 @@ namespace DaiChienXanhDo.UI
             public float sx, sy;
             public string display, ownerId;
             public bool isMain, isSuper, highlight;
+            public Team team;
         }
 
         sealed class CandComparer : IComparer<Cand>
@@ -280,7 +281,7 @@ namespace DaiChienXanhDo.UI
                     priority = isFollowed ? PriorityFollowed : isMain ? (highlight ? 3 : 2) : (highlight ? 1 : 0),
                     sx = sp.x, sy = sp.y,
                     display = display, ownerId = owner.Id,
-                    isMain = isMain, isSuper = f.IsSuper, highlight = highlight,
+                    isMain = isMain, isSuper = f.IsSuper, highlight = highlight, team = f.Team,
                 };
             }
         }
@@ -302,7 +303,11 @@ namespace DaiChienXanhDo.UI
             return false;
         }
 
-        void ApplySlot(int used, string display, bool isMain, bool isSuper, bool highlight, Vector2 localPt)
+        // Tên lính ánh theo màu phe để nhìn là biết ai phe nào khi hỗn chiến; vàng chỉ dành cho Siêu Chiến Binh
+        static readonly Color BlueName = new Color32(0x8C, 0xC4, 0xFF, 0xFF);
+        static readonly Color RedName = new Color32(0xFF, 0x9A, 0xA6, 0xFF);
+
+        void ApplySlot(int used, string display, bool isMain, bool isSuper, bool highlight, Team team, Vector2 localPt)
         {
                 ref PoolSlot slot = ref slots[used];
                 if (!slot.active)
@@ -332,16 +337,20 @@ namespace DaiChienXanhDo.UI
                     slot.text.fontStyle = desiredStyle;
                 }
 
+                Color teamColor = team == Team.Blue ? BlueName : RedName;
                 Color desiredColor;
-                if (isMain)
+                if (isSuper)
                 {
-                    desiredColor = highlight ? highlightColor : mainColor;
+                    desiredColor = highlightColor; // Siêu Chiến Binh: vàng
+                }
+                else if (isMain)
+                {
+                    // Nhân vật chính: màu phe; vừa tặng quà / top / đang được theo thì sáng hơn
+                    desiredColor = highlight ? Color.Lerp(teamColor, Color.white, 0.3f) : teamColor;
                 }
                 else
                 {
-                    desiredColor = highlight
-                        ? new Color(highlightColor.r, highlightColor.g, highlightColor.b, subColor.a)
-                        : subColor;
+                    desiredColor = new Color(teamColor.r, teamColor.g, teamColor.b, highlight ? 0.95f : subColor.a);
                 }
 
                 if (slot.lastColor != desiredColor)

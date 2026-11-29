@@ -12,6 +12,7 @@ namespace DaiChienXanhDo
 
         static readonly string[] DisasterNames = { "ĐỘNG ĐẤT", "LỐC XOÁY", "NÚI LỬA PHUN TRÀO" };
         static readonly string[] DisasterIcons = { "quake", "tornado", "volcano" };
+        static readonly string[] DisasterShortNames = { "ĐỘNG ĐẤT", "LỐC XOÁY", "NÚI LỬA" }; // banner cảnh báo có đếm ngược, chữ dài bị cắt
 
         float nextX2At, x2Until;
         bool x2Warned, x2Active;
@@ -95,7 +96,7 @@ namespace DaiChienXanhDo
             disasterAt = Time.time + 3f;
             disasterKind = forceKind >= 0 && forceKind < DisasterNames.Length ? forceKind : Random.Range(0, DisasterNames.Length);
             disasterName = DisasterNames[disasterKind];
-            GameEvents.RaiseMatchEventStarted(new MatchEventNotice { Id = "disaster_warning", DisplayName = $"CẢNH BÁO {disasterName}!", Duration = 3f, IconId = DisasterIcons[disasterKind] });
+            GameEvents.RaiseMatchEventStarted(new MatchEventNotice { Id = "disaster_warning", DisplayName = $"CẢNH BÁO {DisasterShortNames[disasterKind]}!", Duration = 3f, IconId = DisasterIcons[disasterKind] });
             GameEvents.RaiseNotice($"CẢNH BÁO: {disasterName} sắp ập tới!", NoticeKind.Warning);
             Sfx.Warning();
         }

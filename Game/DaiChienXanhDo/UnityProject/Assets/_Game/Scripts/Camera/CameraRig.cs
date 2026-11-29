@@ -14,7 +14,7 @@ namespace DaiChienXanhDo
 
         public const float OverviewDistance = 77f;   // 70 cắt mép lâu đài Xanh (góc dưới trái, gần camera nhất)
         /// <summary>Tâm toàn cảnh lệch nhẹ về lâu đài Xanh: phối cảnh 55° làm góc gần camera bị cắt nhiều hơn góc xa.</summary>
-        static Vector3 OverviewPivot => Arena.CorePosition(Team.Blue) * 0.16f;
+        public static Vector3 OverviewPivot =>Arena.CorePosition(Team.Blue) * 0.16f;
         const float MinDistance = 8f, MaxDistance = 85f, MinPitch = 25f, MaxPitch = 85f;
 
         public Camera cam;

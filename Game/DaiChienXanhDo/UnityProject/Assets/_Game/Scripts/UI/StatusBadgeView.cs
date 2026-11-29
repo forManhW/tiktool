@@ -108,6 +108,11 @@ namespace DaiChienXanhDo.UI
         {
             if (statusText == null) return;
 
+            // Live tự động: ẩn dòng kỹ thuật cho sạch màn hình; chỉ hiện khi mất kết nối TikTool để streamer biết
+            bool show = currentMode != GameMode.LiveAuto || currentConnection != "connected";
+            if (badgeGroup != null) badgeGroup.alpha = show ? idleAlpha : 0f;
+            if (!show) return;
+
             int fps = Mathf.RoundToInt(1f / Mathf.Max(0.0001f, Time.smoothDeltaTime));
             sb.Clear();
             sb.Append(currentMode == GameMode.LiveAuto ? "LIVE TỰ ĐỘNG" : "THƯỜNG");

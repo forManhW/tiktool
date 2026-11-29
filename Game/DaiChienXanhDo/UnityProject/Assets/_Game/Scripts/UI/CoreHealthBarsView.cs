@@ -199,6 +199,8 @@ namespace DaiChienXanhDo.UI
             UpdateTeamBar(Team.Red, cam, uiCam, dt, now);
         }
 
+        const float GuideTickerClearance = 92f; // dải hướng dẫn chiếm ~80px đáy khung 1080
+
         void UpdateTeamBar(Team team, Camera cam, Camera uiCam, float dt, float now)
         {
             int idx = (int)team;
@@ -243,7 +245,7 @@ namespace DaiChienXanhDo.UI
                 float maxX = bounds.xMax - width * (1f - pivot.x) - 12f;
                 if (minX <= maxX) localPt.x = Mathf.Clamp(localPt.x, minX, maxX);
 
-                float minY = bounds.yMin + height * pivot.y + 12f;
+                float minY = bounds.yMin + height * pivot.y + GuideTickerClearance; // không đè dải hướng dẫn đáy màn hình
                 float maxY = bounds.yMax - height * (1f - pivot.y) - 48f; // chừa chỗ cho nhãn "LÕI ĐỎ" phía trên thanh máu
                 if (minY <= maxY) localPt.y = Mathf.Clamp(localPt.y, minY, maxY);
 
