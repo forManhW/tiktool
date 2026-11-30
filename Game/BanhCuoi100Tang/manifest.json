@@ -1,0 +1,120 @@
+{
+  "id": "wedding-cake-100",
+  "name": "Bánh Cưới 100 Tầng",
+  "version": "0.2.0",
+  "launch": {
+    "type": "native",
+    "exe": "Build/BanhCuoi100Tang.exe"
+  },
+  "connection": {
+    "transport": "websocket",
+    "port": 8765
+  },
+  "window": {
+    "width": 1080,
+    "height": 1080
+  },
+  "triggers": [
+    "gift",
+    "like",
+    "comment",
+    "follow",
+    "share"
+  ],
+  "liveEvents": [],
+  "actions": [
+    {
+      "id": "giup_cong_tang",
+      "name": "GIÚP: Xây thêm tầng bánh",
+      "parameters": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50,
+          "step": 1,
+          "label": "Số tầng thêm"
+        }
+      }
+    },
+    {
+      "id": "pha_tru_tang",
+      "name": "PHÁ: Đập vỡ tầng bánh",
+      "parameters": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50,
+          "step": 1,
+          "label": "Số tầng phá"
+        }
+      }
+    },
+    {
+      "id": "pha_quat_tran",
+      "name": "PHÁ: Quạt trần số 5",
+      "parameters": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3,
+          "step": 1,
+          "label": "Mức gió quạt"
+        }
+      }
+    },
+    {
+      "id": "admin_add_win",
+      "name": "QUẢN TRỊ: Cộng số Win",
+      "parameters": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "step": 1,
+          "label": "Số Win cộng",
+          "scale": false
+        }
+      }
+    },
+    {
+      "id": "admin_sub_win",
+      "name": "QUẢN TRỊ: Trừ số Win",
+      "parameters": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "step": 1,
+          "label": "Số Win trừ",
+          "scale": false
+        }
+      }
+    },
+    {
+      "id": "admin_reset_round",
+      "name": "QUẢN TRỊ: Reset ván hiện tại",
+      "parameters": {}
+    },
+    {
+      "id": "admin_reset_wins",
+      "name": "QUẢN TRỊ: Reset số Win buổi live",
+      "parameters": {}
+    },
+    {
+      "id": "admin_pause",
+      "name": "QUẢN TRỊ: Tạm dừng / chạy tiếp",
+      "parameters": {}
+    },
+    {
+      "id": "admin_clear_queue",
+      "name": "QUẢN TRỊ: Xóa hàng đợi hiệu ứng",
+      "parameters": {}
+    },
+    {
+      "id": "admin_reset_board",
+      "name": "QUẢN TRỊ: Reset bảng xếp hạng",
+      "parameters": {}
+    }
+  ],
+  "defaultMappings": []
+}

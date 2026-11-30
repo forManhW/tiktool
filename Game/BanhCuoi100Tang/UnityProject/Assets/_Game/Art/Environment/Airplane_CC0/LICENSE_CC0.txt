@@ -1,0 +1,8 @@
+﻿Sources (all CC0 1.0 Universal — Public Domain, https://creativecommons.org/publicdomain/zero/1.0/):
+1. Quaternius — LowPoly Airplane Pack (Jan 2017)
+   URL: https://quaternius.com/
+   Files: CommercialAirplane.fbx, PrivatePlane.fbx, SmallPlane.fbx
+2. Tozan (mfep) — Low-Poly Biplane
+   URL: https://opengameart.org/content/low-poly-biplane
+   Files: Biplane.obj, Biplane_diffuse.png
+Downloaded: 2026-11-30

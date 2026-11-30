@@ -1,0 +1,5 @@
+﻿Source: Quaternius — Modular Platformer Pack (Nov 2018)
+URL: https://quaternius.com/packs/modularplatformer.html
+License: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
+Files: Cloud1.fbx, Cloud2.fbx, Cloud3.fbx, Cloud4.fbx, Cloud5.fbx
+Downloaded: 2026-11-30

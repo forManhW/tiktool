@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 152e72301773e8745ac087d44701e0f8, type: 3}
+  m_Name: GameAssets
+  m_EditorClassIdentifier: Assembly-CSharp::BanhCuoi100Tang.GameAssets
+  bgmNormal: {fileID: 8300000, guid: dd1f8c18b80a4b441a550b371e4fcb32, type: 3}
+  bgmIntense: {fileID: 8300000, guid: 240cfea780c494946a57098abcf16187, type: 3}
+  bgmSneaky: {fileID: 8300000, guid: b51633c30e539bc409bb3809b6d1e9f0, type: 3}
+  sfxClips:
+  - key: sfx_base_break
+    clip: {fileID: 8300000, guid: 22d594881beab8543a6272a61e061ea1, type: 3}
+  - key: sfx_base_crack
+    clip: {fileID: 8300000, guid: 3e31121d7b5df024493caf7576a5a8c4, type: 3}
+  - key: sfx_cannon_boom
+    clip: {fileID: 8300000, guid: 67c972b118d261a4dac595b46026a827, type: 3}
+  - key: sfx_drop_place
+    clip: {fileID: 8300000, guid: ba457a4868c0e0e45b7e977a47731f22, type: 3}
+  - key: sfx_perfect_ting
+    clip: {fileID: 8300000, guid: 130272d062a6e5844b52a1c51c161f15, type: 3}
+  - key: sfx_power_cut
+    clip: {fileID: 8300000, guid: 685c7cbaf57ace94e89520fbebb2d378, type: 3}
+  - key: sfx_powerup_help
+    clip: {fileID: 8300000, guid: a6c63ecf8449afb4ca766d599b41d20a, type: 3}
+  - key: sfx_sabotage_alert
+    clip: {fileID: 8300000, guid: 176498ebb3b92b8479692cd56f5d9deb, type: 3}
+  - key: sfx_shield_bonk
+    clip: {fileID: 8300000, guid: 040eae48a0a5ecf4a817eb2ca65b81fd, type: 3}
+  - key: sfx_siren_durian
+    clip: {fileID: 8300000, guid: e7d1c9951c2d9ad499244c9a5ce6a65c, type: 3}
+  - key: sfx_slice_bep
+    clip: {fileID: 8300000, guid: a237b7fc595c333458c026787d16676f, type: 3}
+  - key: sfx_tower_fall
+    clip: {fileID: 8300000, guid: 04393f8e2cd5f334fb5a2db71ed76bd2, type: 3}
+  - key: sfx_ui_back
+    clip: {fileID: 8300000, guid: 8ebc31b62c693b247bd4eb82fb5f0da0, type: 3}
+  - key: sfx_ui_click
+    clip: {fileID: 8300000, guid: ba92f9eb7615ba446b27d8039d057c9b, type: 3}
+  - key: sfx_ui_confirm
+    clip: {fileID: 8300000, guid: 64cb46916c3244147b42bb5ee896ec79, type: 3}
+  - key: sfx_ui_error
+    clip: {fileID: 8300000, guid: 855a8d64d3cbdb442b01ce94a9f28068, type: 3}
+  - key: sfx_victory_fanfare
+    clip: {fileID: 8300000, guid: 3cc50781e768cf84f9327229ee323802, type: 3}
+  cakeTierPrefabs:
+  - {fileID: 919132149155446097, guid: fa364e5edae9a5e4eb8f8c75560bf277, type: 3}
+  - {fileID: 919132149155446097, guid: 2e788ddf97db93049b732b105e53fa62, type: 3}
+  - {fileID: 919132149155446097, guid: 61b1c126c86e0454d99f9d5a8da748b7, type: 3}
+  - {fileID: 919132149155446097, guid: 7c49bd5994bd25a4aa17daac000a6414, type: 3}
+  - {fileID: 919132149155446097, guid: ae7f74f71965a6e44a89fb02fe58d038, type: 3}
+  - {fileID: 919132149155446097, guid: 4ee8eca2734d6b1418303ead8dab58e1, type: 3}
+  - {fileID: 919132149155446097, guid: 89a514f5181f059459813ce980e845f7, type: 3}
+  - {fileID: 919132149155446097, guid: 0289abedf324a494b90bbb5d8935e2d1, type: 3}
+  cakeSlicePrefabs:
+  - {fileID: 919132149155446097, guid: de415d0df0ea61a4893ddbee29d8585d, type: 3}
+  - {fileID: 919132149155446097, guid: a17006071bd95d2469ab9076ff003984, type: 3}
+  - {fileID: 919132149155446097, guid: 377b2fd7e0deee9438e0aff0bcc9214d, type: 3}
+  - {fileID: 919132149155446097, guid: a38509a556bb5c84ea05f724e4a0c982, type: 3}
+  - {fileID: 919132149155446097, guid: 5bb0d26b0174be54f93b5a883d0bd39c, type: 3}
+  heroCakePrefabs:
+  - {fileID: 919132149155446097, guid: 8f6b6ffd5ee2e2a478650f833339e4c7, type: 3}
+  - {fileID: 919132149155446097, guid: 45b48fab274769c4386cf8d40b3773cc, type: 3}
+  - {fileID: 919132149155446097, guid: 3cbaa5204ff250a4a9b62c8e1d963a59, type: 3}
+  texCakeSponge: {fileID: 2800000, guid: ae23eb585cbf4c74d986083cd898cd9d, type: 3}
+  texCakeDaLon: {fileID: 2800000, guid: bf3495d5819aca6489ab43a694c932c5, type: 3}
+  texCakeBanhChung: {fileID: 2800000, guid: 5ae0d5af6c61ed54fb88a8d2ceaace39, type: 3}
+  texBasePedestal: {fileID: 2800000, guid: 4f7f7d8b63d395840a31598df33c4c9a, type: 3}
+  fxConfettiTex: {fileID: 2800000, guid: 6edafcc6fed7a6144bfb5013203b3623, type: 3}
+  fxFireTex: {fileID: 2800000, guid: 5eefb078053345341910b060bdc44505, type: 3}
+  fxSmokeTex: {fileID: 2800000, guid: 32064c03962aea642af50536d498b6c0, type: 3}
+  fxStarTex: {fileID: 2800000, guid: c3f644b81b58d614995cffb4dde19d62, type: 3}
+  fxGlowTex: {fileID: 2800000, guid: a818724c63ac38446a488e199d1bab5d, type: 3}
+  fxCreamSplatTex: {fileID: 2800000, guid: 405616b7ae359614f805eb29bddb874f, type: 3}
+  fxImpactRingTex: {fileID: 2800000, guid: bc86eb256a0934541bdc98f752b016bb, type: 3}
+  fxCrackDecalTex: {fileID: 2800000, guid: 240d995c0e70a5740be7b79a0269acea, type: 3}
+  fxFireMaterial: {fileID: 2100000, guid: d2a69b7deeb84a4429633b2b1b555a45, type: 2}
+  fxGlowMaterial: {fileID: 2100000, guid: 482b914411eba7449911742100b1e551, type: 2}
+  fxImpactRingMaterial: {fileID: 2100000, guid: 19fad2a882198d14798c7192fa874005, type: 2}
+  fxStarMaterial: {fileID: 2100000, guid: 1f21f502689c2fd45b5fdf4cf23e33e1, type: 2}
+  fxConfettiMaterial: {fileID: 2100000, guid: 2d2a642d7117a374a8f86f0a9b95c94b, type: 2}
+  fxSmokeMaterial: {fileID: 2100000, guid: e7da421e1fc077e46b42965d6068344b, type: 2}
+  fxCreamSplatMaterial: {fileID: 2100000, guid: dd5490db04b33b84aa075b1632df87a7, type: 2}
+  fxCrackDecalMaterial: {fileID: 2100000, guid: 0e9f92b09cb74764eb17f15f05d0b7e8, type: 2}
+  cakeBaseMaterial: {fileID: 2100000, guid: 771e0c71206fd534489efb8b3f87265a, type: 2}
+  cakeDalonMaterial: {fileID: 2100000, guid: 86bf0e6fd752d454ab8d31e621bc794a, type: 2}
+  cakeBanhChungMaterial: {fileID: 2100000, guid: 3833fd306d8b55d48b4e8b55b5bae08b, type: 2}
+  cakeFrostingMaterial: {fileID: 2100000, guid: e45ddbf0dce997a419f02514aef10729, type: 2}
+  pedestalMaterial: {fileID: 2100000, guid: ee06596542d904d49af7a268bc144910, type: 2}
+  groundMaterial: {fileID: 2100000, guid: d4440d7ff3831bd438c00229c0604c78, type: 2}
+  tinyTreatsMaterial: {fileID: 2100000, guid: a63079f5954631343a087fca46aa2c95, type: 2}
+  foodKitMaterial: {fileID: 2100000, guid: b2e0b976234e8ce49b934ae97fb0fb09, type: 2}
+  skyDomeMaterial: {fileID: 2100000, guid: b367315b6a6590845871394605e1ae06, type: 2}
+  foodToppingPrefabs: []
+  tinyTreatsToppingPrefabs: []
+  strawberryPrefab: {fileID: 0}
+  cherriesPrefab: {fileID: 0}
+  whippedCreamPrefab: {fileID: 0}
+  chocolatePrefab: {fileID: 0}
+  cupcakePrefab: {fileID: 0}
+  chefPrefab: {fileID: 0}
+  pedestalPrefab: {fileID: 0}

@@ -26,3 +26,7 @@ Game/*/UnityProject/*.sln
 Game/*/UnityProject/*.slnx
 # Bản build .exe tạo lại được bằng BuildScript, không commit
 Game/*/Build/
+
+# Log build/setup và thư mục kết quả test chạy thử trên máy, không commit
+/*.log
+/test-out*/

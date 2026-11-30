@@ -1,0 +1,5 @@
+﻿Source: Quaternius — Easy Animated Enemy Pack (Jan 2019)
+URL: https://quaternius.com/packs/easyenemy.html
+License: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
+Files: Rat.fbx (rigged & animated 3D Rat/Mouse with embedded Grey & Pink materials)
+Downloaded: 2026-11-30

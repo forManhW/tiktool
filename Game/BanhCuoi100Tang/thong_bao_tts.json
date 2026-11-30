@@ -1,0 +1,128 @@
+{
+  "pha_ruoi": [
+    "Ruồi của {ten} lượn vòng!",
+    "{ten} gọi phi đội ruồi!",
+    "Vo ve! Ruồi {ten} tới!"
+  ],
+  "pha_ca_phe": [
+    "{ten} tiếp cà phê!",
+    "Cà phê {ten}, nhanh tay!",
+    "{ten} bật nhịp cà phê!"
+  ],
+  "pha_banh_flan": [
+    "Flan của {ten} nhảy rồi!",
+    "{ten} mở hội bánh flan!",
+    "Flan {ten} lên sàn!"
+  ],
+  "pha_chuot": [
+    "Đặc vụ Chuột của {ten} tới!",
+    "{ten} gửi Chuột gặm bánh!",
+    "Rộp! Chuột {ten} ra tay!"
+  ],
+  "pha_mat_dien": [
+    "{ten} tắt đèn tiệm bánh!",
+    "Tách! {ten} ngắt cầu dao!",
+    "Đèn nghỉ, {ten} ra tay!"
+  ],
+  "pha_quat_tran": [
+    "{ten} bật quạt vù vù!",
+    "Gió của {ten} tới rồi!",
+    "Quạt {ten} quay tít!"
+  ],
+  "pha_meo_hoang_thuong": [
+    "Mèo của {ten} giá đáo!",
+    "{ten} mời Hoàng Thượng!",
+    "Hoàng Thượng {ten} giơ vuốt!"
+  ],
+  "pha_sau_rieng": [
+    "{ten} gọi mưa sầu riêng!",
+    "Sầu riêng {ten} đang rơi!",
+    "Có thiên thạch từ {ten}!"
+  ],
+  "pha_tru_tang": [
+    "{ten} làm rơi {n} tầng!",
+    "{n} tầng rơi vì {ten}!",
+    "{ten} trừ {n} tầng bánh!"
+  ],
+  "pha_dap_de": [
+    "{ten} gõ đế, mất {n} HP!",
+    "Đế mất {n} HP vì {ten}!",
+    "Bịch! {ten} trừ {n} HP đế!"
+  ],
+  "giup_ho_reo": [
+    "{ten} hô cố lên!",
+    "Đội cổ vũ {ten} tới!",
+    "{ten} tiếp sức Chef Bông!"
+  ],
+  "giup_laser": [
+    "{ten} bật tia căn bánh!",
+    "Laser {ten} chỉ đúng chỗ!",
+    "{ten} rọi đường thả bánh!"
+  ],
+  "giup_cot_tre": [
+    "{ten} dựng cột tre!",
+    "Tre của {ten} chống tháp!",
+    "{ten} cho tháp điểm tựa!"
+  ],
+  "giup_kem_dinh": [
+    "{ten} bơm kem dính!",
+    "Kem {ten} giữ bánh chắc!",
+    "{ten} kết dính tầng bánh!"
+  ],
+  "giup_long_ban": [
+    "{ten} úp lồng bàn!",
+    "Lồng {ten} che tháp!",
+    "{ten} dựng khiên lồng bàn!"
+  ],
+  "giup_noi_banh": [
+    "{ten} nới mặt bánh!",
+    "{ten} cán bánh rộng ra!",
+    "Bánh rộng nhờ {ten}!"
+  ],
+  "giup_tho_phu": [
+    "{ten} gọi thợ phụ!",
+    "Thợ phụ {ten} vào ca!",
+    "Bếp có thợ mới từ {ten}!"
+  ],
+  "giup_phao_banh": [
+    "{ten} khai hỏa pháo bánh!",
+    "Pháo bánh {ten} tới!",
+    "{ten} bắn bánh cứu nguy!"
+  ],
+  "giup_cong_tang": [
+    "{ten} thêm {n} tầng!",
+    "Tháp lên {n} tầng nhờ {ten}!",
+    "{ten} xếp thêm {n} tầng bánh!"
+  ],
+  "giup_sua_de": [
+    "{ten} hồi {n} HP đế!",
+    "Đế thêm {n} HP nhờ {ten}!",
+    "{ten} sửa đế, thêm {n} HP!"
+  ],
+  "giup_them_mang": [
+    "{ten} thêm {n} mạng kem!",
+    "Chef có {n} mạng từ {ten}!",
+    "{ten} gửi {n} mạng dự phòng!"
+  ],
+  "win": [
+    "Ting! Đủ tầng, cộng một Win!",
+    "Chef Bông ghi thêm một Win!",
+    "Tháp đủ tầng, làng thêm một Win!",
+    "Mừng đám cưới, thêm một Win!",
+    "Bánh tới đích! Cộng một Win!"
+  ],
+  "base_broken": [
+    "Vỡ đế rồi! Trừ một Win.",
+    "Đế nứt toác! Mất một Win.",
+    "Rắc! Đế vỡ, lùi một Win.",
+    "Đế bánh gãy, trừ một Win.",
+    "Bịch! Vỡ đế, mất một Win."
+  ],
+  "negative_win": [
+    "Win đang âm, bếp vẫn đỏ lửa!",
+    "Âm Win rồi, dựng lại thôi!",
+    "Từ âm Win, leo lên từng tầng!",
+    "Âm Win, làng mở kèo gỡ!",
+    "Win xuống âm, bánh vẫn lên!"
+  ]
+}

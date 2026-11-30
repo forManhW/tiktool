@@ -1,0 +1,5 @@
+﻿Source: MELLE (overactiongamestudio) — Rat Pack
+URL: https://opengameart.org/content/rat-pack
+License: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
+Files: RatPack.fbx (contains 3 plump cute smooth cartoon mice: Rat1=white, Rat2=grey, Rat3=brown; strip/disable Camera child on load) + LPoly-Pallete_Texture.jpg
+Downloaded: 2026-11-30

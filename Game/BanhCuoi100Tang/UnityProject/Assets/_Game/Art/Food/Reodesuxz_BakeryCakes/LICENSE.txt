@@ -1,0 +1,8 @@
+﻿Source: reodesuxz (itch.io) — Low Poly Bakery Pack v1.0, Low Poly Food Pack Vol. 3 v1.0, Low Poly Desserts & Candy Pack v1.0
+URLs:
+- https://reodesuxz.itch.io/low-poly-bakery-pack
+- https://reodesuxz.itch.io/low-poly-food-pack-vol-3
+- https://reodesuxz.itch.io/low-poly-desserts-candy-pack
+License: Free for personal and commercial projects. No attribution required. (Do not resell or redistribute source pack files.)
+Files: Embedded-material FBX whole cakes & cake slices (pivot at base center, no external textures needed).
+Downloaded: 2026-11-30

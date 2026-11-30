@@ -1,0 +1,5 @@
+﻿Source: Isa Lousberg — Tiny Treats: Baked Goods Set 1.0
+URL: https://opengameart.org/content/tiny-treats-baked-goods-set
+License: CC0 1.0 Universal (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
+Files: Unity-optimized FBX desserts (cake_strawberry, cake_chocolate, cake_birthday, cupcake, donut_pink, donut_chocolate, cinnamon_roll, cookie, croissant, muffin, waffle_stacked, pies) + tiny_treats_texture_1.png
+Downloaded: 2026-11-30
