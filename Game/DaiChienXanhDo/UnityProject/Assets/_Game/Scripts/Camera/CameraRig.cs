@@ -12,9 +12,9 @@ namespace DaiChienXanhDo
     {
         public static CameraRig I { get; private set; }
 
-        public const float OverviewDistance = 77f;   // 70 cắt mép lâu đài Xanh (góc dưới trái, gần camera nhất)
+        public const float OverviewDistance = 83f;   // Lấy thêm phần rìa rừng phía sau tường.
         /// <summary>Tâm toàn cảnh lệch nhẹ về lâu đài Xanh: phối cảnh 55° làm góc gần camera bị cắt nhiều hơn góc xa.</summary>
-        public static Vector3 OverviewPivot =>Arena.CorePosition(Team.Blue) * 0.16f;
+        public static Vector3 OverviewPivot =>Arena.CorePosition(Team.Blue) * 0.07f;
         const float MinDistance = 8f, MaxDistance = 85f, MinPitch = 25f, MaxPitch = 85f;
 
         public Camera cam;
@@ -29,6 +29,7 @@ namespace DaiChienXanhDo
         int tabIndex;
 
         public Transform Following => follow;
+        public bool IsOverview => follow == null && Mathf.Approximately(goalDistance, OverviewDistance);
 
         void Awake()
         {
@@ -79,7 +80,7 @@ namespace DaiChienXanhDo
                 if (!follow.gameObject.activeInHierarchy) follow = null;
                 else goalPivot = follow.position;
             }
-            if (GameState.Mode == GameMode.Manual) HandleInput(dt);
+            if (GameState.Mode == GameMode.Manual && CameraDirector.I?.IsWideEffectActive != true) HandleInput(dt);
 
             float k = 1f - Mathf.Exp(-5f * dt);
             pivot = Vector3.Lerp(pivot, goalPivot, k);

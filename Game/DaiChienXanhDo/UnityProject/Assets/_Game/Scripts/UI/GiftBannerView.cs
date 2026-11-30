@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace DaiChienXanhDo.UI
 {
     /// <summary>
-    /// UI-4.3 & UI-6: Thông báo quà / hiệu ứng bật TO, RÕ ở vùng giữa màn hình và hơi lệch theo phe
-    /// (Xanh lệch trái, Đỏ lệch phải). Bật cho mọi loại hiệu ứng trong ~1 giây rồi tắt nhanh để không che trận đánh.
+    /// Thông báo quà và hiệu ứng xếp dọc, mới nhất ở trên.
+    /// Phe Xanh căn bên trái, phe Đỏ căn bên phải.
     /// Hỗ trợ khung 3D gift_banner.png (ô tròn bên trái cho icon, nền sáng ở giữa cho chữ, avatar tròn bên phải).
     /// </summary>
     public class GiftBannerView : MonoBehaviour
@@ -21,7 +21,12 @@ namespace DaiChienXanhDo.UI
         }
 
         const int MinBannerTier = 0;
-        const int MaxQueueSize = 6;
+        const int MaxVisibleBanners = 4;
+        const float BannerScale = 2f / 3f;
+        const float BannerSpacing = 8f;
+        const float SideMargin = 10f;
+        // Khung gift_banner.png rộng 900 px, phần có màu nằm từ x=110 đến x=789.
+        const float ArtVisibleWidthRatio = 680f / 900f;
 
         static readonly Color BlueBgTint = new Color32(0x0B, 0x1E, 0x3D, 0xEA);
         static readonly Color RedBgTint = new Color32(0x3B, 0x0E, 0x14, 0xEA);
@@ -60,7 +65,12 @@ namespace DaiChienXanhDo.UI
         public float slideOffsetX = 90f;
         public float teamOffsetX = 76f;
 
-        readonly List<EffectNotice> pendingQueue = new List<EffectNotice>(MaxQueueSize + 1);
+        readonly List<GiftBannerView> visibleBanners = new List<GiftBannerView>(MaxVisibleBanners);
+        readonly Stack<GiftBannerView> availableBanners = new Stack<GiftBannerView>(MaxVisibleBanners);
+        Transform bannerPool;
+        GiftBannerView bannerTemplate;
+        bool isBannerInstance;
+        int rowIndex;
         readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>(16, StringComparer.OrdinalIgnoreCase);
 
         Vector2 baseAnchoredPos;
@@ -92,12 +102,18 @@ namespace DaiChienXanhDo.UI
         {
             CaptureBasePosition();
             BuildIconLookup();
+            if (isBannerInstance) return;
             GameEvents.EffectStarted += OnEffectStarted;
             GameEvents.RoundReset += OnRoundReset;
         }
 
         void OnDisable()
         {
+            if (isBannerInstance)
+            {
+                HideImmediate();
+                return;
+            }
             GameEvents.EffectStarted -= OnEffectStarted;
             GameEvents.RoundReset -= OnRoundReset;
             ClearQueueAndHide();
@@ -132,34 +148,56 @@ namespace DaiChienXanhDo.UI
             if (notice.Tier < MinBannerTier) return;
             if (string.IsNullOrEmpty(notice.EffectId)) return;
 
-            // Khi đông khách gửi quà nhỏ liên tục, giữ hàng đợi ngắn để thông báo luôn sát thời gian thực
-            if (notice.Tier <= 1)
+            if (bannerRoot == null || bannerRoot == gameObject || animatedRect == null) return;
+
+            if (visibleBanners.Count == MaxVisibleBanners)
             {
-                for (int i = pendingQueue.Count - 1; i >= 0; i--)
-                {
-                    if (pendingQueue[i].Tier <= 1 && pendingQueue[i].Team == notice.Team)
-                    {
-                        pendingQueue.RemoveAt(i);
-                        break;
-                    }
-                }
+                RecycleBanner(MaxVisibleBanners - 1);
             }
 
-            if (pendingQueue.Count >= MaxQueueSize)
+            GiftBannerView banner = availableBanners.Count > 0 ? availableBanners.Pop() : CreateBanner();
+            visibleBanners.Insert(0, banner);
+            banner.gameObject.SetActive(true);
+            banner.Show(notice, visibleBanners.Count > 1);
+            PositionBanners();
+        }
+
+        GiftBannerView CreateBanner()
+        {
+            if (bannerTemplate == null)
             {
-                int dropIdx = 0;
-                for (int i = 0; i < pendingQueue.Count; i++)
-                {
-                    if (pendingQueue[i].Tier < pendingQueue[dropIdx].Tier) dropIdx = i;
-                }
-                pendingQueue.RemoveAt(dropIdx);
+                var pool = new GameObject("GiftBannerPool");
+                pool.SetActive(false);
+                bannerPool = pool.transform;
+                bannerTemplate = Instantiate(this, bannerPool, false);
+                bannerPool.SetParent(transform, false);
             }
 
-            pendingQueue.Add(notice);
+            // Sao chép prefab khi còn ẩn để mỗi hàng có bộ tham chiếu UI riêng.
+            var banner = Instantiate(bannerTemplate, bannerPool, false);
+            banner.isBannerInstance = true;
+            banner.gameObject.SetActive(false);
+            banner.transform.SetParent(transform, false);
+            var rect = (RectTransform)banner.transform;
+            rect.anchoredPosition = Vector2.zero;
+            return banner;
+        }
 
-            if (!isShowing)
+        void RecycleBanner(int index)
+        {
+            var banner = visibleBanners[index];
+            visibleBanners.RemoveAt(index);
+            banner.gameObject.SetActive(false);
+            availableBanners.Push(banner);
+        }
+
+        void PositionBanners()
+        {
+            for (int i = 0; i < visibleBanners.Count; i++)
             {
-                ShowNext();
+                var banner = visibleBanners[i];
+                banner.rowIndex = i;
+                banner.ApplyAnimation(banner.elapsed);
             }
         }
 
@@ -170,7 +208,10 @@ namespace DaiChienXanhDo.UI
 
         public void ClearQueueAndHide()
         {
-            pendingQueue.Clear();
+            for (int i = visibleBanners.Count - 1; i >= 0; i--)
+            {
+                RecycleBanner(i);
+            }
             HideImmediate();
         }
 
@@ -192,27 +233,12 @@ namespace DaiChienXanhDo.UI
             }
         }
 
-        void ShowNext()
+        void Show(EffectNotice notice, bool busy)
         {
-            if (pendingQueue.Count == 0)
-            {
-                HideImmediate();
-                return;
-            }
-
-            // Ưu tiên quà bậc cao hơn nếu có trong hàng đợi
-            int pick = 0;
-            for (int i = 1; i < pendingQueue.Count; i++)
-            {
-                if (pendingQueue[i].Tier > pendingQueue[pick].Tier) pick = i;
-            }
-            EffectNotice notice = pendingQueue[pick];
-            pendingQueue.RemoveAt(pick);
-
             isShowing = true;
             elapsed = 0f;
             currentTeam = notice.Team;
-            currentDuration = pendingQueue.Count > 0 ? Mathf.Max(0.75f, busyDisplayDuration) : Mathf.Max(0.85f, displayDuration);
+            currentDuration = busy ? Mathf.Max(0.75f, busyDisplayDuration) : Mathf.Max(0.85f, displayDuration);
 
             if (bannerRoot != null && bannerRoot != gameObject)
             {
@@ -364,18 +390,16 @@ namespace DaiChienXanhDo.UI
 
         void Update()
         {
-            if (!isShowing) return;
+            if (isBannerInstance || visibleBanners.Count == 0) return;
 
-            elapsed += Time.deltaTime;
-            float total = Mathf.Max(0.7f, currentDuration);
-
-            if (elapsed >= total)
+            for (int i = visibleBanners.Count - 1; i >= 0; i--)
             {
-                ShowNext();
-                return;
+                var banner = visibleBanners[i];
+                banner.elapsed += Time.deltaTime;
+                if (banner.elapsed >= banner.currentDuration) RecycleBanner(i);
             }
 
-            ApplyAnimation(elapsed);
+            PositionBanners();
         }
 
         void ApplyAnimation(float t)
@@ -384,9 +408,9 @@ namespace DaiChienXanhDo.UI
             float inDur = Mathf.Clamp(slideInDuration, 0.05f, total * 0.35f);
             float outDur = Mathf.Clamp(fadeOutDuration, 0.05f, total * 0.35f);
 
-            // Phe Xanh lệch trái (-1) trượt từ trái vào; Phe Đỏ lệch phải (+1) trượt từ phải vào
+            // Căn theo mép khung HUD để hai phe nằm ở hai phía.
             float sideDir = currentTeam == Team.Blue ? -1f : 1f;
-            float teamShift = sideDir * teamOffsetX;
+
 
             float alpha = 1f;
             float animOffsetX = 0f;
@@ -397,7 +421,7 @@ namespace DaiChienXanhDo.UI
                 float p = Mathf.Clamp01(t / inDur);
                 float easeOut = 1f - (1f - p) * (1f - p) * (1f - p);
                 alpha = Mathf.Clamp01(p * 1.6f);
-                animOffsetX = sideDir * slideOffsetX * (1f - easeOut);
+                animOffsetX = -sideDir * slideOffsetX * (1f - easeOut);
                 float overshoot = Mathf.Sin(p * Mathf.PI) * 0.1f;
                 scale = Mathf.Lerp(0.78f, 1f, easeOut) + overshoot;
             }
@@ -420,8 +444,16 @@ namespace DaiChienXanhDo.UI
             if (canvasGroup != null) canvasGroup.alpha = alpha;
             if (animatedRect != null && basePosCaptured)
             {
-                animatedRect.anchoredPosition = new Vector2(baseAnchoredPos.x + teamShift + animOffsetX, baseAnchoredPos.y);
-                animatedRect.localScale = new Vector3(scale, scale, 1f);
+                var stackRect = (RectTransform)transform.parent;
+                var hudRect = (RectTransform)stackRect.parent;
+                float width = animatedRect.rect.width * BannerScale;
+                if (useArtFrame) width *= ArtVisibleWidthRatio;
+                float height = animatedRect.rect.height * BannerScale;
+                float sideOffset = Mathf.Max(0f, (hudRect.rect.width - width) * 0.5f - SideMargin);
+                float x = sideDir * Mathf.Max(0f, sideOffset - Mathf.Abs(animOffsetX));
+                float y = baseAnchoredPos.y - rowIndex * (height + BannerSpacing);
+                animatedRect.anchoredPosition = new Vector2(x, y);
+                animatedRect.localScale = new Vector3(scale * BannerScale, scale * BannerScale, 1f);
             }
         }
     }

@@ -108,7 +108,7 @@ Quy tắc chung:
 
 - **Combo quà** (Hoa hồng x10) nhân `amount` theo `repeat: multiply` của TikTool. Mapping không đặt `amount` thì game lấy số combo (`count`) làm số lượng.
 - **Mọi sát thương nhân với sức mạnh của phe** = tim tiếp sức × X2.
-- **Hàng đợi hiệu ứng**: bậc 4+ chạy lần lượt, cách nhau tối thiểu 3 giây. Bậc 0–3 chạy ngay.
+- **Hàng đợi hiệu ứng**: bậc 4+ khởi chạy cách nhau tối thiểu 0,2 giây. Bậc 0–3 chạy ngay.
 - **Không có giọng đọc AI. Không có quà hồi máu lõi.**
 
 > Các con số trên là bản đầu, chỉnh lại sau khi live thử.
@@ -157,8 +157,9 @@ Sân 36x36, hai lõi ở hai góc chéo. Camera nghiêng 55°, góc nhìn mặc 
 
 ### 3.2 Chế độ **Live tự động** (mặc định)
 
-- **Đạo diễn camera** theo ưu tiên: thắng ván > quà bậc 4+ (bám theo xe tăng/robot) > **người mới vào** > lõi sắp vỡ (dưới 20%) > quà bậc 1–3 > toàn cảnh.
+- **Đạo diễn camera** theo ưu tiên: thắng ván > thảm họa > hiệu ứng lớn theo bậc (Robot > Thiên thạch > Xe tăng > Sấm sét > Siêu Chiến Binh) > lõi sắp vỡ (dưới 20%) > người mới vào > triệu hồi lính > toàn cảnh. Hiệu ứng to hơn được ưu tiên chen ngang nhanh để không bỏ lỡ; tự chuyển ngay sang nhìn toàn cảnh khi trong 2 giây có trên 10 hiệu ứng từ cả 2 phe, hoặc khi có 2 hiệu ứng đáng chú ý (bậc 3+) của Xanh và Đỏ cách nhau từ 22m trở lên (vượt khung zoom).
 - Nhịp chính là **toàn cảnh** hai lâu đài. Người vào / quà bậc 1–3 chỉ lướt qua ~1 giây ở tầm vừa, chỉ giữ cảnh nhỏ mới nhất (không xếp hàng), giữa hai cảnh nhỏ có 2 giây toàn cảnh. Quà bậc 4+ giữ ~1,5 giây, robot rơi ~2 giây. Hơn 3 người vào trong 2 giây thì gom thành một thông báo "+N chiến binh mới vào phe X".
+- Khi sấm sét, thiên thạch hoặc thảm họa bắt đầu, camera lập tức về góc rộng ban đầu và ưu tiên toàn cảnh trong lúc diễn ra, kể cả ở chế độ Thường.
 - Rung màn hình mượt (Perlin), ngắn, tắt nhanh, nhỏ lại khi camera ở gần. Động đất rung thành 4 cú ngắn; lốc xoáy không rung.
 - **Hiện thông báo**: dải hướng dẫn luân phiên mỗi 6 giây (nội dung trong `settings.json` → `guideLines`), thông báo người vào/quà lớn, đếm ngược sự kiện, banner thắng.
 

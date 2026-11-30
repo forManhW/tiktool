@@ -25,6 +25,8 @@ Chỉ dùng tài nguyên miễn phí có giấy phép rõ ràng (CC0 1.0, SIL OF
 | Castle Kit (2.0) | Kenney (Kenney.nl) | https://kenney.nl/assets/castle-kit | CC0 1.0 | 2026-11-21 | Lâu đài làm lõi, tường thành, cờ, cây quanh sân (`Assets/_Game/Art/Environment/Kenney_CastleKit/`) |
 | Grass004 | ambientCG | https://ambientcg.com/view?id=Grass004 | CC0 1.0 | 2026-11-21 | Texture cỏ mặt sân (`Assets/_Game/Art/Textures/Grass004/`) |
 | Ground054 | ambientCG | https://ambientcg.com/view?id=Ground054 | CC0 1.0 | 2026-11-21 | Đường đất nối 2 lâu đài và bãi đất giữa sân (`Assets/_Game/Art/Textures/Ground054/`) |
+| Stylized Nature MegaKit (Standard) | Quaternius | https://quaternius.itch.io/stylized-nature-megakit | CC0 1.0 | 2026-11-30 | Cây, đá, bụi và dương xỉ quanh sân |
+| Free Low-Poly Medieval Collection (203 CC0 Models) | Avramania | https://avramania.itch.io/free-collection | CC0 1.0 | 2026-11-30 | Tường đá, tháp, cây, nhà, nông trại và xe cút kít trang trí sân |
 
 ## Bản đồ file cho Claude gắn vào game
 
