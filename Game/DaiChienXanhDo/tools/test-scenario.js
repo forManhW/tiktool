@@ -97,10 +97,15 @@ const NAMES = ["Nguyễn Thảo Uyên", "Trần Minh Quân", "Lê Hoàng Yến",
     await ev({ type: "gift", giftId: "9008", giftName: "Robot", count: 1, diamondCount: 5000, user: user(3) });
     await ev({ type: "gift", giftId: "9007", giftName: "Tank", count: 2, diamondCount: 300, user: user(5) });
     await ev({ type: "gift", giftId: "9006", giftName: "Meteor", count: 1, diamondCount: 1000, user: user(7) });
-    await sleep(4500);
+    await sleep(2600);
+    // Robot bắn laze 1,6 giây/phát, tia sáng 0,55 giây: chụp 3 khung sát nhau để bắt được tia
+    for (const k of ["a", "b", "c"]) { await test("debug_screenshot"); results.push("05" + k + " robot laze"); await sleep(250); }
+    await sleep(900);
     await shot("05 robot + xe tăng phe Đỏ");
     await sleep(3500);
     await shot("05b mưa thiên thạch");
+    // Robot giờ là quà lớn yếu nhất: thêm 1 đợt thiên thạch Đỏ để ván chắc chắn kết thúc
+    await ev({ type: "gift", giftId: "9006", giftName: "Meteor", count: 1, diamondCount: 1000, user: user(9) });
     const won = await waitLog(/\[Match\] Phe \w+ thắng ván.*/, 60000, before);
     log("thắng ván:", won || "CHƯA THẮNG sau 60s");
     await sleep(1500);

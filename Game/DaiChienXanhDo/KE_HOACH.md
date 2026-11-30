@@ -88,10 +88,10 @@ Game chỉ viết **hàm**. Quà nào, comment gì, bao nhiêu tim ứng với h
 | 0 | Tim tiếp sức | `blue_like_power` | `red_like_power` | +5%/đơn vị sát thương cả phe (tối đa +100%) trong 5 giây | Mỗi 50 tim |
 | 1 | Triệu hồi lính | `blue_spawn` | `red_spawn` | Gọi ra `amount` lính, **mỗi lính mang tên người tặng**. Sân đầy (200) thì đổi thành tim tiếp sức | Quà 1 xu (Hoa hồng), follow |
 | 3 | Triệu hồi Siêu Chiến Binh | `blue_superhero` | `red_superhero` | Gọi ra `amount` siêu nhân **mang tên người tặng**: to gấp 1,6, bay, giáp vàng, mạnh x5, chịu đòn tốt, có thanh máu riêng, sống tới khi bị hạ | Quà 20–99 xu |
-| 4 | Sấm sét | `blue_lightning` | `red_lightning` | Mỗi đợt đánh chết 5 lính địch. Địch hết lính thì đánh lõi 30 | Quà 100–299 xu |
-| 5 | Xe tăng | `blue_tank` | `red_tank` | Sống 20 giây, tầm bắn 14m. Ưu tiên đấu súng với xe tăng/robot địch, bắn lính chặn đường, chỉ bắn lõi (20/phát) khi đã vào tầm; nghiền lính khi lăn qua | Quà 300–999 xu |
-| 6 | Mưa thiên thạch | `blue_meteor` | `red_meteor` | Mỗi đợt 12 thiên thạch dồn vào chỗ quân địch: quét lính, mỗi viên trúng xe tăng/robot địch trừ 250; chỉ viên rơi trong 8m quanh lâu đài mới trừ lõi (22/viên). Địch hết lính thì mưa dồn sát lâu đài (~200 máu/đợt) | Quà 1000–4999 xu |
-| 7 | Robot khổng lồ | `blue_giant_robot` | `red_giant_robot` | Rơi xuống sân, lao vào đấm xe tăng/robot địch trước, hạ xong mới tới lõi; giẫm chết lính, mỗi giây đập lõi 50, tồn tại 25 giây | Quà 5000+ xu |
+| 4 | Robot khổng lồ | `blue_giant_robot` | `red_giant_robot` | Quà lớn yếu nhất. Máu 1200, tồn tại 20 giây. Bắn **laze** từ mắt (tầm 13m, 1,6 giây/phát), chủ động nhắm xe tăng/robot địch (90/phát) > lính địch (diệt lính thường trong 1,6m, Siêu Chiến Binh mất 120) > lõi (25/phát). Chỉ giẫm lính ngay dưới chân khi đang đi | Quà 100–299 xu |
+| 5 | Sấm sét | `blue_lightning` | `red_lightning` | Mỗi đợt đánh chết 5 lính địch. Địch hết lính thì đánh lõi 30 | Quà 300–999 xu |
+| 6 | Xe tăng | `blue_tank` | `red_tank` | Sống 20 giây, tầm bắn 14m, đánh xa: tiến tới khi mục tiêu vào tầm rồi đứng yên bắn (không lùi, không cán lính). Ưu tiên xe tăng/robot địch > lính địch > lõi (20/phát) | Quà 1000–2999 xu |
+| 7 | Mưa thiên thạch | `blue_meteor` | `red_meteor` | Mỗi đợt 12 thiên thạch dồn vào chỗ quân địch: quét lính, mỗi viên trúng xe tăng/robot địch trừ 250; chỉ viên rơi trong 8m quanh lâu đài mới trừ lõi (22/viên). Địch hết lính thì mưa dồn sát lâu đài (~200 máu/đợt) | Quà 3000+ xu |
 
 **Hàm theo phe đã tham gia** (cho tim/follow/share). Người chưa có nhân vật thì game bỏ qua, TikTool ghi log `failed`:
 

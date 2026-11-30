@@ -39,10 +39,10 @@ namespace DaiChienXanhDo
             { "like_power",  new EffectDef("like_power", "Tim tiếp sức", 0) },
             { "spawn",       new EffectDef("spawn", "Triệu hồi lính", 1) },              // mỗi lính mang tên người tặng
             { "superhero",   new EffectDef("superhero", "Triệu hồi Siêu Chiến Binh", 3) }, // mỗi siêu nhân mang tên người tặng
-            { "lightning",   new EffectDef("lightning", "Sấm sét", 4) },
-            { "tank",        new EffectDef("tank", "Xe tăng", 5) },
-            { "meteor",      new EffectDef("meteor", "Mưa thiên thạch", 6) },
-            { "giant_robot", new EffectDef("giant_robot", "Robot khổng lồ", 7) },
+            { "giant_robot", new EffectDef("giant_robot", "Robot khổng lồ", 4) },          // quà lớn thấp nhất: dưới sấm sét, thiên thạch
+            { "lightning",   new EffectDef("lightning", "Sấm sét", 5) },
+            { "tank",        new EffectDef("tank", "Xe tăng", 6) },
+            { "meteor",      new EffectDef("meteor", "Mưa thiên thạch", 7) },
         };
 
         static readonly int[] TierPoints = { 0, 1, 5, 20, 100, 300, 1000, 5000 };

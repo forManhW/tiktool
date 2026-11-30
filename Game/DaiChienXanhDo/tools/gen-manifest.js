@@ -6,10 +6,10 @@ const effects = [
   ["spawn", "Triệu hồi lính mang tên mình", { min: 1, max: 20, label: "Số lính" }],
   ["like_power", "Tim tiếp sức", { min: 1, max: 100, label: "Mức tiếp sức" }],
   ["superhero", "Triệu hồi Siêu Chiến Binh mang tên mình", { min: 1, max: 5, label: "Số siêu nhân" }],
-  ["lightning", "Sấm sét (bậc 4)", { min: 1, max: 10, label: "Số đợt sấm" }],
-  ["tank", "Xe tăng (bậc 5)", { min: 1, max: 3, label: "Số xe" }],
-  ["meteor", "Mưa thiên thạch (bậc 6)", { min: 1, max: 3, label: "Số đợt" }],
-  ["giant_robot", "Robot khổng lồ (bậc 7)", { min: 1, max: 1, label: "Số robot", scale: false }],
+  ["giant_robot", "Robot khổng lồ (bậc 4)", { min: 1, max: 1, label: "Số robot", scale: false }],
+  ["lightning", "Sấm sét (bậc 5)", { min: 1, max: 10, label: "Số đợt sấm" }],
+  ["tank", "Xe tăng (bậc 6)", { min: 1, max: 3, label: "Số xe" }],
+  ["meteor", "Mưa thiên thạch (bậc 7)", { min: 1, max: 3, label: "Số đợt" }],
 ];
 const param = (p) => (p ? { amount: { type: "number", minimum: p.min, maximum: p.max, step: 1, label: p.label, ...(p.scale === false ? { scale: false } : {}) } } : {});
 const actions = [];

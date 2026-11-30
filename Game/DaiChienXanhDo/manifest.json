@@ -63,8 +63,22 @@
       }
     },
     {
+      "id": "blue_giant_robot",
+      "name": "XANH: Robot khổng lồ (bậc 4)",
+      "parameters": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1,
+          "step": 1,
+          "label": "Số robot",
+          "scale": false
+        }
+      }
+    },
+    {
       "id": "blue_lightning",
-      "name": "XANH: Sấm sét (bậc 4)",
+      "name": "XANH: Sấm sét (bậc 5)",
       "parameters": {
         "amount": {
           "type": "number",
@@ -77,7 +91,7 @@
     },
     {
       "id": "blue_tank",
-      "name": "XANH: Xe tăng (bậc 5)",
+      "name": "XANH: Xe tăng (bậc 6)",
       "parameters": {
         "amount": {
           "type": "number",
@@ -90,7 +104,7 @@
     },
     {
       "id": "blue_meteor",
-      "name": "XANH: Mưa thiên thạch (bậc 6)",
+      "name": "XANH: Mưa thiên thạch (bậc 7)",
       "parameters": {
         "amount": {
           "type": "number",
@@ -98,20 +112,6 @@
           "maximum": 3,
           "step": 1,
           "label": "Số đợt"
-        }
-      }
-    },
-    {
-      "id": "blue_giant_robot",
-      "name": "XANH: Robot khổng lồ (bậc 7)",
-      "parameters": {
-        "amount": {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 1,
-          "step": 1,
-          "label": "Số robot",
-          "scale": false
         }
       }
     },
@@ -155,8 +155,22 @@
       }
     },
     {
+      "id": "red_giant_robot",
+      "name": "ĐỎ: Robot khổng lồ (bậc 4)",
+      "parameters": {
+        "amount": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1,
+          "step": 1,
+          "label": "Số robot",
+          "scale": false
+        }
+      }
+    },
+    {
       "id": "red_lightning",
-      "name": "ĐỎ: Sấm sét (bậc 4)",
+      "name": "ĐỎ: Sấm sét (bậc 5)",
       "parameters": {
         "amount": {
           "type": "number",
@@ -169,7 +183,7 @@
     },
     {
       "id": "red_tank",
-      "name": "ĐỎ: Xe tăng (bậc 5)",
+      "name": "ĐỎ: Xe tăng (bậc 6)",
       "parameters": {
         "amount": {
           "type": "number",
@@ -182,7 +196,7 @@
     },
     {
       "id": "red_meteor",
-      "name": "ĐỎ: Mưa thiên thạch (bậc 6)",
+      "name": "ĐỎ: Mưa thiên thạch (bậc 7)",
       "parameters": {
         "amount": {
           "type": "number",
@@ -190,20 +204,6 @@
           "maximum": 3,
           "step": 1,
           "label": "Số đợt"
-        }
-      }
-    },
-    {
-      "id": "red_giant_robot",
-      "name": "ĐỎ: Robot khổng lồ (bậc 7)",
-      "parameters": {
-        "amount": {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 1,
-          "step": 1,
-          "label": "Số robot",
-          "scale": false
         }
       }
     },

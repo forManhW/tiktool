@@ -84,7 +84,7 @@ namespace DaiChienXanhDo
                 foreach (Team t in new[] { Team.Blue, Team.Red })
                     foreach (var f in fm.List(t)) { string s = f.AnimState; states[s] = states.TryGetValue(s, out int k) ? k + 1 : 1; }
             tag += " anim=" + string.Join(",", System.Linq.Enumerable.Select(states, kv => $"{kv.Key}:{kv.Value}"));
-            tag += $" specials={Fighter.SpecialCount} labels={labels} follow={(follow != null && follow.Owner != null ? follow.Owner.Nickname : "-")}";
+            tag += $" specials={Fighter.SpecialCount} lasers={EffectManager.LaserShots} labels={labels} follow={(follow != null && follow.Owner != null ? follow.Owner.Nickname : "-")}";
             Debug.Log($"[Test] {tag} t={Time.time:0.0} fighting={m?.IsFighting} score={m?.ScoreBlue}:{m?.ScoreRed} cores={cores} " +
                       $"fighters={fm?.Count(Team.Blue)}/{fm?.Count(Team.Red)} players={PlayerRegistry.All.Count} mainAlive={mains} " +
                       $"event={ev?.CurrentEventId} power={TeamPower.Of(Team.Blue):0.00}/{TeamPower.Of(Team.Red):0.00} " +
