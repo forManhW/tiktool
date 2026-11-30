@@ -20,7 +20,7 @@ namespace DaiChienXanhDo.EditorTools
         static readonly Color ToyDirt = Hex("#D9B77E");
         static readonly Color ToyCream = Hex("#EADBBE");
         static readonly Color ToyCreamShade = Hex("#C9B48E");
-        static readonly Color ToyRock = Hex("#9AA3AD");
+        static readonly Color ToyRock = Hex("#C9CED4"); // nhân với ảnh màu đá Quaternius (vốn tối) → ra xám đá #9AA3AD
         static readonly Color ToyLeaf = Hex("#4FA35B");
         static readonly Color ToyPine = Hex("#3F8A4E");
         static readonly Color ToyBark = Hex("#8A5A3B");
@@ -60,10 +60,7 @@ namespace DaiChienXanhDo.EditorTools
                 SetMarkings(markings, ToyMat("Toy_TeamRed", ToyRed, 0.35f), "YardTeamRing_Red");
             }
 
-            // Cỏ + đường đất: màu phẳng, bỏ texture ảnh chụp
-            FlattenMaterial("Ground_Grass", ToyGrass, 0.1f);
-            FlattenMaterial("Arena_ForestRoad", ToyDirt, 0.1f, keepAlpha: true);
-            FlattenMaterial("Ground_Dirt", ToyDirt, 0.1f);
+            // Cỏ, đất, đá lát làn: texture màu nước vẽ tay do ProjectSetup.Lane.cs đặt (không làm phẳng ở đây nữa)
 
             // Tường, đồ xây Avramania (dùng chung 1 ảnh màu): ngả ấm về tông kem
             TintMaterial("Arena_Avramania", new Color(1f, 0.95f, 0.86f), 0.3f);
