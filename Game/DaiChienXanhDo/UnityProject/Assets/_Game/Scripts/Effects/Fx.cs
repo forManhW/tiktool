@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 namespace DaiChienXanhDo
@@ -18,8 +19,9 @@ namespace DaiChienXanhDo
             }
         }
 
-        ParticleSystem sparks, flash, fire, smoke;
+        ParticleSystem sparks, flash, fire, smoke, stars;
         float tornadoAccum;
+        Sprite ringSprite, burstSprite, starSprite;
 
         void Awake()
         {
@@ -29,6 +31,68 @@ namespace DaiChienXanhDo
             flash = Make("Flash", a.fxAdditiveMaterial, 0f, ParticleSystemRenderMode.Billboard, shrink: false);
             fire = Make("Fire", a.fxAdditiveMaterial, -0.4f, ParticleSystemRenderMode.Billboard, shrink: true);
             smoke = Make("Smoke", a.fxSmokeMaterial, -0.15f, ParticleSystemRenderMode.Billboard, shrink: false, grow: true);
+
+            // Hình vẽ cho hiệu ứng "bùm chíu": ngôi sao, vòng sóng, khung nổ kiểu truyện tranh (sinh lúc chạy, không cần file)
+            var starTex = ShapeTexture(64, 5, 0.42f, 1f, 0f);
+            ringSprite = ToSprite(RingTexture(128));
+            burstSprite = ToSprite(ShapeTexture(128, 12, 0.66f, 1f, 0.12f));
+            starSprite = ToSprite(starTex);
+            Material starMat = null;
+            if (a.fxAdditiveMaterial != null)
+            {
+                starMat = new Material(a.fxAdditiveMaterial);
+                if (starMat.HasProperty("_BaseMap")) starMat.SetTexture("_BaseMap", starTex);
+                if (starMat.HasProperty("_MainTex")) starMat.SetTexture("_MainTex", starTex);
+            }
+            stars = Make("Stars", starMat, 1.1f, ParticleSystemRenderMode.Billboard, shrink: true);
+            var rot = stars.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-6f, 6f);
+        }
+
+        static Sprite ToSprite(Texture2D t) =>
+            Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), t.width);
+
+        /// <summary>Hình sao nhiều cánh (points cánh, bán kính trong inner, ngoài outer), viền mềm. jitter: cánh dài ngắn lệch nhau.</summary>
+        static Texture2D ShapeTexture(int size, int points, float inner, float outer, float jitter)
+        {
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var rng = new System.Random(points * 31 + size);
+            var spike = new float[points];
+            for (int i = 0; i < points; i++) spike[i] = 1f - jitter * (float)rng.NextDouble();
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v) / 0.98f;
+                    float a = (Mathf.Atan2(u, v) / (Mathf.PI * 2f) + 1f) % 1f * points;
+                    int idx = Mathf.FloorToInt(a) % points;
+                    float f = a - Mathf.Floor(a);
+                    float tri = Mathf.Abs(f * 2f - 1f);           // 1 ở đầu cánh, 0 ở khe giữa 2 cánh
+                    float rs = Mathf.Lerp(inner, outer * Mathf.Lerp(spike[idx], spike[(idx + 1) % points], f), tri);
+                    float alpha = Mathf.Clamp01((rs - r) * size * 0.25f);
+                    px[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            t.SetPixels(px);
+            t.Apply();
+            return t;
+        }
+
+        static Texture2D RingTexture(int size)
+        {
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+                    float band = Mathf.Clamp01(1f - Mathf.Abs(r - 0.86f) / 0.11f);
+                    float glow = Mathf.Clamp01(1f - Mathf.Abs(r - 0.8f) / 0.3f) * 0.35f;
+                    px[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(band * band + glow) * (r < 1f ? 1f : 0f));
+                }
+            t.SetPixels(px);
+            t.Apply();
+            return t;
         }
 
         ParticleSystem Make(string name, Material mat, float gravity, ParticleSystemRenderMode mode, bool shrink, bool grow = false)
@@ -91,6 +155,110 @@ namespace DaiChienXanhDo
                 Emit(sparks, pos, v, Random.Range(0.08f, strong ? 0.2f : 0.14f), Random.Range(0.18f, 0.4f), i % 3 == 0 ? hot : new Color(1f, 0.85f, 0.4f));
             }
             if (strong) Emit(flash, pos, Vector3.zero, 3.5f, 0.2f, new Color(teamColor.r, teamColor.g, teamColor.b, 0.6f));
+
+            // Ngôi sao nhỏ văng ra (mọi cú đấm), cú mạnh thêm vòng sóng
+            int s = strong ? 6 : (Random.value < 0.6f ? 2 : 1);
+            for (int i = 0; i < s; i++)
+            {
+                Vector3 v = Random.onUnitSphere * Random.Range(2.5f, strong ? 7f : 4.5f); v.y = Mathf.Abs(v.y) + 2.5f;
+                Emit(stars, pos, v, Random.Range(0.22f, strong ? 0.5f : 0.34f), Random.Range(0.35f, 0.6f),
+                    i % 2 == 0 ? new Color(1f, 0.9f, 0.35f) : Color.Lerp(teamColor, Color.white, 0.6f));
+            }
+            if (strong) HitRing(pos, 2.2f, hot);
+        }
+
+        /// <summary>Lính gục xong biến mất: phụt một cụm khói tròn + vài ngôi sao.</summary>
+        public void Poof(Vector3 pos)
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                Vector3 dir = Random.onUnitSphere; dir.y = Mathf.Abs(dir.y) * 0.6f + 0.3f;
+                Emit(smoke, pos + Vector3.up * 0.5f + dir * 0.3f, dir * 2.2f, Random.Range(0.7f, 1.1f), Random.Range(0.45f, 0.7f), new Color(0.93f, 0.9f, 0.84f, 0.75f));
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 v = Random.onUnitSphere * 3f; v.y = Mathf.Abs(v.y) + 3f;
+                Emit(stars, pos + Vector3.up * 0.8f, v, Random.Range(0.25f, 0.4f), 0.5f, new Color(1f, 0.9f, 0.4f));
+            }
+        }
+
+        // ---------- Vòng sóng + chữ truyện tranh (pool nhỏ, có giới hạn để 200 lính vẫn mượt) ----------
+
+        class Ring { public SpriteRenderer sr; public Vector3 pos; public float t0, life, size; public Color col; public bool flat; }
+        readonly System.Collections.Generic.List<Ring> rings = new System.Collections.Generic.List<Ring>();
+
+        /// <summary>Vòng sáng nở ra quay về camera (cú đấm mạnh, chiêu đặc biệt).</summary>
+        public void HitRing(Vector3 pos, float size, Color color) => AddRing(pos, size, color, false, 0.22f);
+
+        /// <summary>Vòng sóng xung kích nằm trên mặt đất (đáp đất, quét vòng, húc).</summary>
+        public void Shockwave(Vector3 pos, float radius, Color color) => AddRing(new Vector3(pos.x, 0.08f, pos.z), radius * 2f, color, true, 0.38f);
+
+        void AddRing(Vector3 pos, float size, Color color, bool flat, float life)
+        {
+            Ring r = null;
+            foreach (var x in rings) if (!x.sr.gameObject.activeSelf) { r = x; break; }
+            if (r == null)
+            {
+                if (rings.Count >= 32) return;
+                var go = new GameObject("FxRing");
+                go.transform.SetParent(transform, false);
+                r = new Ring { sr = go.AddComponent<SpriteRenderer>() };
+                r.sr.sprite = ringSprite;
+                r.sr.sortingOrder = 90;
+                rings.Add(r);
+            }
+            r.pos = pos; r.size = size; r.col = color; r.flat = flat; r.life = life; r.t0 = Time.time;
+            r.sr.gameObject.SetActive(true);
+        }
+
+        class Comic { public Transform root; public TextMeshPro tmp; public SpriteRenderer burst; public Vector3 start; public float t0, size, tilt; }
+        readonly System.Collections.Generic.List<Comic> comics = new System.Collections.Generic.List<Comic>();
+        float nextComicAt;
+        const float ComicLife = 0.85f;
+
+        /// <summary>Chữ kiểu truyện tranh "BỐP!", "RẦM!" bật lên trên khung nổ răng cưa. Tối đa ~5 chữ/giây.</summary>
+        public void ComicText(string word, Vector3 pos, Color accent, float size = 1f)
+        {
+            if (Time.time < nextComicAt) return;
+            Comic c = null;
+            foreach (var x in comics) if (!x.root.gameObject.activeSelf) { c = x; break; }
+            if (c == null)
+            {
+                if (comics.Count >= 8) return;
+                var root = new GameObject("ComicText").transform;
+                root.SetParent(transform, false);
+                var b = new GameObject("Burst");
+                b.transform.SetParent(root, false);
+                var sr = b.AddComponent<SpriteRenderer>();
+                sr.sprite = burstSprite;
+                sr.sortingOrder = 120;
+                var tgo = new GameObject("Text");
+                tgo.transform.SetParent(root, false);
+                tgo.transform.localPosition = new Vector3(0f, 0f, -0.05f);
+                var tmp = tgo.AddComponent<TextMeshPro>();
+                if (GameAssets.I.nameFont != null) tmp.font = GameAssets.I.nameFont;
+                tmp.fontSize = 9f;
+                tmp.fontStyle = FontStyles.Bold | FontStyles.Italic;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                tmp.rectTransform.sizeDelta = new Vector2(8f, 2f);
+                tmp.color = Color.white;
+                tmp.enableVertexGradient = true;
+                tmp.colorGradient = new VertexGradient(Color.white, Color.white, new Color(1f, 0.83f, 0.23f), new Color(1f, 0.55f, 0.12f));
+                tmp.outlineWidth = 0.3f;
+                tmp.outlineColor = new Color32(45, 22, 8, 255);
+                tmp.sortingOrder = 121;
+                c = new Comic { root = root, tmp = tmp, burst = sr };
+                comics.Add(c);
+            }
+            // Không cho 2 chữ chồng lên nhau: chữ mới cách chữ đang hiện ít nhất 3m, và tối đa ~3 chữ mỗi giây
+            foreach (var x in comics)
+                if (x != c && x.root.gameObject.activeSelf && (x.start - pos).sqrMagnitude < 9f) return;
+            nextComicAt = Time.time + 0.3f;
+            c.tmp.text = word;
+            c.burst.color = Color.Lerp(accent, Color.white, 0.35f);
+            c.start = pos; c.t0 = Time.time; c.size = size; c.tilt = Random.Range(-14f, 14f);
+            c.root.gameObject.SetActive(true);
         }
 
         /// <summary>Vụ nổ nhiều tầng: lõi chớp trắng-vàng + cầu lửa rực + tia lửa văng + khói đen bốc cao. scale 1 ≈ nổ đạn xe tăng.</summary>
@@ -260,6 +428,35 @@ namespace DaiChienXanhDo
                 float px = p.sr.sprite.rect.width / p.sr.sprite.pixelsPerUnit;
                 tr.localScale = Vector3.one * (p.size * pop / Mathf.Max(0.01f, px));
                 p.sr.color = new Color(1f, 1f, 1f, t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f);
+            }
+
+            foreach (var r in rings)
+            {
+                if (!r.sr.gameObject.activeSelf) continue;
+                float t = (Time.time - r.t0) / r.life;
+                if (t >= 1f) { r.sr.gameObject.SetActive(false); continue; }
+                var tr = r.sr.transform;
+                tr.position = r.pos;
+                tr.rotation = r.flat ? Quaternion.Euler(90f, 0f, 0f) : (cam != null ? cam.transform.rotation : Quaternion.identity);
+                float grow = 1f - (1f - t) * (1f - t);             // nở nhanh rồi chậm lại
+                tr.localScale = Vector3.one * r.size * Mathf.Lerp(0.25f, 1f, grow);
+                r.sr.color = new Color(r.col.r, r.col.g, r.col.b, (1f - t) * 0.95f);
+            }
+
+            foreach (var c in comics)
+            {
+                if (!c.root.gameObject.activeSelf) continue;
+                float t = (Time.time - c.t0) / ComicLife;
+                if (t >= 1f) { c.root.gameObject.SetActive(false); continue; }
+                float pop = t < 0.12f ? Mathf.SmoothStep(0f, 1.35f, t / 0.12f) : Mathf.Lerp(1.35f, 1f, Mathf.Clamp01((t - 0.12f) / 0.15f));
+                c.root.position = c.start + Vector3.up * (t * 1.1f);
+                c.root.rotation = (cam != null ? cam.transform.rotation : Quaternion.identity) * Quaternion.Euler(0f, 0f, c.tilt);
+                c.root.localScale = Vector3.one * c.size * pop;
+                c.burst.transform.localScale = Vector3.one * 3.1f;
+                c.burst.transform.localRotation = Quaternion.Euler(0f, 0f, t * 40f);
+                float alpha = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+                var bc = c.burst.color; bc.a = alpha * 0.92f; c.burst.color = bc;
+                c.tmp.alpha = alpha;
             }
         }
 

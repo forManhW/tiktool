@@ -65,6 +65,14 @@ const NAMES = ["Nguyễn Thảo Uyên", "Trần Minh Quân", "Lê Hoàng Yến",
     await sleep(3500);
     await shot("01 đánh nhỏ 8v8 (Live tự động)");
 
+    // B1b: ép ra chiêu ngẫu nhiên liên tục (đá bay, đấm móc, quét vòng, húc) để chụp chữ truyện tranh
+    await test("debug_specials");
+    await sleep(4500);
+    await shot("01b chiêu ngẫu nhiên + chữ truyện tranh");
+    await sleep(500);
+    await shot("01c chiêu ngẫu nhiên (khung sau)");
+    await test("debug_specials");
+
     // B2: quà các bậc 1–4
     await ev({ type: "gift", giftId: "9001", giftName: "Rose", count: 3, diamondCount: 1, user: user(0) });
     await ev({ type: "gift", giftId: "9003", giftName: "Hero", count: 1, diamondCount: 30, user: user(2) });

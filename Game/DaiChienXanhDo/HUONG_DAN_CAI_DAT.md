@@ -150,6 +150,7 @@ Game có móc test, chỉ bật khi chạy với `--test-dir <thư mục>`. Khi 
 | `debug_state` | Chỉ ghi trạng thái (tỉ số, máu lõi, số lính, trạng thái hoạt ảnh, FPS…) |
 | `debug_toggle_mode` | Đổi chế độ Live ↔ Thường |
 | `debug_quake`, `debug_tornado`, `debug_volcano` | Gọi ngay đúng loại thảm họa |
+| `debug_specials` | Bật/tắt ép lính ra chiêu ngẫu nhiên ở mọi cú đấm hợp lệ (để chụp chiêu + chữ truyện tranh); log test có `specials=<số chiêu đã ra>` |
 
 Kịch bản có sẵn (build .exe trước, chạy từ thư mục gốc repo). Mặc định dùng cổng 3090/8765 nên TikTool không được đang chạy; nếu TikTool Desktop đang mở thì đặt cổng khác trước khi chạy: `$env:PORT='3190'; $env:GAME_PORT='8865'` (PowerShell).
 ```bash
