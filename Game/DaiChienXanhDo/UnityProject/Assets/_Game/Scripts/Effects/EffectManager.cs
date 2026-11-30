@@ -39,18 +39,16 @@ namespace DaiChienXanhDo
             // Kéo tâm về phía giữa sân theo mức độ rộng của vùng phủ để hiệu ứng bung ra khắp sân thay vì kẹt góc
             Vector3 center = Vector3.Lerp(preferredCenter, Vector3.zero, Mathf.Clamp01(areaFraction * 0.85f));
             Vector2 r = Random.insideUnitCircle * radius;
-            return new Vector3(
+            // Sân chỉ còn một làn: điểm rơi ra rừng thì kéo về làn/sân lâu đài gần nhất
+            return Arena.Clamp(new Vector3(
                 Mathf.Clamp(center.x + r.x, -limit, limit),
                 0f,
-                Mathf.Clamp(center.z + r.y, -limit, limit));
+                Mathf.Clamp(center.z + r.y, -limit, limit)));
         }
 
-        /// <summary>Chọn điểm ngẫu nhiên trong vùng vuông chiếm areaFraction diện tích sân quanh giữa sân.</summary>
-        static Vector3 RandomSquareInArenaArea(float areaFraction, float margin = 2f)
-        {
-            float half = Mathf.Min(Arena.HalfSize - margin, Arena.HalfSize * Mathf.Sqrt(Mathf.Clamp01(areaFraction)));
-            return new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
-        }
+        /// <summary>Chọn điểm ngẫu nhiên trên làn, phủ areaFraction chiều dài làn quanh giữa sân.</summary>
+        static Vector3 RandomSquareInArenaArea(float areaFraction, float margin = 2f) =>
+            Arena.RandomPointOnLane(Mathf.Sqrt(Mathf.Clamp01(areaFraction)), Mathf.Min(margin, 2.5f));
 
         static readonly int SpeedId = Animator.StringToHash("Speed");
         static readonly int PunchId = Animator.StringToHash("Punch");

@@ -4,6 +4,7 @@
 
 ## 1. Chất liệu
 - Mọi model: **nhựa mờ**, màu phẳng, bóng nhẹ (URP Lit, Smoothness ~0.3–0.4, Metallic 0). Không texture ảnh chụp (cỏ/đất/đá thật).
+- Mặt đất (cỏ, đất, đá lát, tường đá) **không để màu trơn**: dùng texture **vẽ tay màu nước** (bộ CC0 của Jonas Voland), đã chỉnh về đúng bảng màu bên dưới. Viên đá lát sinh bằng code (`ProjectSetup.Lane.cs`).
 - Model có texture chi tiết (robot, xe tăng) phải **sơn lại** về 3 màu: màu phe + xám thép `#8C939C` + vàng nhấn `#FFD43B`.
 - Low-poly, cạnh rõ, khối to: nhìn trên điện thoại (khung 1080×1080 nằm giữa màn hình dọc) vẫn đọc được.
 
@@ -15,7 +16,8 @@
 | Phe Đỏ | `#FF3B3B` | Tương tự cho phe Đỏ |
 | Vàng nhấn | `#FFD43B` | Thứ **đặc biệt**: Siêu Chiến Binh, MVP, X2, viền quà lớn |
 | Cỏ | `#8DBF5A`, bóng `#6FA048` | Nền sân |
-| Đường đất | `#D9B77E` | Lối đi giữa hai lâu đài |
+| Đá lát làn | be xám `#C2B7A2`…`#A7A196`, mạch vữa `#6E6352` | Làn đường và sân quanh lâu đài |
+| Đất | `#C9A46E` | Viền mờ hai bên làn, sân làng |
 | Tường, đá xây | kem `#EADBBE`, bóng `#C9B48E` | Tường thành, chân lâu đài, quảng trường |
 | Đá tự nhiên | `#9AA3AD` | Đá trang trí |
 | Cây | `#4FA35B` / thân `#8A5A3B` | Cây, bụi |
@@ -24,7 +26,9 @@
 **Luật:** cảnh vật (cỏ, đất, tường, cây, đá, đồ trang trí) **không bao giờ** dùng xanh dương hay đỏ tươi. Thấy xanh/đỏ là biết ngay đó là quân. Vàng chỉ dành cho thứ đặc biệt.
 
 ## 3. Bối cảnh
-- Một nơi duy nhất: **đấu trường lâu đài trên đồng cỏ** (cỏ, đường đất, tường đá kem, cây tròn, đá xám, máy bắn đá gỗ, rừng bên ngoài tường).
+- Một nơi duy nhất: **đấu trường lâu đài trên đồng cỏ** (cỏ, tường đá kem, cây tròn, đá xám, rừng bên ngoài tường).
+- **Một làn duy nhất** (kiểu bản đồ một đường của game MOBA): đường lát đá thẳng nối 2 lâu đài theo đường chéo, sân tròn lát đá quanh mỗi lâu đài, bờ đá + tường đá thấp + đuốc dọc 2 bên. Phần ngoài làn là rừng, lính không vào (`Arena.Clamp`).
+- Cây cao chỉ đặt ở phía sau làn (trên-trái màn hình) hoặc xa làn; phía trước camera (dưới-phải) sát làn chỉ để bụi/đá thấp để không che lính.
 - **Không** dùng đồ khoa học viễn tưởng (Kenney Space Kit: tinh thể, barie, trụ), không bệ ngôi sao, không vạch màu sặc sỡ trên sân.
 - Thiên thạch là đá lửa, không phải đá vũ trụ.
 

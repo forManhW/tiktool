@@ -213,6 +213,7 @@ namespace DaiChienXanhDo.EditorTools
             game.AddComponent<DebugKeySource>();
             game.AddComponent<DebugHud>();
 
+            BuildLaneInScene();     // sân một làn thẳng nối 2 lâu đài (ProjectSetup.Lane.cs)
             ApplyToyStyleInScene(); // phong cách đã chốt: đồ chơi nhựa low-poly (PHONG_CACH_DO_HOA.md)
 
             EditorSceneManager.SaveScene(scene, ScenePath);
