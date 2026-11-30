@@ -780,12 +780,19 @@ namespace DaiChienXanhDo
             if (root != null) Destroy(root);
         }
 
+        // Robot = quà lớn bậc thấp nhất (dưới sấm sét, thiên thạch): đánh bằng TIA LAZE từ mắt, chủ động nhắm
+        // xe tăng/robot địch > lính địch > lõi. Tiến tới khi mục tiêu chưa vào tầm laze thì đứng lại bắn.
+        // Không còn giẫm chết cả vùng: chỉ lính nằm ngay dưới chân khi đang đi mới bị giẫm.
+        const float RobotHp = 1200f, RobotLife = 20f;
+        const float RobotSight = 20f, RobotLaserRange = 13f, RobotLaserEvery = 1.6f, RobotSpeed = 4f;
+        const float RobotLaserVehicle = 90f, RobotLaserCore = 25f, RobotLaserSuper = 120f, RobotLaserSplash = 1.6f;
+
         IEnumerator Robot(Team team, Viewer by)
         {
             Team enemy = team.Other();
             var robot = MakeRobot(team, out Animator anim);
             var robotHp = robot.AddComponent<Vehicle>();
-            robotHp.Init(team, by, 2500f, 25f, GameAssets.I.robotHeight + 1.2f, 4f);
+            robotHp.Init(team, by, RobotHp, RobotLife, GameAssets.I.robotHeight + 1.2f, 4f);
             Vector3 land = CorePos(team) + (Vector3.zero - CorePos(team)).normalized * 4f;
             robot.transform.position = land + Vector3.up * 25f;
             Vector3 face = CorePos(enemy) - land; face.y = 0f;
@@ -801,55 +808,109 @@ namespace DaiChienXanhDo
             Fx.I.Dust(land, 6f);
             Fx.I.Explosion(land, 1.2f);
             Sfx.Stomp(); Sfx.Explosion(1f);
-            FighterManager.I.KillInRadius(enemy, land, 4f);
-            CameraRig.I?.Shake(1.1f, 0.5f);
+            FighterManager.I.KillInRadius(enemy, land, 2.5f);
+            CameraRig.I?.Shake(0.8f, 0.4f);
 
-            // Robot = CẬN CHIẾN hạng nặng: lao vào đấm xe tăng/robot địch; hạ xong mới tiến vào đấm lõi. Lính trên đường bị giẫm.
-            // (Xe tăng thì ngược lại: đánh xa, xem Tank().)
-            float nextStomp = 0f, nextPick = 0f;
+            float nextShot = Time.time + 0.8f, nextStomp = 0f, nextPick = 0f;
             Vehicle foe = null;
+            Fighter foeFighter = null;
+            Color beam = team.TeamColor();
             while (robot != null && robotHp.Alive)
             {
                 Vector3 pos = robot.transform.position;
-                if (Time.time >= nextPick) { nextPick = Time.time + 0.3f; foe = Vehicle.Nearest(enemy, pos, out _); }
-                bool duel = foe != null && foe.Alive;
-                Vector3 goal = duel ? foe.transform.position : CorePos(enemy);
-                Vector3 to = goal - pos; to.y = 0f;
-                float reach = duel ? foe.HitRadius + 3.2f : 5f;
-                bool atTarget = to.magnitude < reach;
-                if (!atTarget) robot.transform.position = Arena.Clamp(pos + to.normalized * 3.5f * Time.deltaTime);
-                if (anim != null) anim.SetFloat(SpeedId, atTarget ? 0f : 3.5f);
-                if (to.sqrMagnitude > 0.01f) robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(to.normalized), 3f * Time.deltaTime);
-                if (Time.time >= nextStomp)
+                if (Time.time >= nextPick)
                 {
-                    nextStomp = Time.time + (atTarget ? 0.9f : 0.45f);
-                    FighterManager.I.KillInRadius(enemy, robot.transform.position, 3.5f);
-                    if (atTarget && duel)
+                    nextPick = Time.time + 0.3f;
+                    foe = Vehicle.Nearest(enemy, pos, out float vd);
+                    if (vd > RobotSight) foe = null;
+                    foeFighter = NearestFighterInRange(enemy, pos, RobotSight);
+                }
+                int kind; Vector3 aim;
+                if (foe != null && foe.Alive) { kind = 1; aim = foe.transform.position; }
+                else if (foeFighter != null && foeFighter.IsAlive) { kind = 2; aim = foeFighter.transform.position; }
+                else { kind = 3; aim = CorePos(enemy); }
+
+                Vector3 to = aim - pos; to.y = 0f;
+                float dist = to.magnitude;
+                float reach = kind == 3 ? RobotLaserRange - 2f : RobotLaserRange;
+                bool walking = dist > reach;
+                if (walking) robot.transform.position = Arena.Clamp(pos + to / dist * RobotSpeed * Time.deltaTime);
+                if (anim != null) anim.SetFloat(SpeedId, walking ? RobotSpeed : 0f);
+                if (to.sqrMagnitude > 0.01f) robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(to.normalized), 4f * Time.deltaTime);
+
+                if (walking && Time.time >= nextStomp)
+                {
+                    nextStomp = Time.time + 0.6f;
+                    Fx.I.Dust(robot.transform.position, 1.8f);
+                    Sfx.Stomp();
+                    FighterManager.I.KillInRadius(enemy, robot.transform.position, 1.8f);
+                }
+
+                if (!walking && Time.time >= nextShot)
+                {
+                    nextShot = Time.time + RobotLaserEvery;
+                    if (anim != null) anim.SetTrigger(PunchId);
+                    float h = GameAssets.I.robotHeight;
+                    Vector3 eye = robot.transform.position + Vector3.up * (h * 0.86f) + robot.transform.forward * (h * 0.12f);
+                    Vector3 hit = aim + Vector3.up * (kind == 1 ? 1.4f : kind == 2 ? 0.7f : 2.5f);
+                    float power = TeamPower.Of(team);
+                    var hitVehicle = foe;
+                    int k = kind;
+                    StartCoroutine(Laser(eye, hit, beam, at =>
                     {
-                        if (anim != null) anim.SetTrigger(PunchId);
-                        Vector3 hit = Vector3.Lerp(pos, foe.transform.position, 0.75f) + Vector3.up * 2f;
-                        Fx.I.Explosion(hit, 1f);
-                        Fx.I.Flash(hit, 4f, new Color(1f, 0.85f, 0.5f));
-                        Sfx.Stomp(); Sfx.Explosion(0.6f);
-                        foe.TakeDamage(160f * TeamPower.Of(team));
-                    }
-                    else if (atTarget)
-                    {
-                        if (anim != null) anim.SetTrigger(PunchId);
-                        Vector3 hit = Vector3.Lerp(robot.transform.position, CorePos(enemy), 0.7f) + Vector3.up * 2.5f;
-                        Fx.I.Explosion(hit, 0.8f);
-                        Sfx.Stomp();
-                        Core(enemy)?.TakeDamage(50f * TeamPower.Of(team), by);
-                    }
-                    else
-                    {
-                        Fx.I.Dust(robot.transform.position, 2.5f);
-                        Sfx.Stomp();
-                    }
+                        if (k == 1) { if (hitVehicle != null) hitVehicle.TakeDamage(RobotLaserVehicle * power); }
+                        else if (k == 2) SplashFighters(enemy, at, RobotLaserSplash, RobotLaserSuper * power);
+                        else Core(enemy)?.TakeDamage(RobotLaserCore * power, by);
+                    }));
                 }
                 yield return null;
             }
             if (robot != null) { Fx.I.Explosion(robot.transform.position + Vector3.up * 3f, 2f); Destroy(robot); }
+        }
+
+        /// <summary>Tia laze từ mắt robot: quầng màu phe + thân sáng + lõi trắng, đầu tia tóe lửa; trúng ở nhịp 0,1 giây.</summary>
+        /// <summary>Tổng số phát laze robot đã bắn (ghi vào log test).</summary>
+        public static int LaserShots;
+
+        IEnumerator Laser(Vector3 from, Vector3 to, Color team, System.Action<Vector3> onHit)
+        {
+            LaserShots++;
+            var root = Track(new GameObject("Laser"));
+            var pts = new[] { from, to };
+            var flat = new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(1f, 1f));
+            var lines = new List<(LineRenderer lr, float w)>
+            {
+                (BoltLine(root.transform, pts, new Color(team.r, team.g, team.b, 0.45f), flat), 1.3f),
+                (BoltLine(root.transform, pts, Color.Lerp(team, Color.white, 0.45f), flat), 0.55f),
+                (BoltLine(root.transform, pts, Color.white, flat), 0.22f),
+            };
+            Fx.I.Flash(from, 1.8f, Color.Lerp(team, Color.white, 0.5f));
+            Sfx.TankShot();
+            const float life = 0.55f;
+            bool hit = false;
+            float nextSpark = 0f;
+            for (float t = 0f; t < life && root != null; t += Time.deltaTime)
+            {
+                float grow = Mathf.Clamp01(t / 0.06f);
+                float fade = 1f - Mathf.Clamp01((t - 0.38f) / (life - 0.38f));
+                float flicker = 0.85f + 0.15f * Mathf.Sin(t * 90f);
+                foreach (var (lr, w) in lines) lr.widthMultiplier = w * grow * fade * flicker;
+                if (!hit && t >= 0.1f)
+                {
+                    hit = true;
+                    onHit?.Invoke(new Vector3(to.x, 0f, to.z));
+                    Fx.I.Explosion(new Vector3(to.x, 0f, to.z), 0.55f);
+                    Fx.I.Shockwave(to, 1.6f, Color.Lerp(team, Color.white, 0.4f));
+                    Sfx.Explosion(0.5f);
+                }
+                if (Time.time >= nextSpark)
+                {
+                    nextSpark = Time.time + 0.06f;
+                    Fx.I.Hit(to, team, false);
+                }
+                yield return null;
+            }
+            if (root != null) Destroy(root);
         }
 
         /// <summary>

@@ -36,7 +36,7 @@
 ## 3b. Đánh nhau và hiệu ứng va chạm
 - **Lính thường / Siêu Chiến Binh**: cận chiến. Thỉnh thoảng (8%, Siêu Chiến Binh 16%) ra chiêu với đối thủ **cùng cấp**: đá bay, đấm móc, quét vòng, húc lao. Sát thương chỉ x1,2–1,5 để quà vẫn quyết định trận.
 - **Xe tăng**: đánh **xa**. Tiến tới khi mục tiêu vào tầm thì dừng cách ~10–11m, đứng yên bắn đạn nổ; không đi lùi, không lao vào cán lính.
-- **Robot**: cận chiến hạng nặng. Lao vào đấm xe tăng/robot địch rồi đấm lõi; lính trên đường bị giẫm.
+- **Robot** (quà lớn bậc thấp nhất, dưới sấm sét và thiên thạch): bắn **tia laze** từ mắt (quầng màu phe + lõi trắng, đầu tia tóe lửa). Chủ động nhắm xe tăng/robot địch > lính địch > lõi; đứng lại bắn khi mục tiêu vào tầm 13m.
 - Va chạm "bùm chíu": sao nhỏ văng ra ở mọi cú đấm; cú mạnh thêm vòng sáng; chiêu đặc biệt thêm **chữ truyện tranh** ("BỐP!", "RẦM!", "HÚC!") trên khung nổ răng cưa (tối đa ~3 chữ/giây, không chồng nhau); lính gục xong phụt khói "pụp". Rung camera chỉ ở chiêu của Siêu Chiến Binh.
 - Robot và xe tăng giữ hiệu ứng riêng như cũ.
 
