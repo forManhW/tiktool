@@ -6572,7 +6572,6 @@ MonoBehaviour:
   slideInDuration: 0.16
   fadeOutDuration: 0.16
   slideOffsetX: 90
-  teamOffsetX: 76
 --- !u!1 &1994372012050863596
 GameObject:
   m_ObjectHideFlags: 0

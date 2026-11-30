@@ -6,17 +6,51 @@ namespace DaiChienXanhDo
 {
     /// <summary>
     /// Chạy hiệu ứng theo bảng 2.4 của kế hoạch. Có model thật trong GameAssets thì dùng, không thì dùng khối hình cơ bản.
-    /// Bậc 0–3 chạy ngay; bậc 4+ xếp hàng, mỗi cái cách nhau tối thiểu 3 giây để người xem kịp thấy tên.
+    /// Bậc 0–3 chạy ngay; bậc 4+ xếp hàng, khởi chạy cách nhau tối thiểu 0,2 giây.
     /// </summary>
     public class EffectManager : MonoBehaviour
     {
         public static EffectManager I { get; private set; }
 
-        const float BigEffectSpacing = 3f;
+        const float BigEffectSpacing = 0.2f;
         const float TornadoHeight = 16f;
         const float TornadoBaseRadius = 5f;                                 // bán kính hút trong mesh gốc
         const float TornadoScale = 1.25f;                                   // phóng to cả cột lốc cho rõ trên điện thoại
         const float TornadoKillRadius = TornadoBaseRadius * TornadoScale;
+
+        // Tỷ lệ diện tích mặt sân (56x56m) mà mỗi hiệu ứng diện rộng bao phủ cho phần trình diễn
+        const float LightningAreaFraction = 0.45f;                          // ~45% diện tích sân (~R=21m)
+        const float MeteorAreaFraction = 0.55f;                             // ~55% diện tích sân (~R=23.4m)
+        const float QuakeAreaFraction = 0.75f;                              // ~75% diện tích sân
+        const float VolcanoAreaFraction = 0.85f;                            // ~85% diện tích sân
+
+        /// <summary>Bán kính hình tròn chiếm đúng tỷ lệ areaFraction diện tích mặt sân.</summary>
+        static float ArenaAreaRadius(float areaFraction)
+        {
+            float side = Arena.HalfSize * 2f;
+            return Mathf.Sqrt(Mathf.Clamp01(areaFraction) * side * side / Mathf.PI);
+        }
+
+        /// <summary>Chọn điểm ngẫu nhiên trong vùng tròn chiếm areaFraction diện tích sân (kéo tâm vào trong để phủ đều, không dồn 1 góc).</summary>
+        static Vector3 RandomPointInArenaArea(Vector3 preferredCenter, float areaFraction, float margin = 2f)
+        {
+            float radius = ArenaAreaRadius(areaFraction);
+            float limit = Mathf.Max(4f, Arena.HalfSize - margin);
+            // Kéo tâm về phía giữa sân theo mức độ rộng của vùng phủ để hiệu ứng bung ra khắp sân thay vì kẹt góc
+            Vector3 center = Vector3.Lerp(preferredCenter, Vector3.zero, Mathf.Clamp01(areaFraction * 0.85f));
+            Vector2 r = Random.insideUnitCircle * radius;
+            return new Vector3(
+                Mathf.Clamp(center.x + r.x, -limit, limit),
+                0f,
+                Mathf.Clamp(center.z + r.y, -limit, limit));
+        }
+
+        /// <summary>Chọn điểm ngẫu nhiên trong vùng vuông chiếm areaFraction diện tích sân quanh giữa sân.</summary>
+        static Vector3 RandomSquareInArenaArea(float areaFraction, float margin = 2f)
+        {
+            float half = Mathf.Min(Arena.HalfSize - margin, Arena.HalfSize * Mathf.Sqrt(Mathf.Clamp01(areaFraction)));
+            return new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
+        }
 
         static readonly int SpeedId = Animator.StringToHash("Speed");
         static readonly int PunchId = Animator.StringToHash("Punch");
@@ -133,7 +167,8 @@ namespace DaiChienXanhDo
             }
         }
 
-        const int LightningBoltsPerWave = 6;
+        const int LightningBoltsPerWave = 6;        // số tia gây sát thương (giữ nguyên độ sát thương)
+        const int LightningVisualBoltsPerWave = 10; // tia sét trình diễn bổ sung phủ ~45% diện tích sân (không cộng thêm sát thương)
         const float LightningDamage = 200f;
         const float LightningRadius = 3.4f;
 
@@ -141,27 +176,40 @@ namespace DaiChienXanhDo
         {
             Team enemy = team.Other();
             Vector3 zone = EnemyCenter(enemy);
-            Announce(CommandRouter.Effects["lightning"], team, by, strikes, null, zone);
+            Vector3 focusZone = Vector3.Lerp(zone, Vector3.zero, 0.35f);
+            Announce(CommandRouter.Effects["lightning"], team, by, strikes, null, focusZone);
             int waves = Mathf.Clamp(strikes, 1, 10);
-            StartCoroutine(StormDim(1.1f + waves * 0.9f)); // trời tối lâu hơn tương xứng bão sét lớn
-            yield return new WaitForSeconds(0.2f);
+            StartCoroutine(StormDim(1.1f + waves * 0.95f)); // trời tối lâu hơn tương xứng bão sét lớn
+            yield return new WaitForSeconds(0.18f);
             for (int s = 0; s < waves; s++)
             {
                 if (s > 0) zone = EnemyCenter(enemy);
                 float power = TeamPower.Of(team);
-                var points = PickLightningPoints(enemy, zone, LightningBoltsPerWave);
+                var dmgPoints = PickLightningPoints(enemy, zone, LightningBoltsPerWave);
+                int totalBolts = dmgPoints.Count + LightningVisualBoltsPerWave;
+                var plan = new List<(Vector3 at, bool dealsDamage)>(totalBolts);
+                for (int i = 0; i < dmgPoints.Count; i++) plan.Add((dmgPoints[i], true));
+                for (int i = 0; i < LightningVisualBoltsPerWave; i++)
+                    plan.Add((RandomPointInArenaArea(zone, LightningAreaFraction), false));
+                // Xáo trộn để tia sát thương và tia trình diễn rải đều trên toàn vùng bão sét
+                for (int i = plan.Count - 1; i > 0; i--)
+                {
+                    int j = Random.Range(0, i + 1);
+                    var tmp = plan[i]; plan[i] = plan[j]; plan[j] = tmp;
+                }
+
                 bool coreHit = false;
                 bool enemyEmpty = FighterManager.I.Count(enemy) == 0;
-                for (int i = 0; i < points.Count; i++)
+                for (int i = 0; i < plan.Count; i++)
                 {
-                    Vector3 at = points[i];
-                    Strike(at, ring: i == 0 || i == 3); // 2 vòng điện lớn, tránh 6 vòng chồng cứng
-                    ApplyLightningDamage(at, enemy, power, by, enemyEmpty, ref coreHit);
-                    if (i < points.Count - 1) yield return new WaitForSeconds(0.06f); // dồn dập trong ~0.3s
+                    var item = plan[i];
+                    Strike(item.at, ring: i % 4 == 0, crater: item.dealsDamage || i % 2 == 0);
+                    if (item.dealsDamage) ApplyLightningDamage(item.at, enemy, power, by, enemyEmpty, ref coreHit);
+                    if (i < plan.Count - 1) yield return new WaitForSeconds(0.035f); // 16 tia dồn dập trong ~0.55s
                 }
                 Sfx.Thunder();
                 if (s == 0) CameraRig.I?.Shake(0.6f, 0.35f);
-                yield return new WaitForSeconds(0.75f);
+                yield return new WaitForSeconds(0.65f);
             }
         }
 
@@ -224,14 +272,14 @@ namespace DaiChienXanhDo
             }
         }
 
-        void Strike(Vector3 at, bool ring = true)
+        void Strike(Vector3 at, bool ring = true, bool crater = true)
         {
             StartCoroutine(Bolt(at));
             Fx.I.Flash(at + Vector3.up * 1.4f, 10f, new Color(0.55f, 0.82f, 1f));
             Fx.I.Flash(at + Vector3.up * 0.4f, 5f, Color.white);
             Fx.I.Dust(at, 2.4f);
             if (ring) StartCoroutine(ImpactShockwave(at, 4.6f, 0.48f, electric: true));
-            StartCoroutine(ScorchedCrater(at, 2.2f, 3.6f, false));
+            if (crater) StartCoroutine(ScorchedCrater(at, 2.2f, 3.6f, false));
         }
 
         /// <summary>Làm tối ánh nắng trong lúc giông sét rồi trả lại như cũ.</summary>
@@ -367,26 +415,84 @@ namespace DaiChienXanhDo
             onHit?.Invoke(to);
         }
 
+        const int MeteorDamageRocksPerWave = 12;  // số viên gây sát thương mỗi đợt (giữ nguyên độ sát thương)
+        const int MeteorVisualRocksPerWave = 14;  // số viên trình diễn bổ sung rải rộng ~55% diện tích sân (không gây thêm sát thương)
+
         IEnumerator Meteor(Team team, Viewer by, int waves)
         {
             Team enemy = team.Other();
-            // Dồn mưa vào chỗ quân địch đang đứng (không rải khắp nửa sân) để camera quay trọn cả trận mưa
-            Vector3 zone = EnemyCenter(enemy);
-            Announce(CommandRouter.Effects["meteor"], team, by, waves, null, zone);
+            Vector3 zone = MeteorZone(enemy);
+            Vector3 focusZone = Vector3.Lerp(zone, Vector3.zero, 0.4f);
+            Announce(CommandRouter.Effects["meteor"], team, by, waves, null, focusZone);
             for (int w = 0; w < waves; w++)
             {
-                if (w > 0) zone = EnemyCenter(enemy);
+                if (w > 0) zone = MeteorZone(enemy);
                 float power = TeamPower.Of(team);
-                for (int i = 0; i < 12; i++)
+                // 12 viên gây sát thương: giữ nguyên logic đón đầu xe tăng/robot địch + đánh vào đám lính địch.
+                // 14 viên trình diễn bổ sung: rải rộng ~55% diện tích sân cho hiệu ứng mưa thiên thạch hoành tráng, không cộng sát thương.
+                var vehicles = new List<Vehicle>();
+                foreach (var v in Vehicle.Active)
+                    if (v != null && v.Team == enemy && v.Alive && vehicles.Count < 3) vehicles.Add(v);
+                int aimed = vehicles.Count * MeteorRocksPerVehicle;
+
+                int total = MeteorDamageRocksPerWave + MeteorVisualRocksPerWave;
+                var plan = new List<(Vector3 target, bool dealsDamage, float size)>(total);
+                for (int i = 0; i < MeteorDamageRocksPerWave; i++)
                 {
-                    Vector2 r = Random.insideUnitCircle * 9f;
-                    StartCoroutine(FallingRock(Arena.Clamp(zone + new Vector3(r.x, 0f, r.y)), enemy, 2.8f, Random.Range(1.8f, 2.5f), true,
-                        onImpact: at => MeteorImpact(at, enemy, power, by)));
-                    yield return new WaitForSeconds(0.25f);
+                    Vector3 target;
+                    if (i < aimed)
+                    {
+                        var v = vehicles[i % vehicles.Count];
+                        Vector2 j = Random.insideUnitCircle * 1.2f;
+                        target = v != null && v.Alive ? v.PredictPosition(MeteorFallSeconds) + new Vector3(j.x, 0f, j.y) : zone;
+                    }
+                    else
+                    {
+                        Vector2 r = Random.insideUnitCircle * 9f;
+                        target = zone + new Vector3(r.x, 0f, r.y);
+                    }
+                    plan.Add((Arena.Clamp(target), true, Random.Range(1.8f, 2.5f)));
+                }
+                for (int i = 0; i < MeteorVisualRocksPerWave; i++)
+                {
+                    plan.Add((RandomPointInArenaArea(zone, MeteorAreaFraction), false, Random.Range(1.35f, 2.45f)));
+                }
+                for (int i = plan.Count - 1; i > 0; i--)
+                {
+                    int j = Random.Range(0, i + 1);
+                    var tmp = plan[i]; plan[i] = plan[j]; plan[j] = tmp;
+                }
+
+                for (int i = 0; i < plan.Count; i++)
+                {
+                    var item = plan[i];
+                    if (item.dealsDamage)
+                    {
+                        StartCoroutine(FallingRock(item.target, enemy, 2.8f, item.size, true,
+                            onImpact: at => MeteorImpact(at, enemy, power, by)));
+                    }
+                    else
+                    {
+                        StartCoroutine(FallingRock(item.target, null, 0f, item.size, true,
+                            crater: i % 2 == 0, shockwave: i % 2 == 0));
+                    }
+                    yield return new WaitForSeconds(0.11f); // 26 viên rơi dồn dập trong ~2.85s
                 }
                 CameraRig.I?.Shake(0.8f, 0.4f);
                 yield return new WaitForSeconds(0.5f);
             }
+        }
+
+        const int MeteorRocksPerVehicle = 3;      // số viên nhắm thẳng mỗi xe tăng/robot địch trong một đợt
+        const float MeteorFallSeconds = 1.1f;     // thời gian một viên rơi (khớp fallDuration của FallingRock)
+
+        /// <summary>Vùng mưa: đám lính địch; địch hết lính nhưng còn xe tăng/robot thì nhắm vào xe đó thay vì lâu đài trống.</summary>
+        static Vector3 MeteorZone(Team enemy)
+        {
+            if (FighterManager.I.Count(enemy) == 0)
+                foreach (var v in Vehicle.Active)
+                    if (v != null && v.Team == enemy && v.Alive) return v.transform.position;
+            return EnemyCenter(enemy);
         }
 
         const float MeteorCoreZone = 8f;          // viên rơi trong bán kính này quanh lâu đài mới trừ máu lõi
@@ -399,7 +505,9 @@ namespace DaiChienXanhDo
             foreach (var v in Vehicle.Active.ToArray())
             {
                 if (v == null || v.Team != enemy || !v.Alive) continue;
-                if (Flat(v.transform.position - at) <= v.HitRadius + 2.5f) v.TakeDamage(MeteorVehicleDamage * power);
+                if (Flat(v.transform.position - at) > v.HitRadius + 2.5f) continue;
+                v.TakeDamage(MeteorVehicleDamage * power);
+                Debug.Log($"[Match] Thiên thạch trúng {v.name}: -{MeteorVehicleDamage * power:0} máu, còn {v.Hp:0}/{v.MaxHp:0}");
             }
             if (Flat(CorePos(enemy) - at) <= MeteorCoreZone) Core(enemy)?.TakeDamage(MeteorCoreDamage * power, by);
         }
@@ -414,7 +522,7 @@ namespace DaiChienXanhDo
             return sum / list.Count;
         }
 
-        IEnumerator FallingRock(Vector3 point, Team? victims, float killRadius, float size, bool fiery, bool volcanoSplash = false, System.Action<Vector3> onImpact = null)
+        IEnumerator FallingRock(Vector3 point, Team? victims, float killRadius, float size, bool fiery, bool volcanoSplash = false, System.Action<Vector3> onImpact = null, bool crater = true, bool shockwave = true)
         {
             EnsureVfxResources();
 
@@ -567,8 +675,8 @@ namespace DaiChienXanhDo
                 Sfx.Explosion(volcanoSplash ? 0.55f : 0.7f);
 
                 float shockMaxR = Mathf.Max(telegraphRadius, size) * 1.82f;
-                StartCoroutine(ImpactShockwave(point, shockMaxR, 0.45f));
-                StartCoroutine(ScorchedCrater(point, telegraphRadius * (volcanoSplash ? 0.95f : 1.05f), volcanoSplash ? 3.5f : 4.5f, volcanoSplash));
+                if (shockwave) StartCoroutine(ImpactShockwave(point, shockMaxR, 0.45f));
+                if (crater) StartCoroutine(ScorchedCrater(point, telegraphRadius * (volcanoSplash ? 0.95f : 1.05f), volcanoSplash ? 3.5f : 4.5f, volcanoSplash));
             }
             else
             {
@@ -839,28 +947,30 @@ namespace DaiChienXanhDo
             }
             else if (kind == 0)
             {
-                // Động đất: 4 cú chấn động ngắn. Mỗi cú mở thêm khe nứt to sâu ngay chỗ đông người, mảng đá trồi lên
-                // dọc khe, sóng địa chấn lan khắp sân; lính đứng gần khe bị hất tung lên rồi gục.
+                // Động đất: 4 cú chấn động ngắn phủ ~75% diện tích sân. Mỗi cú mở khe nứt cả ở chỗ có nạn nhân lẫn
+                // rải đều khắp mặt sân, mảng đá trồi lên dọc khe và hàng chục vụn đất đá bật nảy khắp nơi.
+                // Sát thương vẫn tính đúng theo quota (40% lính/phe), không đổi.
                 const int pulses = 4;
                 var cracks = new List<(Vector3 origin, Vector3 dir, float len, float width)>();
                 for (int pulse = 0; pulse < pulses; pulse++)
                 {
                     CameraRig.I?.Shake(0.9f, 0.35f);
-                    StartCoroutine(ImpactShockwave(Vector3.zero, Arena.HalfSize * 1.25f, 0.9f, seismic: true));
 
-                    // Mở 1–2 khe nứt mới, đặt qua chỗ có nạn nhân để người chết là người đứng gần khe
-                    int newCracks = pulse == 0 ? 2 : 1;
+                    // Mở 2–3 khe nứt mỗi nhịp (tổng 9 khe): khe đầu đi qua vùng có nạn nhân, các khe còn lại phủ rộng 75% diện tích sân
+                    int newCracks = pulse == 0 ? 3 : 2;
                     for (int c = 0; c < newCracks; c++)
                     {
-                        Vector3 focus = NearestVictim(CrowdCenter() + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f)), quota, out _) ?? CrowdCenter();
+                        Vector3 focus = c == 0
+                            ? (NearestVictim(CrowdCenter() + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f)), quota, out _) ?? RandomSquareInArenaArea(QuakeAreaFraction, 6f))
+                            : RandomSquareInArenaArea(QuakeAreaFraction, 6f);
                         float ang = Random.Range(0f, Mathf.PI * 2f);
                         Vector3 dir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
-                        float len = Random.Range(16f, 24f);
+                        float len = Random.Range(18f, 28f);
                         float width = Random.Range(2.8f, 3.8f);
                         Vector3 origin = Arena.Clamp(focus - dir * len * 0.5f);
                         cracks.Add((origin, dir, len, width));
-                        StartCoroutine(QuakeFissure(origin, ang, len, width, duration + 2.5f - pulse * (duration / pulses), delay: 0f));
-                        const int slabs = 6; // xếp đều dọc hai mép khe như mặt đất bị xé lật lên
+                        StartCoroutine(QuakeFissure(origin, ang, len, width, duration + 2.5f - pulse * (duration / pulses), delay: c * 0.08f));
+                        int slabs = c == 0 ? 6 : 4; // xếp đều dọc hai mép khe như mặt đất bị xé lật lên
                         for (int s = 0; s < slabs; s++)
                         {
                             float along = (s + 0.5f) / slabs * len * 0.9f + len * 0.05f + Random.Range(-0.6f, 0.6f);
@@ -868,11 +978,13 @@ namespace DaiChienXanhDo
                             StartCoroutine(RisingSlab(origin + dir * along + new Vector3(-dir.z, 0f, dir.x) * side, dir, side > 0f, duration + 1.5f - pulse * (duration / pulses)));
                         }
                     }
-                    for (int d = 0; d < 3; d++)
+
+                    // Vụn đất và đá bật nảy dày đặc (14 mảnh/nhịp = 56 mảnh) phủ 75% diện tích sân (chỉ trình diễn, không cộng sát thương)
+                    for (int d = 0; d < 14; d++)
                     {
-                        var gp = new Vector3(Random.Range(-Arena.HalfSize * 0.85f, Arena.HalfSize * 0.85f), 0f, Random.Range(-Arena.HalfSize * 0.85f, Arena.HalfSize * 0.85f));
-                        Fx.I.QuakeBurst(gp, Random.Range(1.0f, 1.5f));
-                        StartCoroutine(BouncingRock(gp));
+                        var gp = RandomSquareInArenaArea(QuakeAreaFraction, 2.5f);
+                        if (d < 7) Fx.I.QuakeBurst(gp, Random.Range(0.95f, 1.55f));
+                        StartCoroutine(BouncingRock(gp, Random.Range(0.32f, 1.05f)));
                     }
 
                     // Người chết: gần khe nứt nhất trước, hất tung khỏi mặt đất
@@ -893,31 +1005,35 @@ namespace DaiChienXanhDo
             }
             else
             {
-                // Núi lửa phun trào: miệng núi lửa 3D bùng to lên giữa sân, cột dung nham + khói đen cuộn cao,
-                // bắn 32 mảnh đá lửa nhiều kích cỡ bay parabol ngẫu nhiên khắp sân — rơi trúng ai người đó chết (vẫn chừa min lính/phe).
-                Vector3 vent = Arena.Clamp(CrowdCenter() * 0.4f); // gần giữa sân để toàn cảnh thấy trọn cột phun
+                // Núi lửa phun trào: miệng núi lửa 3D bùng to lên đúng chính giữa sân đấu, cột dung nham + khói đen cuộn cao,
+                // bắn tổng 56 mảnh đá lửa & vụn nham thạch phủ ~85% diện tích sân:
+                // - 32 viên gây sát thương (giữ nguyên độ sát thương như trước)
+                // - 24 viên trình diễn bổ sung cho mưa dung nham phủ rộng hoành tráng (không cộng thêm sát thương).
+                Vector3 vent = Vector3.zero; // cố định đúng tâm sân đấu (0, 0, 0)
                 quota[0] = quota[1] = 0; // không giết ngẫu nhiên ngoài chỗ đá rơi
                 CameraRig.I?.Shake(0.95f, 0.45f);
                 StartCoroutine(VolcanoConeAndPlume(vent, duration + 1.2f));
                 yield return new WaitForSeconds(0.3f);
 
-                const int ejectaCount = 32;
+                const int damageEjecta = 32;
+                const int visualEjecta = 24;
                 const int waves = 8;
-                int perWave = ejectaCount / waves;
+                int dmgPerWave = damageEjecta / waves;
+                int visPerWave = visualEjecta / waves;
                 float waveGap = (duration - 0.3f) / waves;
                 for (int w = 0; w < waves; w++)
                 {
                     if (w == 2 || w == 5) CameraRig.I?.Shake(0.55f, 0.25f);
-                    for (int k = 0; k < perWave; k++)
+                    for (int k = 0; k < dmgPerWave + visPerWave; k++)
                     {
-                        Vector3 landing = new Vector3(
-                            Random.Range(-Arena.HalfSize * 0.9f, Arena.HalfSize * 0.9f),
-                            0f,
-                            Random.Range(-Arena.HalfSize * 0.9f, Arena.HalfSize * 0.9f));
+                        bool dealsDamage = k < dmgPerWave;
+                        Vector3 landing = RandomSquareInArenaArea(VolcanoAreaFraction, 2f);
                         // Tránh rơi đè ngay trong lòng miệng núi lửa
                         if (Flat(landing - vent) < 4.5f)
-                            landing = Arena.Clamp(vent + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized * Random.Range(6f, 14f));
-                        StartCoroutine(VolcanoEjecta(vent + Vector3.up * 4.8f, landing, Random.Range(1.15f, 2.55f), Random.Range(0f, 0.22f)));
+                            landing = Arena.Clamp(vent + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized * Random.Range(7f, 18f));
+                        float sz = dealsDamage ? Random.Range(1.15f, 2.55f) : Random.Range(0.7f, 1.95f);
+                        StartCoroutine(VolcanoEjecta(vent + Vector3.up * 4.8f, landing, sz, Random.Range(0f, 0.28f),
+                            dealsDamage: dealsDamage, crater: dealsDamage || k % 2 == 0));
                     }
                     yield return new WaitForSeconds(waveGap);
                 }
@@ -1029,8 +1145,8 @@ namespace DaiChienXanhDo
             if (go != null) Destroy(go);
         }
 
-        /// <summary>Tảng đá bật nảy tung lên mặt sân trong Động Đất.</summary>
-        IEnumerator BouncingRock(Vector3 origin)
+        /// <summary>Tảng đá / vụn đất bật nảy tung lên mặt sân trong Động Đất.</summary>
+        IEnumerator BouncingRock(Vector3 origin, float scale = -1f)
         {
             EnsureVfxResources();
             var go = Track(new GameObject("QuakeRock"));
@@ -1039,7 +1155,7 @@ namespace DaiChienXanhDo
             r.sharedMaterial = matDebrisRock;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            float scale = Random.Range(0.45f, 0.85f);
+            if (scale <= 0f) scale = Random.Range(0.45f, 0.85f);
             go.transform.localScale = Vector3.one * scale;
             Vector3 pos = origin + Vector3.up * 0.3f;
             Vector3 vel = new Vector3(Random.Range(-4.5f, 4.5f), Random.Range(7.5f, 12.5f), Random.Range(-4.5f, 4.5f));
@@ -1292,8 +1408,8 @@ namespace DaiChienXanhDo
             if (root != null) Destroy(root);
         }
 
-        /// <summary>Mảnh đá lửa lớn nhỏ bắn vọt parabol từ miệng núi lửa lao ngẫu nhiên khắp sân; trúng ai người đó chết.</summary>
-        IEnumerator VolcanoEjecta(Vector3 from, Vector3 to, float size, float delay)
+        /// <summary>Mảnh đá lửa lớn nhỏ bắn vọt parabol từ miệng núi lửa lao ngẫu nhiên khắp sân; chỉ viên dealsDamage mới giết lính.</summary>
+        IEnumerator VolcanoEjecta(Vector3 from, Vector3 to, float size, float delay, bool dealsDamage = true, bool crater = true)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             EnsureVfxResources();
@@ -1356,9 +1472,11 @@ namespace DaiChienXanhDo
 
             float impactRadius = Mathf.Lerp(2.6f, 3.6f, Mathf.InverseLerp(1.1f, 2.6f, size));
             Fx.I.Explosion(to, size * 0.72f);
-            Sfx.Explosion(0.45f);
-            StartCoroutine(ImpactShockwave(to, impactRadius * 1.55f, 0.42f));
-            StartCoroutine(ScorchedCrater(to, impactRadius * 0.9f, 4.2f, true));
+            if (dealsDamage) Sfx.Explosion(0.45f);
+            if (dealsDamage || crater) StartCoroutine(ImpactShockwave(to, impactRadius * 1.55f, 0.42f));
+            if (crater) StartCoroutine(ScorchedCrater(to, impactRadius * 0.9f, 4.2f, true));
+
+            if (!dealsDamage) yield break;
 
             // Đập trúng lính nào (cả 2 phe) trong vùng nổ thì hất văng chết ngay (chừa tối thiểu disasterMinPerTeam/phe)
             int minKeep = GameSettings.Current != null ? GameSettings.Current.disasterMinPerTeam : 3;

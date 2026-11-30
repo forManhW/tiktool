@@ -1068,7 +1068,7 @@ namespace DaiChienXanhDo.UI.EditorTools
             var go = new GameObject("GiftBanner", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
-            // Bật TO, RÕ ở vùng giữa-trên màn hình và hơi lệch sang bên phe đó (Xanh trái, Đỏ phải)
+            // Kích thước gốc và vị trí hàng đầu của thông báo hiệu ứng.
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
@@ -1242,7 +1242,6 @@ namespace DaiChienXanhDo.UI.EditorTools
             view.busyDisplayDuration = 0.85f;
             view.slideInDuration = 0.16f;
             view.fadeOutDuration = 0.16f;
-            view.teamOffsetX = 76f;
             view.icons = iconEntries.ToArray();
         }
 

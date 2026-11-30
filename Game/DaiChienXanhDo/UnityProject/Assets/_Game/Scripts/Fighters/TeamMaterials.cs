@@ -255,6 +255,10 @@ namespace DaiChienXanhDo
                     break;
             }
 
+            // Phong cách đồ chơi nhựa (PHONG_CACH_DO_HOA.md): không kim loại, bóng nhẹ như nhựa; xích giữ mờ
+            metallic = 0f;
+            if (part != VehiclePart.TreadsWheels) smoothness = Mathf.Max(smoothness, 0.38f);
+
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", baseCol);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
@@ -503,7 +507,16 @@ namespace DaiChienXanhDo
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++) mats[i] = Matte(mats[i], texture);
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    mats[i] = Matte(mats[i], texture);
+                    if (texture != null && mats[i] != null)
+                    {
+                        // Robot sơn màu phe: nhựa đồ chơi bóng nhẹ thay vì sơn mờ
+                        if (mats[i].HasProperty("_Smoothness")) mats[i].SetFloat("_Smoothness", 0.38f);
+                        if (mats[i].HasProperty("_SpecularHighlights")) mats[i].SetFloat("_SpecularHighlights", 1f);
+                    }
+                }
                 r.sharedMaterials = mats;
             }
         }

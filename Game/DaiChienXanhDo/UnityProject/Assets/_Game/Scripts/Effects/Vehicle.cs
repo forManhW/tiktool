@@ -80,8 +80,24 @@ namespace DaiChienXanhDo
             }
         }
 
+        /// <summary>Vận tốc trên mặt đất (m/s), để thiên thạch/đạn nhắm đón đầu xe tăng/robot đang chạy.</summary>
+        public Vector3 Velocity { get; private set; }
+        Vector3 lastPos;
+        bool hasLastPos;
+
+        /// <summary>Vị trí dự kiến sau `seconds` giây nếu giữ nguyên hướng chạy.</summary>
+        public Vector3 PredictPosition(float seconds) => transform.position + Velocity * seconds;
+
         void Update()
         {
+            Vector3 p = transform.position;
+            if (hasLastPos && Time.deltaTime > 0f)
+            {
+                Vector3 v = (p - lastPos) / Time.deltaTime; v.y = 0f;
+                Velocity = Vector3.Lerp(Velocity, v, 0.2f); // làm mượt, tránh giật theo từng frame
+            }
+            lastPos = p; hasLastPos = true;
+
             var match = MatchManager.I;
             if (match != null && match.IsFighting && Alive)
             {

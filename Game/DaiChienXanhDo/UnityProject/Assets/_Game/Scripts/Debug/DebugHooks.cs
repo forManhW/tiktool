@@ -83,7 +83,7 @@ namespace DaiChienXanhDo
             Debug.Log($"[Test] {tag} t={Time.time:0.0} fighting={m?.IsFighting} score={m?.ScoreBlue}:{m?.ScoreRed} cores={cores} " +
                       $"fighters={fm?.Count(Team.Blue)}/{fm?.Count(Team.Red)} players={PlayerRegistry.All.Count} mainAlive={mains} " +
                       $"event={ev?.CurrentEventId} power={TeamPower.Of(Team.Blue):0.00}/{TeamPower.Of(Team.Red):0.00} " +
-                      $"bigQueue={EffectManager.I?.QueuedBigEffects} mode={GameState.Mode} fps={1f / Mathf.Max(0.0001f, Time.smoothDeltaTime):0}");
+                      $"bigQueue={EffectManager.I?.QueuedBigEffects} cam={CameraDirector.I?.DebugShotSummary ?? "-"} mode={GameState.Mode} fps={1f / Mathf.Max(0.0001f, Time.smoothDeltaTime):0}");
         }
 
         static string Hp(CoreHealth c) => c == null ? "-" : Mathf.CeilToInt(c.Hp).ToString();

@@ -14,28 +14,22 @@ namespace DaiChienXanhDo.EditorTools
     /// Menu: Dai Chien Xanh Do → Setup project. Dòng lệnh: -executeMethod DaiChienXanhDo.EditorTools.ProjectSetup.Run
     /// CẢNH BÁO: tạo lại scene Main.unity, mọi chỉnh tay trong scene sẽ mất. Vật liệu và GameAssets có sẵn được giữ.
     /// </summary>
-    public static class ProjectSetup
+    public static partial class ProjectSetup
     {
         const string Root = "Assets/_Game";
         const string ScenePath = Root + "/Scenes/Main.unity";
         const string Castle = "Assets/_Game/Art/Environment/Kenney_CastleKit";
         const string Nature = "Assets/_Game/Art/Environment/Kenney_NatureKit";
-        const string Space = "Assets/_Game/Art/Environment/Kenney_SpaceKit";
         const string Dirt = "Assets/_Game/Art/Textures/Ground054";
         const string Generated = "Assets/_Game/Art/Generated";
 
         sealed class ArenaPalette
         {
-            public Material StoneWall;
             public Material StoneLight;
             public Material DarkSlate;
             public Material SlateRock;
             public Material GoldTrim;
             public Material GoldBright;
-            public Material GoldCrystal;
-            public Material BrazierIron;
-            public Material BrazierFlame;
-            public Material CampWood;
             public Material PlazaStone;
             public Material BlueBanner;
             public Material RedBanner;
@@ -49,7 +43,6 @@ namespace DaiChienXanhDo.EditorTools
             public Mesh CrystalSpire;
             public Mesh HeraldicShield;
             public Mesh OctagonRing;
-            public Mesh BrazierBowl;
             public Mesh UnitBox;
         }
 
@@ -146,16 +139,11 @@ namespace DaiChienXanhDo.EditorTools
             Directory.CreateDirectory(Generated);
             var p = new ArenaPalette
             {
-                StoneWall = TintedCastleMat("Arena_StoneWall", new Color(0.95f, 0.93f, 0.90f), smoothness: 0.14f),
                 StoneLight = CreateLitMat("Arena_StoneLight", new Color(0.89f, 0.87f, 0.84f), metallic: 0.0f, smoothness: 0.16f),
                 DarkSlate = CreateLitMat("Arena_DarkSlate", new Color(0.24f, 0.27f, 0.35f), metallic: 0.08f, smoothness: 0.22f),
                 SlateRock = CreateLitMat("Arena_SlateRock", new Color(0.46f, 0.50f, 0.59f), metallic: 0.02f, smoothness: 0.16f),
                 GoldTrim = CreateLitMat("Arena_GoldTrim", new Color(0.91f, 0.72f, 0.29f), metallic: 0.55f, smoothness: 0.62f, emission: new Color(0.91f, 0.72f, 0.29f) * 0.14f),
                 GoldBright = CreateLitMat("Arena_GoldBright", new Color(1.0f, 0.82f, 0.32f), metallic: 0.45f, smoothness: 0.72f, emission: new Color(1.0f, 0.78f, 0.24f) * 0.38f),
-                GoldCrystal = CreateLitMat("Arena_GoldCrystal", new Color(1.0f, 0.83f, 0.26f), metallic: 0.15f, smoothness: 0.86f, emission: new Color(1.0f, 0.74f, 0.14f) * 1.15f),
-                BrazierIron = CreateLitMat("Arena_BrazierIron", new Color(0.18f, 0.20f, 0.25f), metallic: 0.65f, smoothness: 0.45f),
-                BrazierFlame = CreateLitMat("Arena_BrazierFlame", new Color(1.0f, 0.68f, 0.20f), metallic: 0.0f, smoothness: 0.5f, emission: new Color(1.0f, 0.52f, 0.08f) * 2.1f),
-                CampWood = TintedCastleMat("Castle_Wood", new Color(0.98f, 0.92f, 0.84f), smoothness: 0.12f),
                 PlazaStone = CreateLitMat("Arena_PlazaStone", new Color(0.86f, 0.84f, 0.80f), metallic: 0.0f, smoothness: 0.12f),
                 BlueBanner = CreateLitMat("Banner_Blue", new Color(0.16f, 0.48f, 0.98f), metallic: 0.0f, smoothness: 0.22f, emission: new Color(0.16f, 0.48f, 0.98f) * 0.12f),
                 RedBanner = CreateLitMat("Banner_Red", new Color(0.95f, 0.20f, 0.22f), metallic: 0.0f, smoothness: 0.22f, emission: new Color(0.95f, 0.20f, 0.22f) * 0.12f),
@@ -169,7 +157,6 @@ namespace DaiChienXanhDo.EditorTools
                 CrystalSpire = SaveMeshAsset(CreateCrystalSpireMesh(), "Mesh_CrystalSpire"),
                 HeraldicShield = SaveMeshAsset(CreateHeraldicShieldMesh(), "Mesh_HeraldicShield"),
                 OctagonRing = SaveMeshAsset(CreateOctagonRingMesh(0.76f, 1.0f, 0.32f), "Mesh_OctagonRing"),
-                BrazierBowl = SaveMeshAsset(CreateBrazierBowlMesh(), "Mesh_BrazierBowl"),
                 UnitBox = SaveMeshAsset(CreateUnitBoxMesh(), "Mesh_UnitBox"),
             };
             return p;
@@ -225,6 +212,8 @@ namespace DaiChienXanhDo.EditorTools
             game.AddComponent<TikToolSource>();
             game.AddComponent<DebugKeySource>();
             game.AddComponent<DebugHud>();
+
+            ApplyToyStyleInScene(); // phong cách đã chốt: đồ chơi nhựa low-poly (PHONG_CACH_DO_HOA.md)
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -493,23 +482,20 @@ namespace DaiChienXanhDo.EditorTools
 
             var deco = new GameObject("Decor").transform;
 
-            // Tường thành đấu trường, cột viền vàng, khiên phe, đèn đuốc, tháp canh 4 góc
+            // Tường thành và các cụm nhà, rơm, xe gỗ ở rìa sân
             float edge = Arena.HalfSize + 1.6f;
-            BuildWalls(deco, edge, pal);
 
-            // Cụm đá pha lê vàng ở 2 góc trung lập (nằm hẳn ngoài đường giao chiến)
-            BuildCrystalCorners(deco, pal);
 
-            // Trại vây thành Xanh & Đỏ bên hông lâu đài
-            BuildCamps(deco, pal);
+            // Cây và đá ở hai góc trung lập và ngoài tường.
+            BuildQuaterniusNature(deco);
+            BuildMedievalDecor(deco, edge);
 
-            // Rừng cây & vách đá bao quanh bên ngoài tường thành
-            BuildOuterWorld(deco, edge, pal);
+
+
         }
 
         static GameObject CastlePiece(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Castle}/{name}.fbx");
         static GameObject NaturePiece(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Nature}/{name}.fbx");
-        static GameObject SpacePiece(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Space}/{name}.fbx");
 
         static void SetAllMats(GameObject go, Material m)
         {
@@ -532,248 +518,6 @@ namespace DaiChienXanhDo.EditorTools
             go.transform.position += Vector3.up * -b.min.y;
         }
 
-        /// <summary>Tường thành đấu trường: cạnh trên + phải cao 4,5m; cạnh dưới + trái thấp 1,45m không che góc nhìn.</summary>
-        static void BuildWalls(Transform parent, float edge, ArenaPalette pal)
-        {
-            var high = CastlePiece("wall");
-            var low = CastlePiece("wall-half") ?? high;
-            var bannerLong = CastlePiece("flag-banner-long");
-            var bannerShort = CastlePiece("flag-banner-short");
-            var pillarPrefab = CastlePiece("tower-square-base") ?? CastlePiece("wall-pillar");
-            var gatePrefab = CastlePiece("gate");
-            var pennant = CastlePiece("flag-pennant");
-            if (high == null) return;
-
-            var wallRoot = new GameObject("Walls").transform;
-            wallRoot.SetParent(parent, false);
-
-            const int n = 15; // số lẻ để đoạn i=7 nằm chính giữa tường
-            float seg = (edge * 2f) / n;
-            float[] pillarOffsets = { -21.2f, -12.8f, -4.3f, 4.3f, 12.8f, 21.2f };
-
-            for (int side = 0; side < 4; side++)
-            {
-                bool tall = side == 1 || side == 3; // 1 = trên (z+), 3 = phải (x+)
-                float wallH = tall ? 4.45f : 1.45f;
-                Vector3 inward; float yaw;
-                switch (side)
-                {
-                    case 0: yaw = 0f; inward = Vector3.forward; break;
-                    case 1: yaw = 180f; inward = Vector3.back; break;
-                    case 2: yaw = 90f; inward = Vector3.right; break;
-                    default: yaw = 270f; inward = Vector3.left; break;
-                }
-                Quaternion facingIn = Quaternion.LookRotation(inward, Vector3.up);
-                Vector3 tangent = Vector3.Cross(Vector3.up, inward).normalized;
-                Vector3 wallCenter = -inward * edge;
-
-                // Các đoạn tường đá
-                for (int i = 0; i < n; i++)
-                {
-                    float along = -edge + seg * (i + 0.5f);
-                    Vector3 p = wallCenter + tangent * along;
-                    var w = Place(tall ? high : low, wallRoot, p, yaw, width: seg + 0.08f);
-                    SetAllMats(w, pal.StoneWall);
-                    FitHeight(w, wallH);
-                }
-
-                // Thanh viền vàng chạy dọc mép trên tường + chân tường đá xám đậm
-                float span = edge * 2f - 3.0f;
-                PlaceWorldMesh($"WallGoldCoping_{side}", pal.UnitBox, pal.GoldTrim, wallRoot,
-                    wallCenter + Vector3.up * (wallH + 0.02f), facingIn, new Vector3(span, tall ? 0.28f : 0.18f, tall ? 1.05f : 0.85f));
-                PlaceWorldMesh($"WallSlatePlinth_{side}", pal.UnitBox, pal.DarkSlate, wallRoot,
-                    wallCenter + inward * 0.55f + Vector3.up * (tall ? 0.34f : 0.18f), facingIn, new Vector3(span, tall ? 0.68f : 0.36f, 0.52f));
-
-                // Trụ tường xen kẽ có mũ kim tự tháp vàng
-                foreach (float off in pillarOffsets)
-                {
-                    Vector3 pp = wallCenter + tangent * off;
-                    float pilH = tall ? 4.95f : 1.92f;
-                    if (pillarPrefab != null)
-                    {
-                        var pil = Place(pillarPrefab, wallRoot, pp, yaw, width: tall ? 1.65f : 1.35f);
-                        SetAllMats(pil, pal.StoneLight);
-                        FitHeight(pil, pilH);
-                    }
-                    else
-                    {
-                        PlaceWorldMesh("WallPillarBox", pal.UnitBox, pal.StoneLight, wallRoot,
-                            pp + Vector3.up * (pilH * 0.5f), facingIn, new Vector3(1.5f, pilH, 1.5f));
-                    }
-                    PlaceWorldMesh("PillarGoldRing", pal.OctagonRing, pal.GoldTrim, wallRoot,
-                        pp + Vector3.up * (pilH - 0.18f), facingIn, new Vector3(tall ? 1.05f : 0.88f, 0.55f, tall ? 1.05f : 0.88f));
-
-                    // Đặt chậu đuốc lửa trên các trụ trọng điểm; trụ còn lại đội chóp vàng
-                    bool hasBrazier =
-                        (side == 1 && (Mathf.Abs(pp.x) < 5f || Mathf.Abs(pp.x) > 19f)) ||
-                        (side == 3 && Mathf.Abs(pp.z) < 5f) ||
-                        (side == 2 && pp.z > 10f && pp.z < 15f);
-
-                    if (hasBrazier)
-                    {
-                        bool addPointLight =
-                            (side == 1 && Mathf.Abs(pp.x) < 5f) ||     // 2 đèn cạnh cổng chính tường trên
-                            (side == 3 && pp.z > 0f && pp.z < 5f) ||   // 1 đèn tường phải
-                            (side == 2 && pp.z > 10f && pp.z < 15f);   // 1 đèn góc trên-trái tường trái
-                        PlaceBrazier(wallRoot, pp + Vector3.up * pilH, inward, addPointLight, pal);
-                    }
-                    else
-                    {
-                        PlaceWorldMesh("PillarGoldCap", pal.PyramidCap, pal.GoldBright, wallRoot,
-                            pp + Vector3.up * pilH, facingIn, new Vector3(tall ? 1.32f : 1.08f, tall ? 1.25f : 0.92f, tall ? 1.32f : 1.08f));
-                    }
-                }
-
-                // Cổng chính, khiên huy hiệu & băng rôn phe trên từng mặt tường
-                if (side == 1)
-                {
-                    // Tường trên (z+): Cổng vòm trung tâm + Khiên Vàng Hoàng Gia, cánh trái Xanh, cánh phải Đỏ
-                    if (gatePrefab != null)
-                    {
-                        var gate = Place(gatePrefab, wallRoot, wallCenter + inward * 0.2f, yaw, width: 5.4f);
-                        FitHeight(gate, 5.15f);
-                        SetAllMats(gate, pal.StoneLight);
-                    }
-                    PlaceWorldMesh("TopGateBacking", pal.UnitBox, pal.DarkSlate, wallRoot,
-                        wallCenter + Vector3.up * 2.1f, facingIn, new Vector3(3.4f, 4.1f, 0.8f));
-                    PlaceShieldEmblem(wallRoot, wallCenter + inward * 0.85f + Vector3.up * 3.85f, facingIn, 2.25f, pal.GoldCrystal, pal.GoldBright, pal);
-
-                    // Khiên Xanh cánh trái (x=-12.8) & Khiên Đỏ cánh phải (x=+12.8)
-                    PlaceShieldEmblem(wallRoot, wallCenter + tangent * 12.8f + inward * 0.95f + Vector3.up * 3.05f, facingIn, 1.55f, pal.BlueBanner, pal.GoldBright, pal);
-                    PlaceShieldEmblem(wallRoot, wallCenter - tangent * 12.8f + inward * 0.95f + Vector3.up * 3.05f, facingIn, 1.55f, pal.RedBanner, pal.GoldBright, pal);
-
-                    if (bannerLong != null)
-                    {
-                        foreach (float xOff in new[] { -17.0f, -8.6f, 8.6f, 17.0f })
-                        {
-                            var b = Place(bannerLong, wallRoot, new Vector3(xOff, 0.7f, edge) + inward * 0.95f, yaw, height: 3.25f);
-                            SetAllMats(b, xOff < 0f ? pal.BlueBanner : pal.RedBanner);
-                        }
-                    }
-                }
-                else if (side == 3)
-                {
-                    // Tường phải (x+, lãnh thổ Đỏ): Khiên Đỏ + băng rôn Đỏ
-                    PlaceWorldMesh("RightCenterPlaque", pal.UnitBox, pal.StoneLight, wallRoot,
-                        new Vector3(edge, 2.7f, 0f) + inward * 0.45f, facingIn, new Vector3(2.2f, 3.6f, 0.7f));
-                    PlaceShieldEmblem(wallRoot, new Vector3(edge, 3.05f, 0f) + inward * 0.88f, facingIn, 1.75f, pal.RedBanner, pal.GoldBright, pal);
-                    PlaceShieldEmblem(wallRoot, new Vector3(edge, 3.05f, 12.8f) + inward * 0.95f, facingIn, 1.50f, pal.RedBanner, pal.GoldBright, pal);
-                    if (bannerLong != null)
-                    {
-                        foreach (float zOff in new[] { 17.0f, 8.6f, -8.6f, -17.0f })
-                        {
-                            var b = Place(bannerLong, wallRoot, new Vector3(edge, 0.7f, zOff) + inward * 0.95f, yaw, height: 3.25f);
-                            SetAllMats(b, pal.RedBanner);
-                        }
-                    }
-                }
-                else if (side == 2)
-                {
-                    // Tường trái (x-, thấp): Khiên Xanh & băng rôn ngắn ở đoạn trên-trái dễ thấy trong khung 1080x1080
-                    PlaceShieldEmblem(wallRoot, new Vector3(-edge, 1.32f, 12.8f) + inward * 0.82f, facingIn, 1.25f, pal.BlueBanner, pal.GoldBright, pal);
-                    PlaceShieldEmblem(wallRoot, new Vector3(-edge, 1.32f, 0f) + inward * 0.82f, facingIn, 1.25f, pal.BlueBanner, pal.GoldBright, pal);
-                    if (bannerShort != null)
-                    {
-                        foreach (float zOff in new[] { 17.0f, 8.6f, -8.6f })
-                        {
-                            var b = Place(bannerShort, wallRoot, new Vector3(-edge, 0.2f, zOff) + inward * 0.78f, yaw, height: 1.55f);
-                            SetAllMats(b, pal.BlueBanner);
-                        }
-                    }
-                }
-                else
-                {
-                    // Tường dưới (z-, thấp): Khiên Xanh trung tâm & băng rôn ngắn
-                    PlaceShieldEmblem(wallRoot, new Vector3(0f, 1.32f, -edge) + inward * 0.82f, facingIn, 1.35f, pal.BlueBanner, pal.GoldBright, pal);
-                    if (bannerShort != null)
-                    {
-                        foreach (float xOff in new[] { -8.6f, 8.6f })
-                        {
-                            var b = Place(bannerShort, wallRoot, new Vector3(xOff, 0.2f, -edge) + inward * 0.78f, yaw, height: 1.55f);
-                            SetAllMats(b, pal.BlueBanner);
-                        }
-                    }
-                }
-            }
-
-            // 4 tháp góc: 3 góc xa cao uy nghi có chóp vàng + băng rôn, góc dưới-trái gần camera làm bệ thấp để không che Lõi Xanh
-            BuildCornerTower(wallRoot, new Vector3(-edge, 0f, edge), 4.9f, tall: true, roofMat: pal.DarkSlate, bannerMat: pal.BlueBanner, pal, bannerLong, pennant);
-            BuildCornerTower(wallRoot, new Vector3(edge, 0f, edge), 5.1f, tall: true, roofMat: pal.RedRoof, bannerMat: pal.RedBanner, pal, bannerLong, pennant);
-            BuildCornerTower(wallRoot, new Vector3(edge, 0f, -edge), 4.6f, tall: true, roofMat: pal.DarkSlate, bannerMat: pal.RedBanner, pal, bannerLong, pennant);
-            BuildCornerTower(wallRoot, new Vector3(-edge, 0f, -edge), 4.1f, tall: false, roofMat: pal.BlueRoof, bannerMat: pal.BlueBanner, pal, bannerShort, null);
-        }
-
-        static void BuildCornerTower(Transform parent, Vector3 pos, float width, bool tall, Material roofMat, Material bannerMat,
-            ArenaPalette pal, GameObject bannerPrefab, GameObject pennantPrefab)
-        {
-            var tRoot = new GameObject($"CornerTower_{(pos.x < 0 ? "L" : "R")}_{(pos.z < 0 ? "B" : "T")}").transform;
-            tRoot.SetParent(parent, false);
-            tRoot.position = pos;
-
-            Vector3 inward = (-pos).normalized; inward.y = 0f;
-            float topY;
-            if (tall)
-            {
-                topY = Stack(tRoot, Vector3.zero, width, pal.StoneWall, pal.StoneLight,
-                    "tower-square-base-border", "tower-square-mid-windows", "tower-square-top-color");
-                PlaceLocalMesh("CornerSlateBase", pal.OctagonRing, pal.DarkSlate, tRoot, new Vector3(0f, 0.1f, 0f), Quaternion.identity, new Vector3(width * 0.62f, 1.3f, width * 0.62f));
-                PlaceLocalMesh("CornerGoldCollar", pal.OctagonRing, pal.GoldTrim, tRoot, new Vector3(0f, topY - 0.25f, 0f), Quaternion.identity, new Vector3(width * 0.56f, 1.15f, width * 0.56f));
-                PlaceLocalMesh("CornerRoofBase", pal.PyramidCap, roofMat, tRoot, new Vector3(0f, topY - 0.05f, 0f), Quaternion.identity, new Vector3(width * 0.72f, 2.0f, width * 0.72f));
-                PlaceLocalMesh("CornerGoldPyramid", pal.PyramidCap, pal.GoldBright, tRoot, new Vector3(0f, topY + 0.55f, 0f), Quaternion.identity, new Vector3(width * 0.52f, 2.25f, width * 0.52f));
-            }
-            else
-            {
-                // Góc dưới-trái gần camera: trụ pháo đài thấp gọn, không chắn tầm nhìn
-                var basePrefab = CastlePiece("tower-square-base-border") ?? CastlePiece("tower-square-base");
-                topY = 2.15f;
-                if (basePrefab != null)
-                {
-                    var b = Place(basePrefab, tRoot, pos, 0f, width: width);
-                    SetAllMats(b, pal.StoneWall);
-                    FitHeight(b, topY);
-                }
-                PlaceLocalMesh("LowCornerCollar", pal.OctagonRing, pal.GoldTrim, tRoot, new Vector3(0f, topY - 0.12f, 0f), Quaternion.identity, new Vector3(width * 0.54f, 0.65f, width * 0.54f));
-                PlaceLocalMesh("LowCornerCap", pal.PyramidCap, pal.GoldBright, tRoot, new Vector3(0f, topY, 0f), Quaternion.identity, new Vector3(width * 0.55f, 1.15f, width * 0.55f));
-            }
-
-            if (bannerPrefab != null)
-            {
-                float yaw = Mathf.Atan2(inward.x, inward.z) * Mathf.Rad2Deg;
-                var b = Place(bannerPrefab, tRoot, pos + inward * (width * 0.52f) + Vector3.up * (tall ? 2.6f : 0.25f), yaw, height: tall ? 3.5f : 1.5f);
-                SetAllMats(b, bannerMat);
-            }
-            if (tall && pennantPrefab != null)
-            {
-                float yaw = Mathf.Atan2(inward.x, inward.z) * Mathf.Rad2Deg;
-                var pf = Place(pennantPrefab, tRoot, pos + Vector3.up * (topY + 1.85f), yaw, height: 2.0f);
-                SetAllMats(pf, bannerMat);
-            }
-        }
-
-        static void PlaceBrazier(Transform parent, Vector3 topPos, Vector3 inward, bool withLight, ArenaPalette pal)
-        {
-            var root = new GameObject("Brazier").transform;
-            root.SetParent(parent, false);
-            root.position = topPos;
-
-            PlaceLocalMesh("Bowl", pal.BrazierBowl, pal.BrazierIron, root, Vector3.zero, Quaternion.identity, new Vector3(1.15f, 1.1f, 1.15f));
-            PlaceLocalMesh("BowlRim", pal.OctagonRing, pal.GoldTrim, root, new Vector3(0f, 0.36f, 0f), Quaternion.identity, new Vector3(0.68f, 0.42f, 0.68f));
-            PlaceLocalMesh("FlameCore", pal.CrystalSpire, pal.BrazierFlame, root, new Vector3(0f, 0.72f, 0f), Quaternion.identity, new Vector3(0.38f, 0.55f, 0.38f));
-
-            if (withLight)
-            {
-                var lGo = new GameObject("BrazierLight");
-                lGo.transform.SetParent(root, false);
-                lGo.transform.localPosition = inward * 0.85f + Vector3.up * 1.15f;
-                var l = lGo.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.color = new Color(1.0f, 0.72f, 0.34f);
-                l.range = 15f;
-                l.intensity = 2.8f;
-                l.shadows = LightShadows.None;
-            }
-        }
-
         static void PlaceShieldEmblem(Transform parent, Vector3 pos, Quaternion rot, float scale, Material coreMat, Material frameMat, ArenaPalette pal)
         {
             var go = new GameObject("ShieldEmblem").transform;
@@ -790,134 +534,6 @@ namespace DaiChienXanhDo.EditorTools
             }
             PlaceLocalMesh("ShieldGoldFrame", pal.HeraldicShield, frameMat, go, Vector3.zero, Quaternion.identity, new Vector3(scale, scale, scale * 0.9f));
             PlaceLocalMesh("ShieldTeamCore", pal.HeraldicShield, coreMat, go, new Vector3(0f, 0.02f, 0.08f * scale), Quaternion.identity, new Vector3(scale * 0.72f, scale * 0.72f, scale * 0.85f));
-        }
-
-        /// <summary>Cụm đá pha lê vàng đặc trưng ở 2 góc trung lập (nằm ngoài hoàn toàn làn đường giao chiến).</summary>
-        static void BuildCrystalCorners(Transform parent, ArenaPalette pal)
-        {
-            var root = new GameObject("CrystalCorners").transform;
-            root.SetParent(parent, false);
-
-            BuildCrystalCluster(root, new Vector3(-23.2f, 0f, 23.2f), 135f, pal);
-            BuildCrystalCluster(root, new Vector3(21.4f, 0f, -20.2f), -45f, pal);
-        }
-
-        static void BuildCrystalCluster(Transform parent, Vector3 center, float facingYaw, ArenaPalette pal)
-        {
-            var cluster = new GameObject($"CrystalCluster_{(center.x < 0 ? "TL" : "BR")}").transform;
-            cluster.SetParent(parent, false);
-            cluster.position = center;
-            cluster.rotation = Quaternion.Euler(0f, facingYaw, 0f);
-
-            // Đá tảng nền xanh-xám
-            var rockSpecs = new[]
-            {
-                ("rock_tallA", new Vector3(-1.35f, 0f, -1.65f), 25f, 3.6f),
-                ("rock_largeA", new Vector3(1.55f, 0f, -1.35f), 110f, 2.75f),
-                ("rock_largeB", new Vector3(-2.45f, 0f, 0.35f), 205f, 2.35f),
-                ("rock_largeC", new Vector3(0.45f, 0f, -2.55f), 70f, 2.5f),
-                ("rock_smallA", new Vector3(2.25f, 0f, 0.75f), 40f, 1.25f),
-                ("rock_smallC", new Vector3(-1.15f, 0f, 1.85f), 160f, 1.15f),
-            };
-            foreach (var (name, offset, yaw, h) in rockSpecs)
-            {
-                var prefab = NaturePiece(name);
-                if (prefab == null) continue;
-                var r = Place(prefab, cluster, cluster.TransformPoint(offset), facingYaw + yaw, height: h);
-                SetAllMats(r, pal.SlateRock);
-            }
-
-            // Mẫu đá tinh thể SpaceKit làm nền bổ sung
-            var spaceCrystal = SpacePiece("rock_crystalsLargeA") ?? SpacePiece("rock_crystals");
-            if (spaceCrystal != null)
-            {
-                var sc = Place(spaceCrystal, cluster, cluster.TransformPoint(new Vector3(-0.35f, 0f, -0.55f)), facingYaw + 30f, height: 2.2f);
-                SetAllMats(sc, pal.SlateRock);
-            }
-
-            // Các trụ pha lê vàng đa diện phát sáng mọc xen kẽ giữa khe đá
-            var shards = new[]
-            {
-                (new Vector3(0.15f, 1.45f, -0.35f), new Vector3(10f, 18f, -8f), new Vector3(0.88f, 1.45f, 0.88f)),
-                (new Vector3(-0.95f, 1.15f, 0.35f), new Vector3(-14f, 55f, 16f), new Vector3(0.62f, 1.05f, 0.62f)),
-                (new Vector3(1.15f, 0.95f, 0.20f), new Vector3(16f, -35f, -18f), new Vector3(0.56f, 0.92f, 0.56f)),
-                (new Vector3(-0.20f, 2.25f, -1.45f), new Vector3(-8f, 80f, 12f), new Vector3(0.68f, 1.18f, 0.68f)),
-                (new Vector3(0.65f, 0.62f, 1.35f), new Vector3(22f, 12f, -10f), new Vector3(0.42f, 0.68f, 0.42f)),
-            };
-            for (int i = 0; i < shards.Length; i++)
-            {
-                var (lPos, lRot, lScale) = shards[i];
-                PlaceLocalMesh($"GoldCrystal_{i}", pal.CrystalSpire, pal.GoldCrystal, cluster, lPos, Quaternion.Euler(lRot), lScale);
-            }
-
-            // Bụi cây xanh ôm chân đá cho mềm mại
-            var bush = NaturePiece("plant_bush");
-            if (bush != null)
-            {
-                Place(bush, cluster, cluster.TransformPoint(new Vector3(-2.6f, 0f, 1.55f)), facingYaw + 20f, height: 1.05f);
-                Place(bush, cluster, cluster.TransformPoint(new Vector3(2.55f, 0f, -0.55f)), facingYaw + 140f, height: 1.1f);
-            }
-        }
-
-        /// <summary>Trại vây thành bên hông mỗi lâu đài: máy bắn đá/nỏ lớn, lửa trại, thùng gỗ, bó củi & cờ phe.</summary>
-        static void BuildCamps(Transform parent, ArenaPalette pal)
-        {
-            var campRoot = new GameObject("SiegeCamps").transform;
-            campRoot.SetParent(parent, false);
-
-            var flagShort = CastlePiece("flag-banner-short");
-            var campfireStones = NaturePiece("campfire_stones");
-            var campfireLogs = NaturePiece("campfire_logs");
-            var logStack = NaturePiece("log_stack");
-            var barrels = SpacePiece("barrels") ?? SpacePiece("barrel");
-
-            foreach (Team team in new[] { Team.Blue, Team.Red })
-            {
-                Vector3 core = Arena.CorePosition(team);
-                Vector3 toCenter = (-core).normalized;
-                Vector3 perp = new Vector3(toCenter.z, 0f, -toCenter.x);
-                float yaw = Mathf.Atan2(toCenter.x, toCenter.z) * Mathf.Rad2Deg;
-                var bannerMat = team == Team.Blue ? pal.BlueBanner : pal.RedBanner;
-                string[] engines = team == Team.Blue
-                    ? new[] { "siege-catapult", "siege-ballista" }
-                    : new[] { "siege-trebuchet", "siege-ballista" };
-
-                for (int k = 0; k < 2; k++)
-                {
-                    float sideSign = k == 0 ? 1f : -1f;
-                    var prefab = CastlePiece(engines[k]);
-                    if (prefab == null) continue;
-
-                    Vector3 pos = core + perp * (sideSign * 9.2f) + toCenter * 4.4f;
-                    pos.x = Mathf.Clamp(pos.x, -Arena.HalfSize + 2.8f, Arena.HalfSize - 2.8f);
-                    pos.z = Mathf.Clamp(pos.z, -Arena.HalfSize + 2.8f, Arena.HalfSize - 2.8f);
-
-                    var e = Place(prefab, campRoot, pos, yaw, height: 3.15f);
-                    SetAllMats(e, pal.CampWood);
-
-                    if (flagShort != null)
-                    {
-                        var f = Place(flagShort, campRoot, pos - toCenter * 2.0f + perp * (sideSign * 1.45f), yaw, height: 2.65f);
-                        SetAllMats(f, bannerMat);
-                    }
-
-                    if (logStack != null)
-                        Place(logStack, campRoot, pos - toCenter * 2.1f - perp * (sideSign * 1.25f), yaw + 25f * sideSign, height: 0.82f);
-
-                    if (barrels != null)
-                    {
-                        var br = Place(barrels, campRoot, pos + perp * (sideSign * 2.05f) - toCenter * 0.45f, yaw + 40f, height: 0.95f);
-                        SetAllMats(br, pal.CampWood);
-                    }
-
-                    // Lửa trại có lõi than hồng phát sáng cạnh mỗi cụm trại
-                    Vector3 firePos = pos - toCenter * 0.55f - perp * (sideSign * 2.25f);
-                    if (campfireStones != null) Place(campfireStones, campRoot, firePos, yaw, height: 0.42f);
-                    if (campfireLogs != null) Place(campfireLogs, campRoot, firePos, yaw + 20f, height: 0.52f);
-                    PlaceWorldMesh($"CampEmber_{team}_{k}", pal.CrystalSpire, pal.BrazierFlame, campRoot,
-                        firePos + Vector3.up * 0.42f, Quaternion.Euler(0f, yaw, 0f), new Vector3(0.28f, 0.36f, 0.28f), castShadows: false);
-                }
-            }
         }
 
         /// <summary>Mặt sân: đường đất chéo, bãi giao chiến trung tâm, vùng lãnh thổ Xanh/Đỏ, huy hiệu vàng trung tâm (phẳng y <= 0.04, không collider).</summary>
@@ -981,6 +597,7 @@ namespace DaiChienXanhDo.EditorTools
 
             // Phiến đá viền phẳng chạy dọc 2 mép đường giao chiến chéo
             MeshObject("RoadTrimStones", RoadCurbStonesMesh(), pal.PlazaStone, 0.021f, groundDecals);
+            ApplyForestGround(groundDecals);
 
             // Một vài bụi cỏ nhỏ gọn sát chân tường (tránh xa hoàn toàn đường đánh & giữa sân)
             var bush = NaturePiece("plant_bush");
@@ -996,62 +613,6 @@ namespace DaiChienXanhDo.EditorTools
                 };
                 for (int i = 0; i < rimPositions.Length; i++)
                     Place(bush, rimDecor, rimPositions[i], i * 47f, height: 0.72f);
-            }
-        }
-
-        /// <summary>Rừng cây thông/sồi nhiều tầng, vách đá và bụi cây bao quanh phía ngoài tường thành.</summary>
-        static void BuildOuterWorld(Transform parent, float edge, ArenaPalette pal)
-        {
-            var outer = new GameObject("OuterWorld").transform;
-            outer.SetParent(parent, false);
-
-            string[] trees =
-            {
-                $"{Nature}/tree_pineTallA.fbx", $"{Nature}/tree_pineDefaultA.fbx",
-                $"{Nature}/tree_oak.fbx", $"{Nature}/tree_detailed.fbx",
-                $"{Nature}/tree_default.fbx", $"{Castle}/tree-large.fbx",
-            };
-            string[] rocks =
-            {
-                $"{Nature}/cliff_rock.fbx", $"{Nature}/rock_largeA.fbx",
-                $"{Nature}/rock_largeB.fbx", $"{Nature}/rock_tallA.fbx",
-                $"{Nature}/plant_bushLarge.fbx", $"{Nature}/plant_bush.fbx",
-            };
-
-            var rng = new System.Random(19);
-
-            // Vành đai gần tường (tạo khung nền xanh mướt ngay ngoài tường trên/trái/phải trong khung hình 1080x1080)
-            int nearPlaced = 0;
-            for (int i = 0; i < 420 && nearPlaced < 95; i++)
-            {
-                float x = (float)(rng.NextDouble() * 108 - 54), z = (float)(rng.NextDouble() * 108 - 54);
-                float d = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
-                if (d < edge + 3.2f || d > edge + 22f) continue;
-                bool isTree = rng.NextDouble() < 0.72;
-                var path = isTree ? trees[rng.Next(trees.Length)] : rocks[rng.Next(rocks.Length)];
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab == null) continue;
-                float h = isTree ? (float)(5.2 + rng.NextDouble() * 4.2) : (float)(1.4 + rng.NextDouble() * 2.4);
-                var go = Place(prefab, outer, new Vector3(x, 0f, z), (float)(rng.NextDouble() * 360), height: h);
-                if (!isTree && path.Contains("rock")) SetAllMats(go, pal.SlateRock);
-                nearPlaced++;
-            }
-
-            // Vành đai rừng xa tạo chiều sâu không gian
-            int farPlaced = 0;
-            for (int i = 0; i < 650 && farPlaced < 150; i++)
-            {
-                float x = (float)(rng.NextDouble() * 176 - 88), z = (float)(rng.NextDouble() * 176 - 88);
-                float d = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
-                if (d < edge + 20f) continue;
-                bool isTree = rng.NextDouble() < 0.76;
-                var path = isTree ? trees[rng.Next(trees.Length)] : rocks[rng.Next(rocks.Length)];
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab == null) continue;
-                float h = isTree ? (float)(6.0 + rng.NextDouble() * 4.5) : (float)(1.8 + rng.NextDouble() * 2.6);
-                var go = Place(prefab, outer, new Vector3(x, 0f, z), (float)(rng.NextDouble() * 360), height: h);
-                if (!isTree && path.Contains("rock")) SetAllMats(go, pal.SlateRock);
-                farPlaced++;
             }
         }
 
@@ -1086,20 +647,6 @@ namespace DaiChienXanhDo.EditorTools
             go.transform.localPosition = localPos;
             go.transform.localRotation = localRot;
             go.transform.localScale = localScale;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-            return go;
-        }
-
-        static GameObject PlaceWorldMesh(string name, Mesh mesh, Material mat, Transform parent, Vector3 worldPos, Quaternion worldRot, Vector3 scale, bool castShadows = true)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.position = worldPos;
-            go.transform.rotation = worldRot;
-            go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = mat;
@@ -1266,28 +813,6 @@ namespace DaiChienXanhDo.EditorTools
                 Vector3 b0 = d0 * (radius * 1.04f), b1 = d1 * (radius * 1.04f);
                 Vector3 t0 = d0 * radius + Vector3.up * height, t1 = d1 * radius + Vector3.up * height;
                 AddFlatQuad(v, t, b0, b1, t1, t0, outDir);
-                AddFlatTri(v, t, topCenter, t0, t1, Vector3.up);
-            }
-            return FinalizeFlatMesh(v, t);
-        }
-
-        static Mesh CreateBrazierBowlMesh()
-        {
-            var v = new List<Vector3>(); var t = new List<int>();
-            const int n = 6;
-            float botR = 0.28f, topR = 0.58f, h = 0.44f;
-            Vector3 topCenter = new Vector3(0f, h * 0.78f, 0f);
-            for (int i = 0; i < n; i++)
-            {
-                float a0 = i * Mathf.PI * 2f / n;
-                float a1 = (i + 1) * Mathf.PI * 2f / n;
-                Vector3 d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0));
-                Vector3 d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
-                Vector3 outDir = (d0 + d1).normalized;
-
-                Vector3 b0 = d0 * botR, b1 = d1 * botR;
-                Vector3 t0 = d0 * topR + Vector3.up * h, t1 = d1 * topR + Vector3.up * h;
-                AddFlatQuad(v, t, b0, b1, t1, t0, (outDir + Vector3.down * 0.35f).normalized);
                 AddFlatTri(v, t, topCenter, t0, t1, Vector3.up);
             }
             return FinalizeFlatMesh(v, t);
