@@ -308,10 +308,10 @@ namespace DaiChienXanhDo
             Fx.I.Dust(start, 2.5f);
 
             // Xe tăng = đánh XA: tiến dọc làn tới khi mục tiêu vào tầm thì dừng lại bắn, không lao vào cận chiến, không cán lính.
-            // Ưu tiên mục tiêu: xe tăng/robot địch > lính địch trong tầm nhìn > lõi địch. Bị lính địch áp sát thì lùi lại giữ khoảng cách.
+            // Ưu tiên mục tiêu: xe tăng/robot địch > lính địch trong tầm nhìn > lõi địch.
             float nextShot = Time.time + 1.2f, nextDust = 0f, nextPick = 0f;
             Vehicle foeVehicle = null;
-            Fighter foeFighter = null, closest = null;
+            Fighter foeFighter = null;
             while (tank != null && tankHp.Alive)
             {
                 Vector3 pos = tank.transform.position;
@@ -320,7 +320,6 @@ namespace DaiChienXanhDo
                     nextPick = Time.time + 0.3f;
                     foeVehicle = Vehicle.Nearest(enemy, pos, out _);
                     foeFighter = NearestFighterInRange(enemy, pos, TankSight);
-                    closest = NearestFighterInRange(enemy, pos, TankTooClose);
                 }
                 int shotKind; // 1 xe/robot, 2 lính, 3 lõi
                 Vector3 aim;
@@ -331,23 +330,12 @@ namespace DaiChienXanhDo
 
                 Vector3 to = aim - pos; to.y = 0f;
                 float dist = to.magnitude;
-                Vector3 move = Vector3.zero;
-                bool reversing = false;
-                if (closest != null && closest.IsAlive)
-                {
-                    // Lính địch áp sát: lùi về phía nhà mình (dọc làn), vẫn quay nòng về mục tiêu
-                    Vector3 away = pos - closest.transform.position; away.y = 0f;
-                    Vector3 home = CorePos(team) - pos; home.y = 0f;
-                    move = (away.normalized + home.normalized * 0.6f).normalized * 2.6f;
-                    reversing = true;
-                }
-                else if (dist > standoff) move = to / dist * 4f;
-                else if (dist < standoff - 3f) { move = -to / Mathf.Max(0.01f, dist) * 2f; reversing = true; }
-
+                // Chỉ tiến tới khi mục tiêu chưa vào tầm; vào tầm thì đứng yên bắn. Không bao giờ đi lùi.
+                Vector3 move = dist > standoff ? to / dist * 4f : Vector3.zero;
                 bool moving = move.sqrMagnitude > 0.01f;
                 if (moving) tank.transform.position = Arena.Clamp(pos + move * Time.deltaTime);
 
-                Vector3 face = (moving && !reversing && dist > TankRange) ? move : to; face.y = 0f;
+                Vector3 face = (moving && dist > TankRange) ? move : to; face.y = 0f;
                 if (face.sqrMagnitude > 0.01f) tank.transform.rotation = Quaternion.Slerp(tank.transform.rotation, Quaternion.LookRotation(face.normalized), 4f * Time.deltaTime);
                 if (moving && Time.time >= nextDust) { nextDust = Time.time + 0.15f; Fx.I.Dust(pos - tank.transform.forward * 1.5f, 0.6f); }
                 if (dist > TankRange) shotKind = 0;   // chỉ bắn khi mục tiêu đã vào tầm
@@ -375,8 +363,6 @@ namespace DaiChienXanhDo
 
         const float TankRange = 14f;       // tầm bắn
         const float TankSight = 18f;       // tầm nhìn lính địch để dừng lại bắn
-        const float TankTooClose = 4.5f;   // lính địch vào gần hơn thì lùi lại
-
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
         /// <summary>Lính địch gần nhất trong tầm; Siêu Chiến Binh được ưu tiên như mục tiêu gần hơn 6m.</summary>
