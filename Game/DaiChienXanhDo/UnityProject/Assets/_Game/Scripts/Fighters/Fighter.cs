@@ -34,6 +34,28 @@ namespace DaiChienXanhDo
         Renderer[] renderers;
         Material[][] originalMaterials;
         float bodyBaseY;
+        Quaternion bodyBaseRot = Quaternion.identity;
+
+        // ---- Chiêu ngẫu nhiên (chỉ lính thường / Siêu Chiến Binh, chỉ với đối thủ cùng cấp) ----
+        enum Move { None, Kick, Uppercut, Spin, Dash }
+        Move pose;
+        float poseStart, poseEnd, nextSpecialAt, hitStopUntil, stunUntil;
+        static float globalSpecialAt;
+        bool airborne;
+        Vector3 airVel;
+        float airDamage;
+        int bounces;
+        static readonly System.Collections.Generic.List<Fighter> scratch = new System.Collections.Generic.List<Fighter>();
+        static readonly string[] KickWords = { "BỐP!", "ĐÁ BAY!", "BỤP!" };
+        static readonly string[] UpperWords = { "HỰ!", "CHÍU!", "VÚT!" };
+        static readonly string[] SpinWords = { "VÙ!", "XOAY!" };
+        static readonly string[] DashWords = { "RẦM!", "HÚC!" };
+        /// <summary>Test: ép ra chiêu ở mọi cú đấm hợp lệ (lệnh debug_specials).</summary>
+        public static bool DebugAlwaysSpecial;
+        /// <summary>Tổng số chiêu đã ra (ghi vào log test).</summary>
+        public static int SpecialCount;
+        /// <summary>Đang bị đá/hất bay giữa không trung.</summary>
+        public bool IsAirborne => airborne;
         Fighter target;
         Vehicle targetVehicle;   // xe tăng / robot địch đang vây đánh
         float retargetAt, nextPunchAt, superUntil, flashUntil, lungeUntil, deathAt, nextAuraAt;
@@ -79,6 +101,7 @@ namespace DaiChienXanhDo
             body = bodyTransform;
             anim = animator;
             bodyBaseY = body != null ? body.localPosition.y : 0f;
+            bodyBaseRot = body != null ? body.localRotation : Quaternion.identity;
             renderers = body != null ? body.GetComponentsInChildren<Renderer>(true) : GetComponentsInChildren<Renderer>(true);
             originalMaterials = new Material[renderers.Length][];
             for (int i = 0; i < renderers.Length; i++) originalMaterials[i] = renderers[i].sharedMaterials;
@@ -97,6 +120,10 @@ namespace DaiChienXanhDo
             superUntil = 0f; flashUntil = 0f; lungeUntil = 0f;
             knock = Vector3.zero;
             chargedPunches = 0; comboPunches = 0;
+            pose = Move.None; poseEnd = 0f; hitStopUntil = 0f; stunUntil = 0f; airborne = false; airVel = Vector3.zero;
+            nextSpecialAt = Time.time + Random.Range(1f, 3f);
+            if (body != null) body.localRotation = bodyBaseRot;
+            if (anim != null) anim.speed = 1f;
             personalOffset = Random.insideUnitSphere * 1.5f; personalOffset.y = 0f;
             transform.position = position;
             lastPos = position;
@@ -165,6 +192,8 @@ namespace DaiChienXanhDo
         {
             if (!IsAlive) return;
             IsAlive = false;
+            airborne = false;
+            if (anim != null) anim.speed = 1f;
             FighterManager.I.Release(this);
             if (anim != null && gameObject.activeInHierarchy)
             {
@@ -209,6 +238,8 @@ namespace DaiChienXanhDo
         {
             if (!IsAlive) return false;
             IsAlive = false;
+            airborne = false;
+            if (anim != null) anim.speed = 1f;
             FighterManager.I.Release(this);
             if (!gameObject.activeInHierarchy) { FighterManager.I.ReturnToPool(this); return false; }
             dying = true;
@@ -261,10 +292,19 @@ namespace DaiChienXanhDo
                 if (flung) UpdateFlung(Time.deltaTime);
                 UpdateHpBar();
                 if (flashing) { whiteUntil = 0f; UpdateHitFlash(); }
-                if (Time.time >= deathAt) { dying = false; FighterManager.I.ReturnToPool(this); }
+                if (Time.time >= deathAt)
+                {
+                    dying = false;
+                    if (anim != null) anim.speed = 1f;
+                    Fx.I.Poof(new Vector3(transform.position.x, 0f, transform.position.z));
+                    FighterManager.I.ReturnToPool(this);
+                }
                 return;
             }
             if (!IsAlive) return;
+            if (airborne) { UpdateAirborne(Time.deltaTime); Animate(); return; }
+            if (Time.time < hitStopUntil) { if (anim != null) anim.speed = 0f; Animate(); return; }
+            if (anim != null && anim.speed == 0f) anim.speed = 1f;
             var match = MatchManager.I;
             if (match == null || !match.IsFighting) { SetSpeed(0f); Animate(); return; }
 
@@ -337,7 +377,11 @@ namespace DaiChienXanhDo
             float destDist = toDest.magnitude;
 
             bool walking = false;
-            if (aimDist <= range)
+            if (Time.time < stunUntil)
+            {
+                // Vừa bị đá bay rơi xuống: choáng một nhịp, không đánh không đi
+            }
+            else if (aimDist <= range)
             {
                 // Đã áp sát: đứng tấn mà đấm. Chỉ nhích rất chậm vào chỗ vây, không tính là đi bộ.
                 if (Time.time >= nextPunchAt) Punch(onVehicle ? null : target, onVehicle ? null : enemyCore, onVehicle ? targetVehicle : null);
@@ -374,6 +418,7 @@ namespace DaiChienXanhDo
             float interval = s.punchInterval;
             float knockForce = 2f;
             bool strong = false;
+            bool giftPunch = comboPunches > 0 || chargedPunches > 0;   // đòn từ quà thì không thay bằng chiêu ngẫu nhiên
 
             if (comboPunches > 0) { comboPunches--; damage *= 2f; interval = 0.22f; knockForce = 3f; }
             else if (chargedPunches > 0) { chargedPunches--; damage *= 4f; knockForce = 9f; flashUntil = Time.time + 0.15f; strong = true; }
@@ -384,6 +429,7 @@ namespace DaiChienXanhDo
             if (anim != null) { anim.ResetTrigger(PunchId); anim.SetTrigger(PunchId); }
 
             Vector3 hitPoint;
+            if (enemy != null && !giftPunch && TrySpecial(enemy, s.fighterDamage * power * (IsSuper ? 5f : 1f))) return;
             if (enemy != null)
             {
                 Vector3 dir = enemy.transform.position - transform.position; dir.y = 0f;
@@ -403,7 +449,158 @@ namespace DaiChienXanhDo
             else return;
 
             Fx.I.Hit(hitPoint, Team.TeamColor(), strong);
+            if (strong && enemy != null && Random.value < 0.35f) Fx.I.ComicText(IsSuper ? "BÙM!" : "BỐP!", hitPoint + Vector3.up * 0.9f, Team.TeamColor(), IsSuper ? 2.4f : 1.9f);
             Sfx.Punch(strong);
+        }
+
+        // ================= Chiêu ngẫu nhiên =================
+
+        /// <summary>
+        /// Thỉnh thoảng thay cú đấm thường bằng một chiêu: đá bay, đấm móc, quét vòng, húc lao.
+        /// Chỉ ra chiêu với đối thủ cùng cấp (lính thường với lính thường, Siêu Chiến Binh với Siêu Chiến Binh).
+        /// Sát thương chỉ nhỉnh hơn đòn thường (x1,2–1,5) để quà tặng vẫn quyết định trận.
+        /// </summary>
+        bool TrySpecial(Fighter enemy, float baseDamage)
+        {
+            if (enemy.IsSuper != IsSuper || enemy.airborne || !enemy.IsAlive) return false;
+            if (Time.time < nextSpecialAt || Time.time < globalSpecialAt) return false;
+            if (!DebugAlwaysSpecial && Random.value > (IsSuper ? 0.16f : 0.08f)) return false;
+            nextSpecialAt = Time.time + Random.Range(2.5f, 4.5f);
+            globalSpecialAt = Time.time + 0.1f;   // cả sân tối đa ~10 chiêu mỗi giây
+            SpecialCount++;
+
+            Vector3 dir = enemy.transform.position - transform.position; dir.y = 0f;
+            dir = dir.sqrMagnitude > 0.001f ? dir.normalized : transform.forward;
+            Color tc = Team.TeamColor();
+            float h = IsSuper ? 2.2f : 1.25f;
+            Vector3 hitPoint = Vector3.Lerp(transform.position, enemy.transform.position, 0.6f) + Vector3.up * h;
+            float wordSize = IsSuper ? 2.4f : 1.9f;   // đủ to để đọc được ở góc nhìn toàn cảnh
+            var move = (Move)Random.Range(1, 5);
+            switch (move)
+            {
+                case Move.Kick:
+                    enemy.Launch(dir * 8.5f + Vector3.up * 6.5f, baseDamage * 1.5f);
+                    Fx.I.Hit(hitPoint, tc, true);
+                    Fx.I.ComicText(Pick(KickWords), hitPoint + Vector3.up, tc, wordSize);
+                    break;
+                case Move.Uppercut:
+                    enemy.Launch(dir * 1.5f + Vector3.up * 10.5f, baseDamage * 1.4f);
+                    Fx.I.Hit(hitPoint + Vector3.up * 0.4f, tc, true);
+                    Fx.I.ComicText(Pick(UpperWords), hitPoint + Vector3.up * 1.3f, tc, wordSize);
+                    break;
+                case Move.Spin:
+                {
+                    // Quét vòng: trúng mọi lính địch cùng cấp (hoặc thấp hơn) trong 2,8m
+                    CollectEnemies(enemy.Team, transform.position, 2.8f);
+                    foreach (var f in scratch)
+                    {
+                        Vector3 out_ = f.transform.position - transform.position; out_.y = 0f;
+                        out_ = out_.sqrMagnitude > 0.001f ? out_.normalized : dir;
+                        Fx.I.Hit(f.transform.position + Vector3.up * h, tc, false);
+                        f.TakeHit(baseDamage * 1.2f, out_ * 7f);
+                    }
+                    Fx.I.Shockwave(transform.position, 3f, Color.Lerp(tc, Color.white, 0.5f));
+                    Fx.I.ComicText(Pick(SpinWords), transform.position + Vector3.up * (h + 1.2f), tc, wordSize);
+                    break;
+                }
+                default:
+                {
+                    // Húc lao: phóng người tới trước, hất văng cả hàng địch trên đường
+                    knock += dir * 12f;
+                    Vector3 side = Vector3.Cross(Vector3.up, dir);
+                    CollectEnemies(enemy.Team, transform.position + dir * 2.1f, 2.6f);
+                    foreach (var f in scratch)
+                    {
+                        Vector3 rel = f.transform.position - transform.position; rel.y = 0f;
+                        float along = Vector3.Dot(rel, dir), lateral = Vector3.Dot(rel, side);
+                        if (along < -0.3f || along > 4.2f || Mathf.Abs(lateral) > 1.4f) continue;
+                        Fx.I.Hit(f.transform.position + Vector3.up * h, tc, false);
+                        f.TakeHit(baseDamage * 1.3f, dir * 8f + side * Mathf.Sign(lateral) * 2.5f);
+                    }
+                    Fx.I.Dust(transform.position, 1.2f);
+                    Fx.I.Shockwave(transform.position + dir * 1.5f, 1.8f, Color.Lerp(tc, Color.white, 0.5f));
+                    Fx.I.ComicText(Pick(DashWords), hitPoint + Vector3.up, tc, wordSize);
+                    move = Move.Dash;
+                    break;
+                }
+            }
+            pose = move; poseStart = Time.time; poseEnd = Time.time + (move == Move.Spin ? 0.4f : 0.35f);
+            hitStopUntil = Time.time + 0.06f;     // khựng một nhịp cho cú đánh "có lực"
+            nextPunchAt = Time.time + GameSettings.Current.punchInterval * 1.3f;
+            lungeUntil = Time.time + 0.3f;
+            Sfx.Punch(true);
+            if (IsSuper) CameraRig.I?.Shake(0.35f, 0.18f);
+            return true;
+        }
+
+        static string Pick(string[] words) => words[Random.Range(0, words.Length)];
+
+        /// <summary>Lính địch còn sống, không đang bay, cùng cấp hoặc thấp hơn mình, trong bán kính (chép ra danh sách tạm để an toàn khi có lính chết giữa vòng lặp).</summary>
+        void CollectEnemies(Team team, Vector3 center, float radius)
+        {
+            scratch.Clear();
+            foreach (var f in FighterManager.I.List(team))
+            {
+                if (f == null || !f.IsAlive || f.airborne) continue;
+                if (f.IsSuper && !IsSuper) continue;
+                Vector3 d = f.transform.position - center; d.y = 0f;
+                if (d.sqrMagnitude <= radius * radius) scratch.Add(f);
+            }
+        }
+
+        /// <summary>Bị đá/hất bay: bay theo vận tốc, rơi xuống mới mất máu, nảy một cái rồi choáng một nhịp.</summary>
+        public void Launch(Vector3 velocity, float landDamage)
+        {
+            if (!IsAlive || airborne) return;
+            if (IsSuper) velocity *= 0.65f;
+            airborne = true;
+            airVel = velocity;
+            airDamage = landDamage;
+            bounces = 0;
+            knock = Vector3.zero;
+            whiteUntil = Time.time + 0.08f;
+            if (anim != null) { anim.speed = 1f; anim.SetTrigger(HitId); }
+        }
+
+        void UpdateAirborne(float dt)
+        {
+            Vector3 p = transform.position;
+            airVel.y -= 24f * dt;
+            p += airVel * dt;
+            var flat = Arena.Clamp(new Vector3(p.x, 0f, p.z));   // không bay qua tường ra rừng
+            p.x = flat.x; p.z = flat.z;
+            Vector3 spinAxis = Vector3.Cross(Vector3.up, new Vector3(airVel.x, 0f, airVel.z));
+            if (spinAxis.sqrMagnitude > 0.01f) transform.Rotate(spinAxis.normalized, 540f * dt, Space.World);
+            if (p.y > 0f) { transform.position = p; lastPos = p; return; }
+
+            p.y = 0f;
+            transform.position = p;
+            lastPos = p;
+            Color dust = new Color(0.9f, 0.85f, 0.75f);
+            if (bounces == 0)
+            {
+                // Lần chạm đất đầu: mất máu, bụi + vòng sóng, nảy lên thấp
+                bounces = 1;
+                Fx.I.Dust(p, 0.9f);
+                Fx.I.Shockwave(p, 1.5f, dust);
+                Sfx.Punch(false);
+                Vector3 bounce = new Vector3(airVel.x * 0.4f, Mathf.Max(2.5f, -airVel.y * 0.3f), airVel.z * 0.4f);
+                Hp -= IsSuper ? airDamage * 0.25f : airDamage;
+                if (Hp <= 0f)
+                {
+                    Hp = 0f;
+                    airborne = false;
+                    transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+                    DieFlung(bounce, 1.3f);
+                    return;
+                }
+                airVel = bounce;
+                return;
+            }
+            airborne = false;
+            transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            Fx.I.Dust(p, 0.6f);
+            stunUntil = Time.time + 0.45f;
         }
 
         void Animate()
@@ -417,8 +614,30 @@ namespace DaiChienXanhDo
             // Có hoạt ảnh thật thì chỉ nhích nhẹ người tới khi đấm; greybox thì lao mạnh hơn cho dễ thấy.
             float lunge = Time.time < lungeUntil - 0.18f ? (anim != null ? 0.2f : 0.35f) : 0f;
             float hover = super ? 1.2f + Mathf.Sin(Time.time * 4f) * 0.15f : 0f;
-            Vector3 targetLocal = new Vector3(0f, bodyBaseY + hover, lunge);
-            body.localPosition = Vector3.Lerp(body.localPosition, targetLocal, 25f * Time.deltaTime);
+            // Dáng ra chiêu (bộ nhân vật không có hoạt ảnh đá nên nghiêng/nhấc/xoay cả thân bằng code)
+            Quaternion poseRot = Quaternion.identity;
+            float poseLift = 0f, poseFwd = 0f;
+            bool posing = pose != Move.None && Time.time < poseEnd;
+            if (posing)
+            {
+                float k = Mathf.InverseLerp(poseStart, poseEnd, Time.time);
+                float bell = Mathf.Sin(k * Mathf.PI);
+                switch (pose)
+                {
+                    case Move.Kick: poseRot = Quaternion.Euler(-38f * bell, 0f, 0f); poseLift = 0.3f * bell; poseFwd = 0.35f * bell; break;
+                    case Move.Uppercut: poseRot = Quaternion.Euler(-18f * bell, 0f, 0f); poseLift = 0.75f * bell; break;
+                    case Move.Spin: poseRot = Quaternion.Euler(0f, 360f * k, 0f); poseLift = 0.15f * bell; break;
+                    case Move.Dash: poseRot = Quaternion.Euler(24f * bell, 0f, 0f); poseFwd = 0.55f * bell; break;
+                }
+                body.localRotation = bodyBaseRot * poseRot;
+            }
+            else
+            {
+                if (pose != Move.None) pose = Move.None;
+                body.localRotation = Quaternion.Slerp(body.localRotation, bodyBaseRot, 18f * Time.deltaTime);
+            }
+            Vector3 targetLocal = new Vector3(0f, bodyBaseY + hover + poseLift, lunge + poseFwd);
+            body.localPosition = Vector3.Lerp(body.localPosition, targetLocal, (posing ? 40f : 25f) * Time.deltaTime);
 
             float flash = Time.time < flashUntil ? 1.15f : 1f;
             float scale = (super ? 1.6f : 1f) * flash;

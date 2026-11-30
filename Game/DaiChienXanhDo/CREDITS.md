@@ -26,7 +26,7 @@ Chỉ dùng tài nguyên miễn phí có giấy phép rõ ràng (CC0 1.0, SIL OF
 | Grass004 | ambientCG | https://ambientcg.com/view?id=Grass004 | CC0 1.0 | 2026-11-21 | Texture cỏ mặt sân (`Assets/_Game/Art/Textures/Grass004/`) |
 | Ground054 | ambientCG | https://ambientcg.com/view?id=Ground054 | CC0 1.0 | 2026-11-21 | Đường đất nối 2 lâu đài và bãi đất giữa sân (`Assets/_Game/Art/Textures/Ground054/`) |
 | Stylized Nature MegaKit (Standard) | Quaternius | https://quaternius.itch.io/stylized-nature-megakit | CC0 1.0 | 2026-11-30 | Cây, đá, bụi và dương xỉ quanh sân |
-| Hand-Painted Seamless Terrain Textures (Watercolor, 1024px) | Jonas Voland / Voxel Core Lab | https://voxelcorelab.itch.io/watercolor-terrain-textures | CC0 1.0 | 2026-11-30 | Nền màu nước cho cỏ, đất, đá lát làn, bờ và tường đá (`Assets/_Game/Art/Textures/Watercolor_VoxelCoreLab/`; bản đã chỉnh màu ở `Art/Textures/Painted/`) |
+| Hand-Painted Seamless Terrain Textures (Watercolor, 1024px) | Jonas Voland / Voxel Core Lab | https://voxelcorelab.itch.io/watercolor-terrain-textures | CC0 1.0 | 2026-11-30 | Nền màu nước cho cỏ, đất, đá lát làn, bờ và tường đá, mặt hồ (`Assets/_Game/Art/Textures/Watercolor_VoxelCoreLab/`; bản đã chỉnh màu ở `Art/Textures/Painted/`) |
 | Free Low-Poly Medieval Collection (203 CC0 Models) | Avramania | https://avramania.itch.io/free-collection | CC0 1.0 | 2026-11-30 | Tường đá, tháp, cây, nhà, nông trại và xe cút kít trang trí sân |
 
 ## Bản đồ file cho Claude gắn vào game

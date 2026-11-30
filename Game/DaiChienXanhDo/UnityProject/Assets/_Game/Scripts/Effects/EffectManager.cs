@@ -307,10 +307,11 @@ namespace DaiChienXanhDo
             if (index == 0) Announce(CommandRouter.Effects["tank"], team, by, 1, tank.transform, start); // một lượt quà = một thông báo
             Fx.I.Dust(start, 2.5f);
 
-            // Ưu tiên: xe tăng/robot địch (lao tới đấu súng) > lính địch chặn đường trong tầm > lõi địch khi đã vào tầm.
-            float nextCrush = 0f, nextShot = Time.time + 1.2f, nextDust = 0f, nextPick = 0f;
+            // Xe tăng = đánh XA: tiến dọc làn tới khi mục tiêu vào tầm thì dừng lại bắn, không lao vào cận chiến, không cán lính.
+            // Ưu tiên mục tiêu: xe tăng/robot địch > lính địch trong tầm nhìn > lõi địch. Bị lính địch áp sát thì lùi lại giữ khoảng cách.
+            float nextShot = Time.time + 1.2f, nextDust = 0f, nextPick = 0f;
             Vehicle foeVehicle = null;
-            Fighter foeFighter = null;
+            Fighter foeFighter = null, closest = null;
             while (tank != null && tankHp.Alive)
             {
                 Vector3 pos = tank.transform.position;
@@ -318,26 +319,38 @@ namespace DaiChienXanhDo
                 {
                     nextPick = Time.time + 0.3f;
                     foeVehicle = Vehicle.Nearest(enemy, pos, out _);
-                    foeFighter = NearestFighterInRange(enemy, pos, TankRange);
+                    foeFighter = NearestFighterInRange(enemy, pos, TankSight);
+                    closest = NearestFighterInRange(enemy, pos, TankTooClose);
                 }
-                bool duel = foeVehicle != null && foeVehicle.Alive;
-                Vector3 goal = duel ? foeVehicle.transform.position : CorePos(enemy);
-                Vector3 to = goal - pos; to.y = 0f;
-                float stop = duel ? TankRange * 0.75f : 6f;
-                bool moving = to.magnitude > stop;
-                if (moving) tank.transform.position += to.normalized * 4f * Time.deltaTime;
+                int shotKind; // 1 xe/robot, 2 lính, 3 lõi
+                Vector3 aim;
+                float standoff;
+                if (foeVehicle != null && foeVehicle.Alive) { shotKind = 1; aim = foeVehicle.transform.position; standoff = TankRange * 0.8f; }
+                else if (foeFighter != null && foeFighter.IsAlive) { shotKind = 2; aim = foeFighter.transform.position; standoff = TankRange * 0.7f; }
+                else { shotKind = 3; aim = CorePos(enemy); standoff = TankRange * 0.8f; }
 
-                // Chọn thứ để bắn: chỉ bắn khi mục tiêu nằm trong tầm
-                int shotKind = 0; // 0 không bắn, 1 xe/robot, 2 lính, 3 lõi
-                Vector3 aim = goal;
-                if (duel && Flat(foeVehicle.transform.position - pos) <= TankRange) { shotKind = 1; aim = foeVehicle.transform.position; }
-                else if (foeFighter != null && foeFighter.IsAlive) { shotKind = 2; aim = foeFighter.transform.position; }
-                else if (!duel && Flat(CorePos(enemy) - pos) <= TankRange) { shotKind = 3; aim = CorePos(enemy); }
+                Vector3 to = aim - pos; to.y = 0f;
+                float dist = to.magnitude;
+                Vector3 move = Vector3.zero;
+                bool reversing = false;
+                if (closest != null && closest.IsAlive)
+                {
+                    // Lính địch áp sát: lùi về phía nhà mình (dọc làn), vẫn quay nòng về mục tiêu
+                    Vector3 away = pos - closest.transform.position; away.y = 0f;
+                    Vector3 home = CorePos(team) - pos; home.y = 0f;
+                    move = (away.normalized + home.normalized * 0.6f).normalized * 2.6f;
+                    reversing = true;
+                }
+                else if (dist > standoff) move = to / dist * 4f;
+                else if (dist < standoff - 3f) { move = -to / Mathf.Max(0.01f, dist) * 2f; reversing = true; }
 
-                Vector3 face = (shotKind != 0 && !moving) ? aim - pos : to; face.y = 0f;
+                bool moving = move.sqrMagnitude > 0.01f;
+                if (moving) tank.transform.position = Arena.Clamp(pos + move * Time.deltaTime);
+
+                Vector3 face = (moving && !reversing && dist > TankRange) ? move : to; face.y = 0f;
                 if (face.sqrMagnitude > 0.01f) tank.transform.rotation = Quaternion.Slerp(tank.transform.rotation, Quaternion.LookRotation(face.normalized), 4f * Time.deltaTime);
                 if (moving && Time.time >= nextDust) { nextDust = Time.time + 0.15f; Fx.I.Dust(pos - tank.transform.forward * 1.5f, 0.6f); }
-                if (Time.time >= nextCrush) { nextCrush = Time.time + 0.2f; FighterManager.I.KillInRadius(enemy, pos, 2f); }
+                if (dist > TankRange) shotKind = 0;   // chỉ bắn khi mục tiêu đã vào tầm
                 if (shotKind != 0 && Time.time >= nextShot)
                 {
                     nextShot = Time.time + 1.6f;
@@ -360,7 +373,9 @@ namespace DaiChienXanhDo
             if (tank != null) { Fx.I.Explosion(tank.transform.position + Vector3.up, 1.4f); Sfx.Explosion(0.9f); Destroy(tank); }
         }
 
-        const float TankRange = 14f;
+        const float TankRange = 14f;       // tầm bắn
+        const float TankSight = 18f;       // tầm nhìn lính địch để dừng lại bắn
+        const float TankTooClose = 4.5f;   // lính địch vào gần hơn thì lùi lại
 
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
@@ -803,7 +818,8 @@ namespace DaiChienXanhDo
             FighterManager.I.KillInRadius(enemy, land, 4f);
             CameraRig.I?.Shake(1.1f, 0.5f);
 
-            // Ưu tiên lao vào đấm xe tăng/robot địch; hạ xong mới tiến vào phá lõi. Lính trên đường bị giẫm.
+            // Robot = CẬN CHIẾN hạng nặng: lao vào đấm xe tăng/robot địch; hạ xong mới tiến vào đấm lõi. Lính trên đường bị giẫm.
+            // (Xe tăng thì ngược lại: đánh xa, xem Tank().)
             float nextStomp = 0f, nextPick = 0f;
             Vehicle foe = null;
             while (robot != null && robotHp.Alive)
@@ -815,7 +831,7 @@ namespace DaiChienXanhDo
                 Vector3 to = goal - pos; to.y = 0f;
                 float reach = duel ? foe.HitRadius + 3.2f : 5f;
                 bool atTarget = to.magnitude < reach;
-                if (!atTarget) robot.transform.position += to.normalized * 3.5f * Time.deltaTime;
+                if (!atTarget) robot.transform.position = Arena.Clamp(pos + to.normalized * 3.5f * Time.deltaTime);
                 if (anim != null) anim.SetFloat(SpeedId, atTarget ? 0f : 3.5f);
                 if (to.sqrMagnitude > 0.01f) robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(to.normalized), 3f * Time.deltaTime);
                 if (Time.time >= nextStomp)

@@ -26,11 +26,19 @@
 **Luật:** cảnh vật (cỏ, đất, tường, cây, đá, đồ trang trí) **không bao giờ** dùng xanh dương hay đỏ tươi. Thấy xanh/đỏ là biết ngay đó là quân. Vàng chỉ dành cho thứ đặc biệt.
 
 ## 3. Bối cảnh
-- Một nơi duy nhất: **đấu trường lâu đài trên đồng cỏ** (cỏ, tường đá kem, cây tròn, đá xám, rừng bên ngoài tường).
+- Một nơi duy nhất: **làn đường lâu đài giữa đồng cỏ**. Không có tường thành bao quanh sân.
+- Ngoại cảnh kiểu tranh vẽ: cây **gom thành khóm** (cây to giữa, cây nhỏ + bụi ở rìa, nền rừng sẫm), xen bãi cỏ trống có **thảm hoa** (trắng, vàng, hồng, tím nhạt), 2 **hồ nước** màu xanh ngọc `#6DB8A8` có bờ đá, vài bãi đá, một xóm nhỏ bên trái. Không rải cây đều khắp nơi.
 - **Một làn duy nhất** (kiểu bản đồ một đường của game MOBA): đường lát đá thẳng nối 2 lâu đài theo đường chéo, sân tròn lát đá quanh mỗi lâu đài, bờ đá + tường đá thấp + đuốc dọc 2 bên. Phần ngoài làn là rừng, lính không vào (`Arena.Clamp`).
 - Cây cao chỉ đặt ở phía sau làn (trên-trái màn hình) hoặc xa làn; phía trước camera (dưới-phải) sát làn chỉ để bụi/đá thấp để không che lính.
 - **Không** dùng đồ khoa học viễn tưởng (Kenney Space Kit: tinh thể, barie, trụ), không bệ ngôi sao, không vạch màu sặc sỡ trên sân.
 - Thiên thạch là đá lửa, không phải đá vũ trụ.
+
+## 3b. Đánh nhau và hiệu ứng va chạm
+- **Lính thường / Siêu Chiến Binh**: cận chiến. Thỉnh thoảng (8%, Siêu Chiến Binh 16%) ra chiêu với đối thủ **cùng cấp**: đá bay, đấm móc, quét vòng, húc lao. Sát thương chỉ x1,2–1,5 để quà vẫn quyết định trận.
+- **Xe tăng**: đánh **xa**. Dừng cách mục tiêu ~10–11m rồi bắn đạn nổ; bị lính áp sát thì lùi; không lao vào cán lính.
+- **Robot**: cận chiến hạng nặng. Lao vào đấm xe tăng/robot địch rồi đấm lõi; lính trên đường bị giẫm.
+- Va chạm "bùm chíu": sao nhỏ văng ra ở mọi cú đấm; cú mạnh thêm vòng sáng; chiêu đặc biệt thêm **chữ truyện tranh** ("BỐP!", "RẦM!", "HÚC!") trên khung nổ răng cưa (tối đa ~3 chữ/giây, không chồng nhau); lính gục xong phụt khói "pụp". Rung camera chỉ ở chiêu của Siêu Chiến Binh.
+- Robot và xe tăng giữ hiệu ứng riêng như cũ.
 
 ## 4. Ánh sáng
 - Một nguồn nắng ấm, bóng đổ mềm, trời gradient xanh nhạt. Không sương phủ ngả màu.

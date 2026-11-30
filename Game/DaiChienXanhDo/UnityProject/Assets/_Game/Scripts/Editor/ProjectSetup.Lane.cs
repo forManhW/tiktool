@@ -115,8 +115,11 @@ namespace DaiChienXanhDo.EditorTools
                 }
             }
 
-            // ---- Rừng 2 bên làn ----
-            FillOffLane(decor);
+            // ---- Ngoại cảnh: bỏ tường vuông + rừng rải đều cũ, dựng rừng theo khóm, hồ, hoa, bãi đá, xóm nhỏ ----
+            var oldDecor = GameObject.Find("Decor");
+            if (oldDecor != null)
+                for (int i = oldDecor.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(oldDecor.transform.GetChild(i).gameObject);
+            BuildScenery(decor, grassTex, dirtTex);
         }
 
         // ================= Texture =================
@@ -500,66 +503,296 @@ namespace DaiChienXanhDo.EditorTools
             r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
         }
 
-        /// <summary>Lấp phần ô vuông ngoài làn bằng cây, bụi, dương xỉ, đá. Phía trước camera (dưới-phải) chỉ để đồ thấp sát làn để không che lính.</summary>
-        static void FillOffLane(Transform parent)
+        // ================= Ngoại cảnh =================
+
+        static Dictionary<string, Material> NatureMats() => new Dictionary<string, Material>
         {
-            var mats = new Dictionary<string, Material>
-            {
-                ["Bark_NormalTree"] = NatureMaterial("Bark", "Bark_NormalTree", Color.white),
-                ["Leaves_NormalTree"] = NatureMaterial("Oak", "Leaves_NormalTree", new Color(0.31f, 0.46f, 0.15f), true),
-                ["Leaves_Pine"] = NatureMaterial("Pine", "Leaf_Pine", new Color(0.22f, 0.39f, 0.19f), true),
-                ["Rocks"] = NatureMaterial("Rock", "Rocks_Diffuse", new Color(0.92f, 0.92f, 0.87f)),
-                ["Leaves_TwistedTree"] = NatureMaterial("Bush", "Leaves_TwistedTree", new Color(0.29f, 0.43f, 0.18f), true),
-                ["Leaves"] = NatureMaterial("Fern", "Leaves", new Color(0.34f, 0.47f, 0.17f), true),
-            };
-            var root = new GameObject("LaneForest").transform;
+            ["Bark_NormalTree"] = NatureMaterial("Bark", "Bark_NormalTree", Color.white),
+            ["Leaves_NormalTree"] = NatureMaterial("Oak", "Leaves_NormalTree", new Color(0.31f, 0.46f, 0.15f), true),
+            ["Leaves_Pine"] = NatureMaterial("Pine", "Leaf_Pine", new Color(0.22f, 0.39f, 0.19f), true),
+            ["Rocks"] = NatureMaterial("Rock", "Rocks_Diffuse", new Color(0.92f, 0.92f, 0.87f)),
+            ["Leaves_TwistedTree"] = NatureMaterial("Bush", "Leaves_TwistedTree", new Color(0.29f, 0.43f, 0.18f), true),
+            ["Leaves"] = NatureMaterial("Fern", "Leaves", new Color(0.34f, 0.47f, 0.17f), true),
+        };
+
+        /// <summary>Khoảng cách từ điểm tới mép chỗ đi được (làn + sân lâu đài). Âm = nằm trong.</summary>
+        static float FieldGap(Vector3 p)
+        {
+            float lane = Mathf.Max(Mathf.Abs(Arena.Across(p)) - Arena.LaneHalfWidth, Mathf.Abs(Arena.Along(p)) - Arena.CoreAlong);
+            float b = Vector3.Distance(new Vector3(p.x, 0f, p.z), Arena.CorePosition(Team.Blue)) - Arena.BaseRadius;
+            float r = Vector3.Distance(new Vector3(p.x, 0f, p.z), Arena.CorePosition(Team.Red)) - Arena.BaseRadius;
+            return Mathf.Min(lane, Mathf.Min(b, r));
+        }
+
+        /// <summary>
+        /// Ngoại cảnh kiểu tranh vẽ: cây gom thành KHÓM (cây to giữa, cây nhỏ + bụi ở rìa, nền rừng sẫm), xen bãi cỏ trống có hoa,
+        /// 2 hồ nước có bờ đá, vài bãi đá, một xóm nhỏ. Phía trước camera (dưới-phải màn hình) sát làn chỉ để đồ thấp.
+        /// </summary>
+        static void BuildScenery(Transform parent, Texture2D grassTex, Texture2D dirtTex)
+        {
+            var mats = NatureMats();
+            var root = new GameObject("Scenery").transform;
             root.SetParent(parent, false);
-            string[] trees = { "CommonTree_1", "CommonTree_3", "Pine_1", "Pine_3", "CommonTree_1" };
-            string[] rocks = { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3" };
-            var keepClear = new[] { new Vector3(24f, 0f, -19f), new Vector3(-24f, 0f, 19f), new Vector3(22.4f, 0f, -18f), new Vector3(-22.4f, 0f, 18f) };
-            var placed = new List<(Vector3 p, float r)>();
-            var rng = new System.Random(23);
-            float W = Arena.LaneHalfWidth, lim = Arena.HalfSize - 1.2f;
+            var rng = new System.Random(2026);
+            float Rand(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-            bool Free(Vector3 p, float r)
+            // Vật liệu nền rừng (cỏ sẫm, mép mờ) + bờ đất
+            var floor = ForestMaterial("Floor", "Universal Render Pipeline/Particles/Lit", new Color(0.62f, 0.72f, 0.52f));
+            floor.SetTexture("_BaseMap", grassTex);
+            SetForestTransparency(floor, (int)RenderQueue.Transparent - 3);
+            var shore = ForestMaterial("Fringe", "Universal Render Pipeline/Particles/Lit", Color.white);
+
+            // ---- Hồ nước ----
+            var water = WaterMaterial();
+            var ponds = new List<(Vector3 c, float r)> { (new Vector3(-21f, 0f, 24f), 6.5f), (new Vector3(27f, 0f, -21f), 5f) };
+            foreach (var (c, r) in ponds)
             {
-                foreach (var q in placed) if ((q.p - p).sqrMagnitude < (q.r + r) * (q.r + r)) return false;
-                foreach (var k in keepClear) if ((k - p).sqrMagnitude < 16f) return false;
-                return true;
-            }
-
-            for (int i = 0; i < 4000 && placed.Count < 150; i++)
-            {
-                var p = new Vector3((float)(rng.NextDouble() * 2 - 1) * lim, 0f, (float)(rng.NextDouble() * 2 - 1) * lim);
-                float across = Arena.Across(p);
-                float side = Mathf.Abs(across) - W;           // khoảng cách tới mép làn
-                if (side < 2.6f) continue;                     // sau tường thấp
-                float toBase = Mathf.Min((p - Arena.CorePosition(Team.Blue)).magnitude, (p - Arena.CorePosition(Team.Red)).magnitude) - Arena.BaseRadius;
-                if (toBase < 2.2f) continue;
-                bool front = across < 0f;                      // nửa dưới-phải màn hình, nằm giữa camera và làn
-                float roll = (float)rng.NextDouble();
-                string kind;
-                if (front && side < 6f) kind = roll < 0.55f ? "bush" : roll < 0.8f ? "fern" : "rock";
-                else if (!front && side < 4f) kind = roll < 0.5f ? "bush" : roll < 0.7f ? "rock" : "tree";
-                else kind = roll < 0.62f ? "tree" : roll < 0.8f ? "bush" : roll < 0.9f ? "rock" : "fern";
-                if (toBase < 4.5f && kind == "tree") kind = "bush";
-
-                float radius = kind == "tree" ? 2.4f : kind == "rock" ? 1.1f : 0.9f;
-                if (!Free(p, radius)) continue;
-                float yaw = (float)(rng.NextDouble() * 360);
-                switch (kind)
+                MeshObject($"Pond_{c.x:0}_{c.z:0}", WobbleDisc(c, r, 64, rng, 0.14f, 1f, 1f), water, 0.035f, root);
+                MeshObject($"PondShore_{c.x:0}_{c.z:0}", WobbleRing(c, r - 0.3f, r + 1.8f, 64, rng, 0.85f), shore, 0.03f, root);
+                int stones = Mathf.RoundToInt(r * 1.6f);
+                for (int i = 0; i < stones; i++)
                 {
-                    case "tree":
-                        PlaceNature(trees[rng.Next(trees.Length)], root, p, yaw, (float)(4.6 + rng.NextDouble() * 2.6), mats); break;
-                    case "rock":
-                        PlaceNature(rocks[rng.Next(rocks.Length)], root, p, yaw, (float)(0.7 + rng.NextDouble() * 1.0), mats); break;
-                    case "fern":
-                        PlaceNature("Fern_1", root, p, yaw, (float)(0.5 + rng.NextDouble() * 0.3), mats); break;
-                    default:
-                        PlaceNature("Bush_Common", root, p, yaw, (float)(0.8 + rng.NextDouble() * 0.6), mats); break;
+                    float a = i * Mathf.PI * 2f / stones + Rand(-0.2f, 0.2f);
+                    var at = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (r + Rand(0.1f, 0.9f));
+                    if (rng.NextDouble() < 0.55) PlaceNature($"Rock_Medium_{rng.Next(1, 4)}", root, at, Rand(0f, 360f), Rand(0.45f, 1.0f), mats);
+                    else PlaceNature("Fern_1", root, at, Rand(0f, 360f), Rand(0.55f, 0.85f), mats);
                 }
-                placed.Add((p, radius));
             }
+
+            // ---- Xóm nhỏ bên trái ----
+            var hamletCenter = new Vector3(-36f, 0f, 4f);
+            var avramania = AssetDatabase.LoadAssetAtPath<Material>($"{Root}/Materials/Arena_Avramania.mat");
+            if (avramania != null)
+            {
+                var hamlet = new GameObject("Hamlet").transform;
+                hamlet.SetParent(root, false);
+                MeshObject("HamletYard", WobbleRing(hamletCenter, 0f, 7.5f, 48, rng, 0.9f), shore, 0.02f, hamlet);
+                PlaceMedieval("village_cottage", hamlet, hamletCenter + new Vector3(-2.5f, 0f, 2.2f), 160f, avramania, height: 4.8f);
+                PlaceMedieval("village_cottage", hamlet, hamletCenter + new Vector3(3.4f, 0f, 3.4f), 205f, avramania, height: 4.3f);
+                PlaceMedieval("village_well", hamlet, hamletCenter + new Vector3(0.6f, 0f, -1.4f), 20f, avramania, height: 1.9f);
+                PlaceMedieval("farm_haystack_02", hamlet, hamletCenter + new Vector3(4.6f, 0f, -1.8f), 64f, avramania, height: 1.9f);
+                PlaceMedieval("farm_hay_bale", hamlet, hamletCenter + new Vector3(3.2f, 0f, -2.9f), 85f, avramania, height: 0.8f);
+                PlaceMedieval("props_wheelbarrow", hamlet, hamletCenter + new Vector3(-1.6f, 0f, -2.6f), 113f, avramania, height: 1.1f);
+                PlaceMedieval("props_barrel", hamlet, hamletCenter + new Vector3(-3.9f, 0f, -0.4f), 42f, avramania, height: 0.86f);
+                PlaceMedieval("props_crate", hamlet, hamletCenter + new Vector3(-4.6f, 0f, 0.4f), 33f, avramania, height: 0.74f);
+                PlaceMedieval("props_fence_wood", hamlet, hamletCenter + new Vector3(5.8f, 0f, 0.8f), 90f, avramania, width: 3.4f);
+                PlaceMedieval("farm_chicken_coop", hamlet, hamletCenter + new Vector3(-5.6f, 0f, 3.6f), 140f, avramania, height: 1.6f);
+            }
+
+            bool NearSpecial(Vector3 p, float pad)
+            {
+                foreach (var (c, r) in ponds) if (Vector3.Distance(p, c) < r + 2f + pad) return true;
+                return Vector3.Distance(p, hamletCenter) < 9f + pad;
+            }
+
+            // ---- Khóm cây ----
+            const float minX = -66f, maxX = 66f, minZ = -50f, maxZ = 70f;
+            var clusters = new List<(Vector3 c, float r)>();
+            for (int i = 0; i < 2500 && clusters.Count < 46; i++)
+            {
+                var c = new Vector3(Rand(minX, maxX), 0f, Rand(minZ, maxZ));
+                float r = Rand(3f, 6.5f);
+                float gap = FieldGap(c);
+                bool front = Arena.Across(c) < 0f;
+                if (gap < r + (front ? 7f : 4f)) continue;     // không lấn sát làn, phía trước camera chừa rộng hơn
+                if (NearSpecial(c, r)) continue;
+                bool ok = true;
+                foreach (var (q, qr) in clusters) if (Vector3.Distance(q, c) < r + qr + Rand(2.5f, 6f)) { ok = false; break; }
+                if (!ok) continue;
+                clusters.Add((c, r));
+            }
+            var trunks = new List<Vector3>();
+            foreach (var (c, r) in clusters)
+            {
+                bool pine = rng.NextDouble() < 0.4;
+                string Tree() => pine ? (rng.NextDouble() < 0.5 ? "Pine_1" : "Pine_3") : (rng.NextDouble() < 0.6 ? "CommonTree_1" : "CommonTree_3");
+                MeshObject($"ForestFloor_{clusters.IndexOf((c, r))}", WobbleRing(c, 0f, r + 1.8f, 40, rng, 0.8f), floor, 0.01f, root);
+                trunks.Clear();
+                PlaceNature(Tree(), root, c, Rand(0f, 360f), Rand(6.8f, 8.6f), mats);   // cây to giữa khóm
+                trunks.Add(c);
+                int count = Mathf.RoundToInt(r * 1.1f);
+                for (int k = 0, tries = 0; k < count && tries < 60; tries++)
+                {
+                    float a = Rand(0f, Mathf.PI * 2f), d = Rand(r * 0.35f, r * 0.9f);
+                    var p = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * d;
+                    bool clear = true;
+                    foreach (var t in trunks) if (Vector3.Distance(t, p) < 1.9f) { clear = false; break; }
+                    if (!clear) continue;
+                    trunks.Add(p);
+                    PlaceNature(Tree(), root, p, Rand(0f, 360f), Mathf.Lerp(6.2f, 4.2f, d / r) + Rand(-0.4f, 0.4f), mats);
+                    k++;
+                }
+                int rim = Mathf.RoundToInt(r * 1.2f);
+                for (int k = 0; k < rim; k++)
+                {
+                    float a = Rand(0f, Mathf.PI * 2f);
+                    var p = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (r + Rand(0.2f, 1.4f));
+                    if (FieldGap(p) < 1.5f) continue;
+                    if (rng.NextDouble() < 0.6) PlaceNature("Bush_Common", root, p, Rand(0f, 360f), Rand(0.9f, 1.5f), mats);
+                    else PlaceNature("Fern_1", root, p, Rand(0f, 360f), Rand(0.55f, 0.85f), mats);
+                }
+            }
+
+            // ---- Bãi đá ----
+            for (int i = 0, made = 0; i < 400 && made < 9; i++)
+            {
+                var c = new Vector3(Rand(-44f, 44f), 0f, Rand(-38f, 50f));
+                if (FieldGap(c) < 3.5f || NearSpecial(c, 2f)) continue;
+                bool inForest = false;
+                foreach (var (q, qr) in clusters) if (Vector3.Distance(q, c) < qr + 2.5f) { inForest = true; break; }
+                if (inForest) continue;
+                made++;
+                PlaceNature("Rock_Medium_1", root, c, Rand(0f, 360f), Rand(1.4f, 2.2f), mats);
+                for (int k = 0; k < 3; k++)
+                {
+                    var p = c + new Vector3(Rand(-1.8f, 1.8f), 0f, Rand(-1.8f, 1.8f));
+                    if (rng.NextDouble() < 0.65) PlaceNature($"Rock_Medium_{rng.Next(2, 4)}", root, p, Rand(0f, 360f), Rand(0.5f, 1.1f), mats);
+                    else PlaceNature("Fern_1", root, p, Rand(0f, 360f), Rand(0.5f, 0.8f), mats);
+                }
+            }
+
+            // ---- Thảm hoa + bụi lẻ trên bãi cỏ trống ----
+            var flowers = FlowerMaterial();
+            var flowerParts = new List<CombineInstance>();
+            var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            for (int i = 0, made = 0; i < 1500 && made < 70; i++)
+            {
+                var p = new Vector3(Rand(-60f, 60f), 0f, Rand(-46f, 62f));
+                if (FieldGap(p) < 1.6f || NearSpecial(p, 0f)) continue;
+                bool inForest = false;
+                foreach (var (q, qr) in clusters) if (Vector3.Distance(q, p) < qr + 1f) { inForest = true; break; }
+                if (inForest) continue;
+                made++;
+                float s = Rand(1.6f, 3.2f);
+                flowerParts.Add(new CombineInstance
+                {
+                    mesh = quad,
+                    transform = Matrix4x4.TRS(p + Vector3.up * (0.04f + made * 0.0004f), Quaternion.Euler(90f, Rand(0f, 360f), 0f), new Vector3(s, s, 1f))
+                });
+                if (made % 3 == 0 && FieldGap(p) > 3f)
+                    PlaceNature("Bush_Common", root, p + new Vector3(Rand(-1f, 1f), 0f, Rand(-1f, 1f)), Rand(0f, 360f), Rand(0.7f, 1.1f), mats);
+            }
+            var flowerMesh = new Mesh { indexFormat = IndexFormat.UInt32 };
+            flowerMesh.CombineMeshes(flowerParts.ToArray(), true, true);
+            flowerMesh.RecalculateBounds();
+            MeshObject("FlowerPatches", flowerMesh, flowers, 0f, root);
+        }
+
+        /// <summary>Đĩa méo nhẹ (hồ nước, nền rừng). alphaIn/alphaOut: alpha tâm và mép (dùng cho vật liệu trong suốt theo màu đỉnh).</summary>
+        static Mesh WobbleDisc(Vector3 c, float r, int segs, System.Random rng, float wobble, float alphaIn, float alphaOut)
+        {
+            var v = new Vector3[segs + 1];
+            var uv = new Vector2[v.Length];
+            var col = new Color[v.Length];
+            var tri = new int[segs * 3];
+            v[0] = new Vector3(c.x, 0f, c.z); uv[0] = WorldUv(v[0]); col[0] = new Color(1f, 1f, 1f, alphaIn);
+            float p1 = (float)rng.NextDouble() * 6.28f, p2 = (float)rng.NextDouble() * 6.28f;
+            for (int i = 0; i < segs; i++)
+            {
+                float a = i * Mathf.PI * 2f / segs;
+                float k = 1f + wobble * (Mathf.Sin(a * 3f + p1) * 0.6f + Mathf.Sin(a * 5f + p2) * 0.4f);
+                v[i + 1] = v[0] + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r * k;
+                uv[i + 1] = WorldUv(v[i + 1]);
+                col[i + 1] = new Color(1f, 1f, 1f, alphaOut);
+                tri[i * 3] = 0; tri[i * 3 + 1] = i + 1; tri[i * 3 + 2] = (i + 1) % segs + 1;
+            }
+            return Finish(new Mesh { vertices = v, uv = uv, colors = col, triangles = tri });
+        }
+
+        /// <summary>Vành méo nhẹ từ rIn tới rOut, alpha mép trong alphaIn, mép ngoài 0 (rIn = 0 thành đĩa mờ dần ra mép).</summary>
+        static Mesh WobbleRing(Vector3 c, float rIn, float rOut, int segs, System.Random rng, float alphaIn)
+        {
+            if (rIn <= 0.01f)
+            {
+                // Đĩa: tâm đậm, giữ đậm tới 60% bán kính rồi mờ ra mép
+                var v = new Vector3[segs * 2 + 1];
+                var uv = new Vector2[v.Length];
+                var col = new Color[v.Length];
+                var tri = new int[segs * 9];
+                var center = new Vector3(c.x, 0f, c.z);
+                v[0] = center; uv[0] = WorldUv(center); col[0] = new Color(1f, 1f, 1f, alphaIn);
+                float p1 = (float)rng.NextDouble() * 6.28f;
+                for (int i = 0; i < segs; i++)
+                {
+                    float a = i * Mathf.PI * 2f / segs;
+                    float k = 1f + 0.12f * Mathf.Sin(a * 4f + p1);
+                    var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    v[1 + i * 2] = center + dir * rOut * 0.6f * k;
+                    v[2 + i * 2] = center + dir * rOut * k;
+                    uv[1 + i * 2] = WorldUv(v[1 + i * 2]); uv[2 + i * 2] = WorldUv(v[2 + i * 2]);
+                    col[1 + i * 2] = new Color(1f, 1f, 1f, alphaIn);
+                    col[2 + i * 2] = new Color(1f, 1f, 1f, 0f);
+                    int n = (i + 1) % segs, t = i * 9;
+                    int ai = 1 + i * 2, ao = 2 + i * 2, bi = 1 + n * 2, bo = 2 + n * 2;
+                    tri[t] = 0; tri[t + 1] = ai; tri[t + 2] = bi;
+                    tri[t + 3] = ai; tri[t + 4] = ao; tri[t + 5] = bi;
+                    tri[t + 6] = bi; tri[t + 7] = ao; tri[t + 8] = bo;
+                }
+                return Finish(new Mesh { vertices = v, uv = uv, colors = col, triangles = tri });
+            }
+            var m = RingFadeMesh(c, rIn, rOut, segs, alphaIn);
+            return m;
+        }
+
+        static Material WaterMaterial()
+        {
+            var tex = SavePainted("Painted_Water", Recolor(ReadPng($"{Watercolor}/Water_03.png"), Hex("#6DB8A8"), 1.2f), false);
+            var m = LaneMaterial("Scenery_Water", tex, null, 0.88f);
+            return m;
+        }
+
+        /// <summary>Thảm hoa nhỏ vẽ tay (trắng, vàng, hồng, tím nhạt; không dùng xanh dương/đỏ tươi của phe), cắt alpha.</summary>
+        static Material FlowerMaterial()
+        {
+            const int N = 256;
+            var px = new Color[N * N];
+            var rng = new System.Random(77);
+            Color[] petals = { Hex("#FFFFFF"), Hex("#FFE27A"), Hex("#F7A8C4"), Hex("#D9B8F0"), Hex("#FFF3C4") };
+            for (int i = 0; i < 46; i++)
+            {
+                float cx = (float)rng.NextDouble(), cy = (float)rng.NextDouble();
+                float dx = cx - 0.5f, dy = cy - 0.5f;
+                if (dx * dx + dy * dy > 0.17f) continue;                 // gom thành cụm tròn
+                Color pc = petals[rng.Next(petals.Length)];
+                float r = 0.018f + 0.016f * (float)rng.NextDouble();
+                for (int p = 0; p < 5; p++)
+                {
+                    float a = p * Mathf.PI * 2f / 5f + (float)rng.NextDouble();
+                    Dot(px, N, cx + Mathf.Cos(a) * r, cy + Mathf.Sin(a) * r, r * 0.85f, pc);
+                }
+                Dot(px, N, cx, cy, r * 0.55f, Hex("#F2B33D"));
+            }
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true);
+            tex.SetPixels(px);
+            tex.Apply();
+            var saved = SavePainted("Painted_Flowers", tex, false);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(saved));
+            if (imp != null && (imp.wrapMode != TextureWrapMode.Clamp || !imp.alphaIsTransparency))
+            {
+                imp.wrapMode = TextureWrapMode.Clamp;
+                imp.alphaIsTransparency = true;
+                imp.SaveAndReimport();
+            }
+            var m = LaneMaterial("Scenery_Flowers", saved, null, 0.1f);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static void Dot(Color[] px, int n, float cx, float cy, float r, Color c)
+        {
+            int x0 = Mathf.FloorToInt((cx - r) * n), x1 = Mathf.CeilToInt((cx + r) * n);
+            int y0 = Mathf.FloorToInt((cy - r) * n), y1 = Mathf.CeilToInt((cy + r) * n);
+            for (int y = Mathf.Max(0, y0); y <= Mathf.Min(n - 1, y1); y++)
+                for (int x = Mathf.Max(0, x0); x <= Mathf.Min(n - 1, x1); x++)
+                {
+                    float d = Vector2.Distance(new Vector2((x + 0.5f) / n, (y + 0.5f) / n), new Vector2(cx, cy));
+                    if (d <= r) px[y * n + x] = new Color(c.r, c.g, c.b, 1f);
+                }
         }
     }
 }
