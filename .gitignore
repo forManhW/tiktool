@@ -4,7 +4,7 @@ server-test.out
 server-test.err
 
 release/
-vendor/
+/vendor/
 
 # Dữ liệu riêng trên máy (người xem, phiên live, log): không đẩy lên repo
 data/sessions.json
