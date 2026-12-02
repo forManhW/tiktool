@@ -1,0 +1,8 @@
+﻿Mức,Hiệu ứng,Máu,Tồn tại (giây),Sát thương lên lâu đài,Nhịp (giây),Tối đa lên lâu đài / lần,% lâu đài (1000 máu),Sát thương lên xe/robot địch,Vai trò
+0,Tim tiếp sức,,5,,,,,,+5% sát thương cả phe (tối đa +100%)
+1,Lính,170,,5,0.8,,,,Số đông phá lâu đài
+3,Siêu Chiến Binh,170,,15,0.8,,,,Mũi nhọn của phe; mạnh x5
+4,Robot khổng lồ,1200,20,25,1.6,310,=G5/1000,90,Săn xe tăng/robot địch bằng laze
+5,Sấm sét,,,30,,30,=G6/1000,,Dọn ~5 lính địch mỗi đợt
+6,Xe tăng,600,20,20,1.6,250,=G7/1000,70,Khống chế giữa sân từ xa (tầm 14m)
+7,Mưa thiên thạch,,,22,,200,=G8/1000,250,Xóa xe tăng/robot địch
