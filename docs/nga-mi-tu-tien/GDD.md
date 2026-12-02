@@ -11,7 +11,7 @@ Màn hình livestream là một **tông môn tu tiên**. Người xem thả tim,
 | Nhóm | Họ muốn gì | Game đáp lại bằng |
 | --- | --- | --- |
 | **Người thả tim** (không tiêu tiền) | Có mặt, thấy mình tiến bộ | Thả tim là có chỗ ngồi ngay. 30 tu vi là lên Luyện Khí tầng 2, có câu chúc mừng |
-| **Người tặng quà đều đặn** | Leo cảnh giới, đổi trang phục | 46 cảnh giới, 10 bộ trang phục, thanh tiến độ trên đầu |
+| **Người tặng quà đều đặn** | Leo cảnh giới, đổi trang phục | 10 đại cảnh giới (42 bậc), 10 bộ trang phục, thanh tiến độ trên đầu |
 | **Người tặng lớn** | Địa vị | Ghế Chưởng môn, Hộ pháp, giọng đọc tên khi đột phá đại cảnh giới |
 | **Cả phòng** | Có việc chung để làm | Tỉ thí 2 phe, đánh rồng, giải cứu người tẩu hỏa, hộ pháp lôi kiếp |
 | **Streamer** | Không phải điều khiển gì | Chu kỳ sự kiện tự chạy, giọng đọc tự dẫn |
@@ -33,7 +33,7 @@ Màn hình livestream là một **tông môn tu tiên**. Người xem thả tim,
 
 ## 5. Bảng cảnh giới
 
-46 cảnh giới. Bảng đầy đủ ở `Game/NgaMi_TuTien/README.md`.
+10 đại cảnh giới, 42 bậc. Bảng đầy đủ ở `Game/NgaMi_TuTien/README.md`. Phân tích cân bằng: [CAN_BANG_GAME.md](CAN_BANG_GAME.md).
 
 | Mốc | Tu vi | ≈ Xu quà (1 xu = 50 tu vi) |
 | --- | ---: | ---: |

@@ -23,11 +23,11 @@ TikTool nhận sự kiện từ TikTok LIVE, đổi thành lệnh theo cài đ�
 
 Màn hình live là một tông môn tu tiên. Người xem thả tim, tặng quà để vào tông môn, tích tu vi, lên cảnh giới và đổi trang phục. Người tu vi cao nhất ngồi ghế Chưởng môn.
 
-- 46 cảnh giới, 10 bộ trang phục. Có tỉ thí 2 phe, đánh rồng, nuôi pet, độ kiếp.
+- 10 đại cảnh giới (42 bậc), 10 bộ trang phục. Có tỉ thí 2 phe, đánh rồng, nuôi pet, độ kiếp.
 - **Đã live thật:** thường 10–20 người xem cùng lúc, có người lên tới cảnh giới cuối (Chân Tiên).
 - **Sửa theo người xem:** họ muốn có thời gian nuôi pet, nên tôi kéo thời gian lưu điểm từ 1 lên 2 tuần.
 
-[Tài liệu thiết kế](docs/nga-mi-tu-tien/GDD.md) · [Nhật ký chỉnh sửa](docs/nga-mi-tu-tien/NHAT_KY_THIET_KE.md)
+[Tài liệu thiết kế](docs/nga-mi-tu-tien/GDD.md) · [Nhật ký chỉnh sửa](docs/nga-mi-tu-tien/NHAT_KY_THIET_KE.md) · [Bảng cân bằng game](docs/nga-mi-tu-tien/CAN_BANG_GAME.md)
 
 ### Đấu Trường · đang làm
 
@@ -36,7 +36,7 @@ Người xem vào một đảo bay, nhân vật tự đấm nhau. Hết máu ho�
 - 3D, chạy trên trình duyệt (Three.js).
 - Đã giảm lực văng một nửa: bản đầu vừa đánh nhau đã bay khỏi đảo, chưa kịp có pha giao tranh nào.
 
-[Tài liệu thiết kế](docs/dau-truong/GDD.md)
+[Tài liệu thiết kế](docs/dau-truong/GDD.md) · [Bảng cân bằng game](docs/dau-truong/CAN_BANG_GAME.md)
 
 ### Đại Chiến Xanh Đỏ · đang làm
 
@@ -57,7 +57,7 @@ Streamer xếp tháp bánh cưới 100 tầng. Người xem chia hai phe: phe Gi
 
 - Unity 3D. Là phiên bản thứ 4 của cùng ý tưởng "Xây vs Phá", mỗi bản sửa một điểm chưa ổn của bản trước.
 
-[Tài liệu thiết kế](docs/xay-vs-pha/GDD.md) · [Nhật ký qua 4 phiên bản](docs/xay-vs-pha/NHAT_KY_THIET_KE.md)
+[Tài liệu thiết kế](docs/xay-vs-pha/GDD.md) · [Nhật ký qua 4 phiên bản](docs/xay-vs-pha/NHAT_KY_THIET_KE.md) · [Bảng cân bằng game](docs/xay-vs-pha/CAN_BANG_GAME.md)
 
 > Ảnh Đại Chiến và Bánh Cưới là ảnh quảng bá. Video chơi thật sẽ cập nhật sau.
 

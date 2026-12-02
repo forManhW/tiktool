@@ -8,16 +8,16 @@ Game tu tiên tương tác cho TikTok LIVE, chạy trong TikTool. Người xem t
 
 ## Bảng tu vi lên cấp
 
-Tu vi là **tổng tích lũy trong tuần** (reset 0h thứ Hai). Đạt mốc là lên cấp ngay, không bao giờ tụt cấp do tu luyện; chỉ bị đánh (rồng, tẩu hỏa, tỉ thí) mới có thể tụt.
+Tu vi là **tổng tích lũy trong kỳ 2 tuần** (reset 0h thứ Hai đầu kỳ mới, linh thú reset cùng). Đạt mốc là lên cấp ngay, không bao giờ tụt cấp do tu luyện; chỉ bị đánh (rồng, tẩu hỏa, tỉ thí) mới có thể tụt.
 
 10 đại cảnh giới, mỗi cảnh giới 1 bộ trang phục:
 - **Luyện Khí**: 9 tầng.
 - **Trúc Cơ → Độ Kiếp** (8 cảnh giới): mỗi cảnh giới 4 tiểu cảnh: Sơ kỳ, Trung kỳ, Hậu kỳ, Đại viên mãn.
 - **Chân Tiên**: cấp cuối, 1 bậc.
 
-Tổng cộng 46 bậc.
+Tổng cộng 42 bậc.
 
-Hai cột cuối quy đổi theo **mapping gợi ý** trong TikTool: 100 tim = 100 tu vi (1 tim ≈ 1 tu vi), Rose (1 xu) = 50 tu vi. Mapping thật anh đặt bao nhiêu thì tính theo số đó.
+Hai cột cuối quy đổi theo **mapping gợi ý** trong TikTool: 100 tim = 100 tu vi (1 tim ≈ 1 tu vi), Rose (1 xu) = 50 tu vi. Mapping thật streamer đặt bao nhiêu thì tính theo số đó.
 
 | Cảnh giới | Tu vi tích lũy | Cần thêm từ bậc trước | ≈ Số tim | ≈ Số Rose |
 |---|---:|---:|---:|---:|
