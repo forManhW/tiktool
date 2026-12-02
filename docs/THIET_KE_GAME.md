@@ -9,7 +9,7 @@ TikTool đưa quà, tim và bình luận từ TikTok LIVE vào game. Tất cả 
 | Game | Thể loại | Trạng thái | Tài liệu |
 | --- | --- | --- | --- |
 | **Nga Mi Tu Tiên** | Tu tiên, leo cảnh giới, sự kiện cộng đồng | **Đã live thật** (10–20 người xem cùng lúc, có người lên tới cảnh giới cuối) | [GDD](nga-mi-tu-tien/GDD.md) · [Nhật ký](nga-mi-tu-tien/NHAT_KY_THIET_KE.md) |
-| **Đại Chiến Xanh Đỏ** | Hai phe đánh nhau, phá lâu đài (Unity 3D) | Chạy thử, chưa live | [GDD](dai-chien-xanh-do/GDD.md) · [Nhật ký](dai-chien-xanh-do/NHAT_KY_THIET_KE.md) |
+| **Đại Chiến Xanh Đỏ** | Hai phe đánh nhau, phá lâu đài (Unity 3D) | Chạy thử, chưa live | [GDD](dai-chien-xanh-do/GDD.md) · [Nhật ký](dai-chien-xanh-do/NHAT_KY_THIET_KE.md) · [Bảng cân bằng quà](dai-chien-xanh-do/CAN_BANG_QUA.md) |
 | **Bánh Cưới 100 Tầng** và 3 bản thử Xây vs Phá | Kéo co xây / phá tháp (Unity 3D + web) | Bánh Cưới đang làm, chưa live | [GDD](xay-vs-pha/GDD.md) · [Nhật ký](xay-vs-pha/NHAT_KY_THIET_KE.md) |
 | **Đấu Trường** | Đấu trường đẩy văng (Three.js) | Đang làm | [GDD](dau-truong/GDD.md) |
 

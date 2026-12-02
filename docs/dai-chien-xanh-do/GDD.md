@@ -57,6 +57,8 @@ Game chỉ đưa ra **hàm**. Streamer tự gắn quà nào vào hàm nào trong
 
 ## 6. Số liệu cân bằng (từ code)
 
+Bảng đầy đủ, có so sánh hiệu quả theo giá và quà lớn đấu nhau: [CAN_BANG_QUA.md](CAN_BANG_QUA.md) (kèm file [CSV](can_bang_qua.csv) mở bằng Excel / Google Sheets).
+
 ### Lính
 
 | Thông số | Lính thường | Siêu Chiến Binh |

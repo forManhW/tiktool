@@ -47,7 +47,7 @@ Hai phe Xanh và Đỏ đánh nhau không ngừng, phe nào bị phá lâu đài
 - Unity 3D, phong cách đồ chơi nhựa.
 - Chỉnh để quà lớn đổi được thế trận nhưng không thắng ván ngay, người tặng quà nhỏ vẫn có vai trò.
 
-[Tài liệu thiết kế](docs/dai-chien-xanh-do/GDD.md) · [Nhật ký chỉnh sửa](docs/dai-chien-xanh-do/NHAT_KY_THIET_KE.md)
+[Tài liệu thiết kế](docs/dai-chien-xanh-do/GDD.md) · [Nhật ký chỉnh sửa](docs/dai-chien-xanh-do/NHAT_KY_THIET_KE.md) · [Bảng cân bằng 7 mức quà](docs/dai-chien-xanh-do/CAN_BANG_QUA.md)
 
 ### Bánh Cưới 100 Tầng · đang làm
 
