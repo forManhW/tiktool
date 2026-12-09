@@ -1,0 +1,207 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa3ad799e325f5c47aa9703c55de4ee6, type: 3}
+  m_Name: GameAssets
+  m_EditorClassIdentifier: Assembly-CSharp::DauTruong.GameAssets
+  fighters:
+  - {fileID: 8771091787928289351, guid: 66eae91f8800f7d42ae2b70564d453ff, type: 3}
+  - {fileID: 8771091787928289351, guid: 5e350a4a4d59ad54a9d36bfa7b7e7122, type: 3}
+  - {fileID: 8771091787928289351, guid: c9dfd7a952a97b340a8606ec462fda68, type: 3}
+  - {fileID: 8771091787928289351, guid: d3cc7676e2289d54b88d622609992508, type: 3}
+  - {fileID: 8771091787928289351, guid: 97878e56cb506da408e1dce279a9734f, type: 3}
+  robots:
+  - {fileID: 919132149155446097, guid: 9e98fe94d1da4054a8d7ba946fce7890, type: 3}
+  - {fileID: 919132149155446097, guid: 1b80d0828de7a1049836c128851b5aa4, type: 3}
+  - {fileID: 919132149155446097, guid: 56f51b1fb2582ba47b5363a657aa4de5, type: 3}
+  - {fileID: 919132149155446097, guid: 5ed50dd617730b64992e4c452a8cf67a, type: 3}
+  robotMats:
+  - {fileID: 2100000, guid: 8df3307f9cee34c4cbd4181ebe8daacf, type: 2}
+  - {fileID: 2100000, guid: 6bc3977636a6d364f96fa03d1738245b, type: 2}
+  - {fileID: 2100000, guid: 9a1ee02579554464f9633dfb7c8c4a1b, type: 2}
+  - {fileID: 2100000, guid: 3bdc95a306162ab48ade657d720f6c65, type: 2}
+  sword: {fileID: -52458559054366938, guid: c514543a16fc9064985cc960f9b96cd0, type: 3}
+  bomber: {fileID: -5831375358097004432, guid: 3a78d2a0093f42c4d86cadf811a5ac6e, type: 3}
+  stormCloud: {fileID: -4037843571602405666, guid: 3f79f125b3139384db09c60bf26c65da, type: 3}
+  lightningBolt: {fileID: 5861069733216532766, guid: 2de766ffabdd18844b48bbf9a23ac133, type: 3}
+  sfxBomb: {fileID: 8300000, guid: 69d3fa063440e2249a9ea494f110df94, type: 3}
+  sfxLightning: {fileID: 8300000, guid: 90cb18738bd0e114a850e7363864c2da, type: 3}
+  sfxRobot: {fileID: 8300000, guid: f59e2b77f2826d348ac7e232cf39958f, type: 3}
+  iceCrystal: {fileID: -293203802875518696, guid: a84523b31e909a54598102d14aec2a20, type: 3}
+  snowflake: {fileID: -293203802875518696, guid: f00a21a7586f01746a4132c1509feec4, type: 3}
+  iceWizard: {fileID: 2242888416370347441, guid: 261991dde58482b499bc4e2af8aa1ddf, type: 3}
+  iceStaff: {fileID: -293203802875518696, guid: 7345938966837874a8825b4413ff0c4c, type: 3}
+  earthOrc: {fileID: 2242888416370347441, guid: f0e9a0263fecca2448e2d0c5a12ad50c, type: 3}
+  props:
+  - name: trees_A_large
+    prefab: {fileID: -1916156544915469587, guid: 98665417e63ec2843970eb02601422c4, type: 3}
+  - name: trees_A_medium
+    prefab: {fileID: -8807144360083789344, guid: 53b7c09d597e75b4cbc1b5f3d1c321d1, type: 3}
+  - name: trees_A_small
+    prefab: {fileID: 2226242412882870744, guid: dd784ccbffa6d2948916703d8dc6d03d, type: 3}
+  - name: trees_B_large
+    prefab: {fileID: 3715021514794436064, guid: bd13a2603d5e9e244b62e208fde9332a, type: 3}
+  - name: trees_B_medium
+    prefab: {fileID: 9169950845290253855, guid: 328025a68bf426240b367d6f858a2d4b, type: 3}
+  - name: trees_B_small
+    prefab: {fileID: 21228684966220534, guid: 8a3c21f6d7e811246b9e6442816675ee, type: 3}
+  - name: tree_single_A
+    prefab: {fileID: 23552134387140343, guid: 667c9f49b6ead5449a973edd665b6589, type: 3}
+  - name: tree_single_B
+    prefab: {fileID: -812318946589786775, guid: bc60157f1b9a94c448fee56cff73bdb0, type: 3}
+  - name: rock_single_A
+    prefab: {fileID: 3738514829280977986, guid: 4f436965d9e276a458db37741c3ef714, type: 3}
+  - name: rock_single_B
+    prefab: {fileID: -1187331337470702701, guid: 272448537c167864e85f9ce0dc56eefc, type: 3}
+  - name: rock_single_C
+    prefab: {fileID: 579299464381775091, guid: 9af6c2f2a837b8a41b91a34041308186, type: 3}
+  - name: rock_single_D
+    prefab: {fileID: 2296835142694735113, guid: 0e9d374e14b00cd48a3c5b0fdce18e52, type: 3}
+  - name: rock_single_E
+    prefab: {fileID: -1871475397039266156, guid: cce08c0571f82034db04ccac54908114, type: 3}
+  - name: flag_red
+    prefab: {fileID: -8989263031579333043, guid: 850436cbbe834e044abd78020f442855, type: 3}
+  - name: flag_blue
+    prefab: {fileID: -2108486191955401558, guid: 0c4585c93dc2b1442a16579da00e3087, type: 3}
+  - name: flag_yellow
+    prefab: {fileID: -7558902239181282142, guid: a605dfcf55c791242851c4488d60740f, type: 3}
+  - name: flag_green
+    prefab: {fileID: -2027573080129194895, guid: 0efb4e04630f7924b8853bbe9d1dfe46, type: 3}
+  - name: barrel
+    prefab: {fileID: -4450649491492818884, guid: 6e64e9bd11f51f847840d68e88cd0c60, type: 3}
+  - name: crate_A_big
+    prefab: {fileID: -732845393674309755, guid: 63c9243491ec4134c814ddf967830707, type: 3}
+  - name: weaponrack
+    prefab: {fileID: -2868748305772041957, guid: 1031f6aa5a6f25648810b2638f683dd6, type: 3}
+  - name: target
+    prefab: {fileID: -4546113203989503706, guid: ec8c61d7ee7e61044b067caa5589de07, type: 3}
+  - name: tent
+    prefab: {fileID: 2985118454024182385, guid: e46cdb5afbafdc7418f6eee81d788440, type: 3}
+  - name: sack
+    prefab: {fileID: 1047446658023800588, guid: 2ee0ed40b4fe1ee4a99d1c60daf5a460, type: 3}
+  - name: building_windmill_red
+    prefab: {fileID: 8456054441382794948, guid: dfa486c45d1fc454cb9e43b91448f04b, type: 3}
+  - name: building_tower_A_blue
+    prefab: {fileID: 6123425252459827823, guid: af9b2d105064e514393f2971e4e144ab, type: 3}
+  - name: building_home_A_red
+    prefab: {fileID: -3706524614997621003, guid: 847ebe56f7111944bbedc3b42e89bfab, type: 3}
+  - name: building_home_B_yellow
+    prefab: {fileID: -1310995232177408736, guid: 72a907c47f0818244b181cd40e93fcdf, type: 3}
+  - name: fence_wood_straight
+    prefab: {fileID: -3630733701361598219, guid: 3b302b0159132884880e8a03a3ed38dc, type: 3}
+  font: {fileID: 11400000, guid: b8cdc18109f5e134988a0291fd93abab, type: 2}
+  fontOutline: {fileID: 2100000, guid: a0cc205585966c1488384aaf6c570eeb, type: 2}
+  fx: {fileID: 2100000, guid: 0f956b49548452a47b6fd28499a4e183, type: 2}
+  smoke: {fileID: 2100000, guid: 5579a02fa528a2f44b529c07aaa8c76c, type: 2}
+  shield: {fileID: 2100000, guid: 95d4cd814390296479f2b22d7a4292bb, type: 2}
+  ice: {fileID: 2100000, guid: f9f0388a8a06b6c48a121d9a136d3cd8, type: 2}
+  bomb: {fileID: 2100000, guid: a23eea5aa70f3554fbba223ca72d9d88, type: 2}
+  fuse: {fileID: 2100000, guid: e0abd93702082f948a4f17156ed29d4d, type: 2}
+  pixelFx:
+  - name: cartoon_pow
+    material: {fileID: 2100000, guid: f587c28de7a0afe458fa21b3d49ead15, type: 2}
+    cols: 5
+    rows: 1
+    frames: 1
+    fps: 24
+    aspect: 1
+  - name: confetti
+    material: {fileID: 2100000, guid: 5627facbc08bc63489c4adcac435b1e3, type: 2}
+    cols: 7
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  - name: crit_hit
+    material: {fileID: 2100000, guid: c60ba130e20754a4a9a435cb45db4a52, type: 2}
+    cols: 4
+    rows: 1
+    frames: 1
+    fps: 24
+    aspect: 1
+  - name: double_slash
+    material: {fileID: 2100000, guid: eee8d5f76196e094a9172731c1649fbe, type: 2}
+    cols: 4
+    rows: 1
+    frames: 1
+    fps: 24
+    aspect: 1
+  - name: fire_ring
+    material: {fileID: 2100000, guid: b5937c963c967f3498b71ce718527b0f, type: 2}
+    cols: 6
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  - name: frost_nova
+    material: {fileID: 2100000, guid: 16383ef333d91cf44a9b5c186e0b845c, type: 2}
+    cols: 6
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  - name: grenade
+    material: {fileID: 2100000, guid: 1154d1b7a0f27284780abb16e5e1268b, type: 2}
+    cols: 8
+    rows: 1
+    frames: 1
+    fps: 18
+    aspect: 1
+  - name: ground_slam
+    material: {fileID: 2100000, guid: 76f3ede0d4528524a888835e215d4689, type: 2}
+    cols: 6
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  - name: heal
+    material: {fileID: 2100000, guid: 090b37e621228414db8c191b95977488, type: 2}
+    cols: 8
+    rows: 1
+    frames: 1
+    fps: 24
+    aspect: 1
+  - name: heal_aoe
+    material: {fileID: 2100000, guid: b602e198268fa1a46b0acb8e00a6a5c6, type: 2}
+    cols: 5
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  - name: hit_spark
+    material: {fileID: 2100000, guid: cea4b31ca3711ef4abe046a6f286b16f, type: 2}
+    cols: 3
+    rows: 1
+    frames: 1
+    fps: 24
+    aspect: 1
+  - name: holy_pillar
+    material: {fileID: 2100000, guid: 3ecbc59c267aaae4a91bd10386fc688e, type: 2}
+    cols: 9
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  - name: ice_shatter
+    material: {fileID: 2100000, guid: ea91aff06f98b8a42991a25b1814d734, type: 2}
+    cols: 5
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  - name: lightning_strike
+    material: {fileID: 2100000, guid: 19798f4dae6f0384dab01127e6bf356d, type: 2}
+    cols: 8
+    rows: 1
+    frames: 1
+    fps: 15
+    aspect: 1
+  introOverlayShader: {fileID: 4800000, guid: 53d6b2e17b5bd3e4f8e6bb42b7056ff8, type: 3}

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Dao_MatDat
+  m_Shader: {fileID: 4800000, guid: 129b16695701cc14ea4a370e0296845f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DirtTex:
+        m_Texture: {fileID: 2800000, guid: 0d0e2db743a8ee94ba82084f43611d4d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 2800000, guid: f44e9305201e1764da7396ec634ac10c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StoneTex:
+        m_Texture: {fileID: 2800000, guid: 2476b3ffb83a8a940a5038e3d12aa2f8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _TexScale: 0.14
+    m_Colors:
+    - _ArenaCenter: {r: 0, g: -0.4, b: 0, a: 0}
+    - _CliffGrass: {r: 0.27999997, g: 0.53999996, b: 0.20999995, a: 1}
+    - _DirtColor: {r: 0.8, g: 0.65999997, b: 0.43999997, a: 1}
+    - _GrassDark: {r: 0.33999997, g: 0.62, b: 0.23999995, a: 1}
+    - _GrassLight: {r: 0.56, g: 0.8, b: 0.33999997, a: 1}
+    - _RingGold: {r: 0.9, g: 0.8, b: 0.56, a: 1}
+    - _SoilColor: {r: 0.53999996, g: 0.37999994, b: 0.24999997, a: 1}
+    - _StoneDark: {r: 0.53999996, g: 0.49, b: 0.40999997, a: 1}
+    - _StoneLight: {r: 0.82, g: 0.78, b: 0.7, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -1,14 +1,13 @@
 {
   "id": "dau-truong",
   "name": "Đấu Trường",
-  "version": "0.2.0",
-  "launch": { "type": "web", "url": "http://127.0.0.1:3090/game/DauTruong/" },
+  "version": "1.0.0",
+  "launch": { "type": "native", "exe": "Build/DauTruong.exe" },
   "connection": { "transport": "websocket", "port": 8765 },
   "window": { "width": 1080, "height": 1080 },
   "triggers": ["gift", "like", "comment", "follow", "share"],
   "liveEvents": [],
   "actions": [
-    { "id": "join", "name": "Vào đảo", "parameters": {} },
     {
       "id": "heal",
       "name": "Hồi máu",
@@ -18,10 +17,10 @@
     { "id": "sword", "name": "Rút kiếm", "parameters": { "seconds": { "type": "number", "minimum": 3, "maximum": 120, "step": 1, "label": "Số giây" } } },
     { "id": "giant", "name": "Hóa khổng lồ", "parameters": { "seconds": { "type": "number", "minimum": 3, "maximum": 120, "step": 1, "label": "Số giây" } } },
     { "id": "invincible", "name": "Bất tử", "parameters": { "seconds": { "type": "number", "minimum": 3, "maximum": 60, "step": 1, "label": "Số giây" } } },
-    { "id": "superhero", "name": "Biến hình siêu nhân", "parameters": { "seconds": { "type": "number", "minimum": 3, "maximum": 120, "step": 1, "label": "Số giây" } } },
     { "id": "robot_laser", "name": "Biến hình robot bắn laze", "parameters": { "seconds": { "type": "number", "minimum": 3, "maximum": 120, "step": 1, "label": "Số giây" } } },
     { "id": "spin", "name": "Lốc xoáy", "parameters": { "seconds": { "type": "number", "minimum": 2, "maximum": 30, "step": 1, "label": "Số giây" } } },
     { "id": "fire_fist", "name": "Nắm đấm lửa", "parameters": { "seconds": { "type": "number", "minimum": 3, "maximum": 120, "step": 1, "label": "Số giây" } } },
+    { "id": "ice_fist", "name": "Nắm đấm băng", "parameters": { "seconds": { "type": "number", "minimum": 3, "maximum": 120, "step": 1, "label": "Số giây" } } },
     { "id": "lightning", "name": "Gọi sét", "parameters": { "amount": { "type": "number", "minimum": 1, "maximum": 10, "step": 1, "label": "Số tia sét" } } },
     { "id": "bomb", "name": "Ném bom", "parameters": {} },
     { "id": "shockwave", "name": "Dậm đất", "parameters": {} },
@@ -29,8 +28,6 @@
     { "id": "spawn_bots", "name": "Thả thêm bot", "parameters": { "amount": { "type": "number", "required": true, "minimum": 1, "maximum": 20, "step": 1, "label": "Số bot" } } }
   ],
   "defaultMappings": [
-    { "eventType": "comment", "keywords": ["join", "vao", "đấm"], "matchMode": "contains", "action": "join", "params": {}, "userCooldownMs": 3000, "repeat": "once" },
-    { "eventType": "follow", "action": "join", "params": {}, "repeat": "once" },
     { "eventType": "like", "likeEvery": 20, "likeScope": "user", "action": "heal", "params": { "amount": 10 }, "repeat": "multiply" }
   ]
 }
