@@ -22,6 +22,10 @@ files:
   - "!Game/**/raw/**"
   - "!Game/**/*.md"
   - "!Game/**/package*.json"
+  # File nháp không thuộc game nào: thu thử giọng, video gốc chưa nén, tài liệu Word.
+  - "!Game/thu-giong-vieneu/**"
+  - "!Game/**/Intros_Raw/**"
+  - "!Game/**/*.docx"
   # Game Unity: chỉ đóng gói bản build (.exe), không kéo theo source project Unity.
   - "!Game/**/UnityProject/**"
   - "!Game/**/Build/*_BurstDebugInformation_DoNotShip/**"
