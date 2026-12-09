@@ -85,3 +85,10 @@ a.button{display:inline-flex;align-items:center;text-decoration:none}
 /* Xuất top tuần trên thẻ game */
 .week-export { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .week-export .button { flex: 1; text-align: center; }
+
+/* Kéo thả đổi chỗ dòng mapping */
+.table-head,.mapping-row{grid-template-columns:18px 1fr 1fr 170px}
+.drag-handle{cursor:grab;color:#b4b5ad;font-weight:800;letter-spacing:-3px;user-select:none;text-align:center}
+.drag-handle:hover{color:var(--mint)}
+.mapping-row.dragging{opacity:.45;background:#e6f2eb}
+@media(max-width:760px){.mapping-row{grid-template-columns:18px 1fr}.mapping-row>.asset,.mapping-row>.row-actions{grid-column:2}}

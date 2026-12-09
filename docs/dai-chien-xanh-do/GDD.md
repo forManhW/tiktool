@@ -1,5 +1,6 @@
-# Đại Chiến Xanh Đỏ: tài liệu thiết kế rút gọn
+# Đại Chiến Xanh Đỏ: luật chơi chi tiết
 
+> File chính về luật chơi: mọi luật, con số và ý đồ thiết kế đều ở đây. Lịch sử thay đổi: [NHAT_KY_THIET_KE.md](NHAT_KY_THIET_KE.md).
 > Số liệu lấy từ code tại commit `c1bb7d2` (`GameSettings.cs`, `EffectManager.cs`, `Fighter.cs`, `TeamPower.cs`, `CommandRouter.cs`).
 
 ## 1. Một câu
@@ -55,9 +56,16 @@ Game chỉ đưa ra **hàm**. Streamer tự gắn quà nào vào hàm nào trong
 
 **Nguyên tắc:** quà lớn **thay đổi thế trận** chứ không **kết thúc trận ngay**. Mục 6 có số liệu.
 
-## 6. Số liệu cân bằng (từ code)
+## 6. Số liệu cân bằng
 
-Bảng đầy đủ, có hiệu ứng lớn đấu nhau: [CAN_BANG_GAME.md](CAN_BANG_GAME.md) (kèm file [CSV](can_bang_game.csv) mở bằng Excel / Google Sheets).
+Tải bảng các mức hiệu ứng về mở bằng Excel / Google Sheets: [can_bang_game.csv](can_bang_game.csv).
+
+### Mục tiêu khi cân bằng
+
+1. **Hiệu ứng lớn đổi được thế trận, nhưng không thắng ván ngay.** Không hiệu ứng nào được phá quá 1/3 lâu đài (1000 máu) trong một lần.
+2. **Hiệu ứng càng lớn, vai trò càng chuyển từ "đánh lâu đài" sang "dọn quân và vũ khí địch".** Muốn thắng vẫn cần quân của cả phe.
+3. **Hiệu ứng nhỏ luôn có chỗ đứng.** Lính và Siêu Chiến Binh là thứ duy nhất đứng lại trên sân đủ lâu để phá lâu đài.
+4. **Trận phải biến động.** Lính chết đủ nhanh để sân luôn thay đổi, đủ chậm để người gọi ra kịp thấy tên mình.
 
 ### Lính
 
@@ -75,38 +83,59 @@ Tính ra:
 - **Hai lính đấu tay đôi mất khoảng 13,6 giây** (170 ÷ 12,5 sát thương/giây). Trước đây máu là 300, mất 24 giây, chạy thử thấy sân gần như đứng yên nên đã hạ xuống.
 - **10 lính phá xong một lâu đài trống trong khoảng 16 giây.** Thua hết quân là thua rất nhanh, nên áp lực "vào cứu" là thật.
 
-### Quà lớn đánh lâu đài
+### Các mức hiệu ứng
 
-| Hiệu ứng | Máu | Thời gian | Sát thương lên lâu đài | Tối đa lên lâu đài / lần (ước tính) |
-| --- | --- | --- | --- | --- |
-| Robot | 1200 | 20 giây | 25 / 1,6 giây | ~310 nếu chỉ bắn lâu đài |
-| Xe tăng | 600 | 20 giây | 20 / phát | ~250 |
-| Sấm sét | — | tức thì | 30, chỉ khi địch hết lính | 30 |
-| Thiên thạch | — | tức thì | 22 / viên trong 8m quanh lâu đài | ~200 khi lâu đài trống quân |
+| Mức | Hiệu ứng | Máu | Tồn tại | Sát thương lên lâu đài | Tối đa lên lâu đài / lần | % lâu đài | Sát thương lên xe / robot địch | Vai trò |
+| --- | --- | ---: | --- | --- | ---: | ---: | --- | --- |
+| 0 | Tim tiếp sức | — | 5 giây | — | — | — | — | +5% sát thương cả phe, tối đa +100% |
+| 1 | Lính | 170 | tới khi chết | 5 / cú (0,8 giây) | không giới hạn | — | lính vây đánh | Số đông phá lâu đài |
+| 3 | Siêu Chiến Binh | 170, chịu đòn tốt | tới khi chết | 15 / cú | không giới hạn | — | mạnh x5 | Mũi nhọn của phe |
+| 4 | Robot khổng lồ | 1.200 | 20 giây | 25 / 1,6 giây | ~310 | 31% | 90 / 1,6 giây | Săn xe tăng, robot địch bằng laze |
+| 5 | Sấm sét | — | tức thì | 30, chỉ khi địch hết lính | 30 | 3% | — | Dọn ~5 lính địch mỗi đợt |
+| 6 | Xe tăng | 600 | 20 giây | 20 / phát (1,6 giây) | ~250 | 25% | 70 / phát | Khống chế giữa sân từ xa (tầm 14m) |
+| 7 | Mưa thiên thạch | — | tức thì | 22 / viên trong 8m quanh lâu đài | ~200 | 20% | 250 / viên | Xóa xe tăng, robot địch |
 
-**Nhận xét:** không có quà nào phá được quá 1/3 lâu đài trong một lần. Quà đắt chủ yếu để **dọn quân và xe địch**: thiên thạch trừ 250 / viên vào xe tăng hoặc robot, sấm sét giết 5 lính / đợt. Muốn thắng vẫn cần quân của cả phe.
+**Đọc bảng:** không hiệu ứng nào vượt 1/3 lâu đài. Các mức cao (sấm sét, xe tăng, thiên thạch) gây ít sát thương lên lâu đài hơn robot, nhưng mạnh hơn hẳn khi dọn quân và vũ khí địch.
+
+### Hiệu ứng lớn đấu nhau
+
+| Bên đánh → Bên bị đánh | Sát thương | Thời gian hạ | Kết quả trong 20 giây tồn tại |
+| --- | --- | --- | --- |
+| Robot → Xe tăng (600 máu) | 90 / 1,6 giây | ~11 giây | Robot thắng |
+| Xe tăng → Robot (1.200 máu) | 70 / 1,6 giây | ~27 giây | Xe tăng **không** hạ kịp |
+| Thiên thạch → Xe tăng | 3 viên x 250 = 750 / đợt | 1 đợt | Xe tăng nổ |
+| Thiên thạch → Robot | 3 viên x 250 = 750 / đợt | 2 đợt | Robot còn ~450 máu sau 1 đợt |
+
+**Điểm cần xem lại:** robot (mức 4) đang thắng xe tăng (mức 6) khi đấu tay đôi. Bản cân bằng tiếp theo sẽ thử một trong hai hướng: tăng sát thương xe tăng lên xe/robot địch, hoặc giảm máu robot. Việc này sẽ chốt sau buổi live thử đầu tiên.
 
 ### Sức mạnh phe
 
 Không có cơ chế tự buff phe yếu. Áp đảo là phần thưởng cho phe đang được ủng hộ; muốn lật kèo thì phe yếu phải tự gọi người vào cứu.
-
 
 `sát thương = gốc × (1 + tim tiếp sức) × X2`
 
 - Tim tiếp sức: +5% mỗi đơn vị, tối đa +100%, hết hạn sau 5 giây không có tim mới.
 - X2 Sức Mạnh: ngẫu nhiên mỗi 3–5 phút, kéo dài 30 giây, cho cả hai phe.
 
-### Giới hạn sân
+### Giới hạn sân và sự kiện
 
 | Thông số | Giá trị | Lý do |
 | --- | --- | --- |
-| Tối đa lính | 200 | Giữ khung hình; đầy thì quà lính đổi thành tim tiếp sức, người tặng không mất gì |
+| Tối đa lính trên sân | 200 | Giữ khung hình; đầy thì lệnh gọi lính đổi thành tim tiếp sức |
 | Thảm họa | khi vượt 120 lính | Giết 40% mỗi phe, mỗi phe giữ ít nhất 3, không trừ lâu đài, hồi chiêu 20 giây |
+| X2 Sức Mạnh | ngẫu nhiên mỗi 3–5 phút, 30 giây | Cả hai phe mạnh gấp đôi, tạo cao trào |
+| Phe yếu | **không** có buff tự động | Áp đảo là phần thưởng; phe yếu phải tự gọi người vào cứu |
 | Hiện tên đầy đủ | dưới 40 lính | Đông hơn thì chỉ hiện tên người camera đang theo, người vừa tặng và top 3 |
 
 ### Điểm đóng góp (để chọn MVP)
 
-Số xu thật nếu TikTool gửi kèm. Không có thì tính theo bậc 1–7: **1 / 5 / 20 / 100 / 300 / 1000 / 5000**. Tim, bình luận, follow không tính điểm.
+Tính theo số xu thật nếu TikTool gửi kèm. Không có thì tính theo mức:
+
+| Mức | 1 | 3 | 4 | 5 | 6 | 7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Điểm | 1 | 20 | 100 | 300 | 1.000 | 5.000 |
+
+Không tính điểm cho tim, bình luận, follow.
 
 ## 7. Camera là người dẫn chuyện
 

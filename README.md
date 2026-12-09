@@ -27,16 +27,16 @@ Màn hình live là một tông môn tu tiên. Người xem thả tim, tặng qu
 - **Đã live thật:** thường 10–20 người xem cùng lúc, có người lên tới cảnh giới cuối (Chân Tiên).
 - **Sửa theo người xem:** họ muốn có thời gian nuôi pet, nên tôi kéo thời gian lưu điểm từ 1 lên 2 tuần.
 
-[Tài liệu thiết kế](docs/nga-mi-tu-tien/GDD.md) · [Nhật ký chỉnh sửa](docs/nga-mi-tu-tien/NHAT_KY_THIET_KE.md) · [Bảng cân bằng game](docs/nga-mi-tu-tien/CAN_BANG_GAME.md)
+[Tài liệu thiết kế](docs/nga-mi-tu-tien/GDD.md) · [Nhật ký chỉnh sửa](docs/nga-mi-tu-tien/NHAT_KY_THIET_KE.md)
 
 ### Đấu Trường · đang làm
 
-Người xem vào một đảo bay, nhân vật tự đấm nhau. Hết máu hoặc bị đánh văng khỏi đảo là bị loại, người trụ lại cuối cùng thắng. Quà biến nhân vật thành siêu nhân, robot bắn laze, người khổng lồ...
+Người xem vào một đảo bay, nhân vật tự đấm nhau. Hết máu hoặc bị đánh văng khỏi đảo là bị loại, người trụ lại cuối cùng thắng. Quà biến nhân vật thành robot bắn laze, người khổng lồ, nắm đấm lửa/băng..., hoặc gọi chiêu toàn sân (máy bay ném bom, mây giông, pháp sư băng, quái Orc dậm đất).
 
-- 3D, chạy trên trình duyệt (Three.js).
+- 3D, Unity 6 (đã chuyển từ bản web Three.js).
 - Đã giảm lực văng một nửa: bản đầu vừa đánh nhau đã bay khỏi đảo, chưa kịp có pha giao tranh nào.
 
-[Tài liệu thiết kế](docs/dau-truong/GDD.md) · [Bảng cân bằng game](docs/dau-truong/CAN_BANG_GAME.md)
+[Tài liệu thiết kế](docs/dau-truong/GDD.md) · [Nhật ký thiết kế](docs/dau-truong/NHAT_KY_THIET_KE.md)
 
 ### Đại Chiến Xanh Đỏ · đang làm
 
@@ -47,7 +47,7 @@ Hai phe Xanh và Đỏ đánh nhau không ngừng, phe nào bị phá lâu đài
 - Unity 3D, phong cách đồ chơi nhựa.
 - Chỉnh để quà lớn đổi được thế trận nhưng không thắng ván ngay, người tặng quà nhỏ vẫn có vai trò.
 
-[Tài liệu thiết kế](docs/dai-chien-xanh-do/GDD.md) · [Nhật ký chỉnh sửa](docs/dai-chien-xanh-do/NHAT_KY_THIET_KE.md) · [Bảng cân bằng game](docs/dai-chien-xanh-do/CAN_BANG_GAME.md)
+[Tài liệu thiết kế](docs/dai-chien-xanh-do/GDD.md) · [Nhật ký chỉnh sửa](docs/dai-chien-xanh-do/NHAT_KY_THIET_KE.md)
 
 ### Bánh Cưới 100 Tầng · đang làm
 
@@ -57,7 +57,7 @@ Streamer xếp tháp bánh cưới 100 tầng. Người xem chia hai phe: phe Gi
 
 - Unity 3D. Là phiên bản thứ 4 của cùng ý tưởng "Xây vs Phá", mỗi bản sửa một điểm chưa ổn của bản trước.
 
-[Tài liệu thiết kế](docs/xay-vs-pha/GDD.md) · [Nhật ký qua 4 phiên bản](docs/xay-vs-pha/NHAT_KY_THIET_KE.md) · [Bảng cân bằng game](docs/xay-vs-pha/CAN_BANG_GAME.md)
+[Tài liệu thiết kế](docs/xay-vs-pha/GDD.md) · [Nhật ký qua 4 phiên bản](docs/xay-vs-pha/NHAT_KY_THIET_KE.md)
 
 > Ảnh Đại Chiến và Bánh Cưới là ảnh quảng bá. Video chơi thật sẽ cập nhật sau.
 
@@ -74,7 +74,7 @@ Streamer xếp tháp bánh cưới 100 tầng. Người xem chia hai phe: phe Gi
 
 ## Dành cho lập trình viên
 
-**Công nghệ:** Node.js + Electron (TikTool), Unity 6 + C# (Đại Chiến, Bánh Cưới), JavaScript thuần (Nga Mi), Three.js (Đấu Trường). Game nói chuyện với TikTool qua WebSocket.
+**Công nghệ:** Node.js + Electron (TikTool), Unity 6 + C# (Đại Chiến, Bánh Cưới, Đấu Trường), JavaScript thuần (Nga Mi). Game nói chuyện với TikTool qua WebSocket.
 
 ```
 TikTok LIVE → TikTool (mapping quà → lệnh) → WebSocket → game → trả kết quả và trạng thái về TikTool

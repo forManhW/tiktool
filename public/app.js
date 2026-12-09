@@ -114,6 +114,8 @@ function renderFilter() {
 }
 
 function renderMappings() {
+  if (state.dragId) return; // đang kéo dòng: không vẽ lại giữa chừng
+
   const g = selected();
   renderFilter();
   const rows = state.mappings.filter((m) => state.filter === "all" || m.eventType === state.filter);
@@ -125,7 +127,7 @@ function renderMappings() {
   $$("#mapping-list input").forEach((x) => (keep[x.id || x.dataset.commentFor] = x.value));
   const focusKey = active?.closest?.("#mapping-list") ? active.id || active.dataset.commentFor : null, caret = focusKey ? active.selectionStart : null;
   $("#mapping-list").innerHTML = rows.length
-    ? `<div class="table-head"><span>Sự kiện LIVE</span><span>Effect game</span><span><input id="test-viewer" class="test-viewer" value="${esc(testViewer())}" placeholder="Người xem test" title="Tên người xem dùng khi bấm Test"></span></div>${rows.map((r) => `<article class="mapping-row ${r.enabled === false ? "disabled" : ""}"><div class="asset">${pic(r.eventType === "gift" ? r.giftImage : "", TRIGGERS[r.eventType]?.icon || "✦")}<strong><span class="trigger-badge">${esc(TRIGGERS[r.eventType]?.label || r.eventType)}</span>${esc(triggerTitle(r))}</strong>${r.eventType === "comment" && r.matchMode === "any" ? `<input class="row-comment" data-comment-for="${esc(r.id)}" placeholder="Nhập comment rồi bấm Test">` : `<small>${esc(triggerDetail(r))}</small>`}</div><div class="asset">${pic(r.effectImage, "◌")}<strong>${esc(g?.actions.find((a) => a.id === r.action)?.name || r.action)}</strong><small>${esc(params(r) || "Không có tham số")}${r.repeat === "once" ? " · chạy 1 lần" : ""} · cooldown ${r.cooldownMs}ms${r.userCooldownMs ? ` / người ${r.userCooldownMs}ms` : ""}${r.enabled === false ? " · đang tắt" : ""}</small></div><div class="row-actions"><button data-test="${esc(r.id)}">Test</button><button data-edit="${esc(r.id)}">Sửa</button><button data-delete="${esc(r.id)}">Xóa</button></div></article>`).join("")}`
+    ? `<div class="table-head"><span></span><span>Sự kiện LIVE</span><span>Effect game</span><span><input id="test-viewer" class="test-viewer" value="${esc(testViewer())}" placeholder="Người xem test" title="Tên người xem dùng khi bấm Test"></span></div>${rows.map((r) => `<article class="mapping-row ${r.enabled === false ? "disabled" : ""}" data-row="${esc(r.id)}"><span class="drag-handle" draggable="true" title="Kéo để đổi chỗ">⋮⋮</span><div class="asset">${pic(r.eventType === "gift" ? r.giftImage : "", TRIGGERS[r.eventType]?.icon || "✦")}<strong><span class="trigger-badge">${esc(TRIGGERS[r.eventType]?.label || r.eventType)}</span>${esc(triggerTitle(r))}</strong>${r.eventType === "comment" && r.matchMode === "any" ? `<input class="row-comment" data-comment-for="${esc(r.id)}" placeholder="Nhập comment rồi bấm Test">` : `<small>${esc(triggerDetail(r))}</small>`}</div><div class="asset">${pic(r.effectImage, "◌")}<strong>${esc(g?.actions.find((a) => a.id === r.action)?.name || r.action)}</strong><small>${esc(params(r) || "Không có tham số")}${r.repeat === "once" ? " · chạy 1 lần" : ""} · cooldown ${r.cooldownMs}ms${r.userCooldownMs ? ` / người ${r.userCooldownMs}ms` : ""}${r.enabled === false ? " · đang tắt" : ""}</small></div><div class="row-actions"><button data-test="${esc(r.id)}">Test</button><button data-edit="${esc(r.id)}">Sửa</button><button data-delete="${esc(r.id)}">Xóa</button></div></article>`).join("")}`
     : '<div class="empty-panel">Chưa có mapping cho mục này.</div>';
   $$("#mapping-list input").forEach((x) => {
     const key = x.id || x.dataset.commentFor;
@@ -138,6 +140,45 @@ function renderMappings() {
   if (viewer) viewer.oninput = () => { try { localStorage.setItem("tiktool.testViewer", viewer.value.trim()); } catch {} };
   $$("#mapping-list [data-edit]").forEach((b) => (b.onclick = () => openEditor(b.dataset.edit)));
   $$("#mapping-list [data-delete]").forEach((b) => (b.onclick = () => removeMapping(b.dataset.delete)));
+  bindRowDrag();
+}
+
+/* Kéo thả dòng mapping để đổi chỗ (giữ ở tay nắm ⋮⋮ bên trái); thả xong lưu thứ tự mới. */
+function bindRowDrag() {
+  const list = $("#mapping-list");
+  $$("#mapping-list .drag-handle").forEach((h) => {
+    const row = h.closest(".mapping-row");
+    h.ondragstart = (e) => { state.dragId = row.dataset.row; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", state.dragId); e.dataTransfer.setDragImage(row, 20, 20); };
+    h.ondragend = () => { row.classList.remove("dragging"); finishRowDrag(); };
+  });
+  list.ondragover = (e) => {
+    if (!state.dragId) return;
+    e.preventDefault();
+    const dragged = list.querySelector(".mapping-row.dragging"), over = e.target.closest?.(".mapping-row");
+    if (!dragged || !over || over === dragged) return;
+    const box = over.getBoundingClientRect();
+    over.parentNode.insertBefore(dragged, e.clientY < box.top + box.height / 2 ? over : over.nextSibling);
+  };
+  list.ondrop = (e) => e.preventDefault();
+}
+
+async function finishRowDrag() {
+  if (!state.dragId) return;
+  state.dragId = null;
+  const visible = $$("#mapping-list .mapping-row").map((x) => x.dataset.row), wanted = new Set(visible);
+  const byId = new Map(state.mappings.map((m) => [m.id, m]));
+  let k = 0;
+  const next = state.mappings.map((m) => (wanted.has(m.id) ? byId.get(visible[k++]) : m));
+  if (next.every((m, i) => m === state.mappings[i])) return renderMappings();
+  state.mappings = next;
+  renderMappings();
+  try { await api("/api/mappings/order", { method: "PUT", body: JSON.stringify({ ids: next.map((m) => m.id) }) }); }
+  catch (e) {
+    // server cũ (mở từ trước khi có chức năng này) không biết đường dẫn lưu thứ tự
+    notice(e.message === "Not found" ? "TikTool đang chạy bản cũ chưa lưu được thứ tự. Tắt hẳn TikTool rồi mở lại." : e.message, "error");
+    await loadMappings();
+    renderMappings();
+  }
 }
 
 function renderLogs(entries) {
