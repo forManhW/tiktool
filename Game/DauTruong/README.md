@@ -21,7 +21,7 @@ Game chạy native từ TikTool (`manifest.json` → `Build/DauTruong.exe`). Gam
 | `robot_laser` | Vòng triệu hồi xanh dưới chân, cột sáng rọi xuống, robot 3D rơi từ trời đáp đất rồi biến hình (4 mẫu Quaternius Mech, không dùng video), bắn laze xuyên hàng | `seconds` (gợi ý 20) |
 | `spin` | Lốc xoáy: xoay tròn quét trúng mọi người xung quanh | `seconds` (gợi ý 6) |
 | `fire_fist` | Nắm đấm lửa: đấm mạnh hơn, người bị đấm bốc cháy 3 giây (vòng lửa bao quanh người) và mất máu từ từ | `seconds` (gợi ý 15) |
-| `ice_fist` | Nắm đấm băng: đấm trúng ai thì người đó bị đóng băng 1,6 giây (tan băng xong được miễn 2,2 giây để không bị khóa mãi). Cộng dồn được với lửa, kiếm, lốc xoáy | `seconds` (gợi ý 15) |
+| `ice_fist` | Nắm đấm băng: cú nào trúng cũng đóng băng người bị đấm 1,6 giây, không có thời gian miễn (vừa tan mà bị đấm tiếp là băng lại ngay). Cộng dồn được với lửa, kiếm, lốc xoáy | `seconds` (gợi ý 15) |
 | `lightning` | 3 đám mây giông 3D sà xuống trên đảo, giáng 8–10 tia sét vàng xuống người chơi và rải khắp sân (không dùng video) | `amount` = số tia (TikTool cho chọn 1–10; dưới 8 game vẫn giáng 8) |
 | `bomb` | Tốp 3 máy bay 2 tầng (mô hình 3D, không dùng video) bay ngang qua đảo, thả 7 quả bom rải khắp sân, quả đầu vào chỗ đông người nhất | |
 | `shockwave` | Quái Orc 3D khổng lồ cầm chùy trồi lên ở mép đảo, nhảy vọt rồi nện chùy xuống đúng lúc dậm đất (tiếng phát từ video cũ, không hiện hình). Dậm đất: nhảy lên tụ lực, đáp khụy gối đấm nứt mặt đất (vết nứt màu đất, nằm sát mặt sân) đẩy văng xung quanh | |

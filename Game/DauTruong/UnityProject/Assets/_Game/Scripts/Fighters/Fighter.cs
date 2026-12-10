@@ -36,6 +36,10 @@ namespace DauTruong
         public string State = "out";
         public float Hp, MaxHp;
         float targetScale = 1f;
+        // Phóng to riêng phần nhìn khi có hiệu ứng chiến đấu (x1,3) để dễ thấy trên live; tầm đánh, mép đảo vẫn tính theo cỡ gốc.
+        const float CombatBoost = 1.3f;
+        float baseScale = 1f, boost = 1f;
+        public float GScale => baseScale;
         public float Yaw;
         float tiltX, tiltZ;
 
@@ -151,6 +155,90 @@ namespace DauTruong
                 f.localScale = new Vector3(wide, tall, wide);
             }
         }
+        // ---------- Hào quang "vận khí" bao quanh người đang có hiệu ứng chiến đấu ----------
+        // Vỏ trứng mờ ôm quanh người, vệt sáng chạy ngược lên trên như khí bốc; chỉ vẽ nửa vỏ phía sau (cull mặt trước)
+        // nên không phủ màu lên chính nhân vật. Màu theo hiệu ứng nổi bật nhất.
+        GameObject kiAura;
+        Material kiMat;
+        float kiShow, kiSpark;
+        string kiKey;
+        static Mesh kiMesh;
+
+        static Mesh KiMesh()
+        {
+            if (kiMesh != null) return kiMesh;
+            const int Seg = 24;
+            float[] ys = { 0f, 0.10f, 0.32f, 0.58f, 0.84f, 1f };
+            float[] rs = { 0.40f, 0.58f, 0.70f, 0.66f, 0.48f, 0.16f };
+            float[] al = { 0.35f, 0.85f, 1f, 0.95f, 0.6f, 0f };
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var cols = new System.Collections.Generic.List<Color>();
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            var tris = new System.Collections.Generic.List<int>();
+            for (int r = 0; r < ys.Length; r++)
+                for (int i = 0; i <= Seg; i++)
+                {
+                    float a = i * Mathf.PI * 2f / Seg;
+                    verts.Add(new Vector3(Mathf.Cos(a) * rs[r], ys[r], Mathf.Sin(a) * rs[r]));
+                    cols.Add(new Color(1f, 1f, 1f, al[r]));
+                    uvs.Add(new Vector2(i / (float)Seg * 3f, ys[r]));
+                }
+            int row = Seg + 1;
+            for (int r = 0; r < ys.Length - 1; r++)
+                for (int i = 0; i < Seg; i++)
+                {
+                    int a = r * row + i, b = a + 1, c = a + row, d = c + 1;
+                    tris.Add(a); tris.Add(c); tris.Add(b);
+                    tris.Add(b); tris.Add(c); tris.Add(d);
+                }
+            kiMesh = new Mesh { name = "Vo_Hao_Quang" };
+            kiMesh.SetVertices(verts); kiMesh.SetColors(cols); kiMesh.SetUVs(0, uvs); kiMesh.SetTriangles(tris, 0);
+            kiMesh.RecalculateNormals(); kiMesh.RecalculateBounds();
+            return kiMesh;
+        }
+
+        void UpdateKiAura(float dt)
+        {
+            string key = Alive && BodyKey != "robot" ? PrimaryBuffKey : null;
+            bool on = key != null && key != "sword" && !IsFrozen;   // chỉ cầm kiếm: không có aura (kiếm laze đã đủ nổi)
+            if (on) kiKey = key;
+            kiShow = Mathf.MoveTowards(kiShow, on ? 1f : 0f, dt * (on ? 5f : 3f));
+            if (kiShow <= 0f) { if (kiAura != null && kiAura.activeSelf) kiAura.SetActive(false); return; }
+            if (kiAura == null)
+            {
+                kiAura = new GameObject("Hao_Quang_Van_Khi");
+                kiAura.transform.SetParent(Root, false);
+                kiAura.AddComponent<MeshFilter>().sharedMesh = KiMesh();
+                var mr = kiAura.AddComponent<MeshRenderer>();
+                kiMat = new Material(GameAssets.I.smoke);
+                kiMat.SetTexture("_BaseMap", UiArt.KiWispTexture());
+                kiMat.SetFloat("_Cull", 1f);
+                kiMat.SetFloat("_SoftParticlesEnabled", 0f); kiMat.DisableKeyword("_SOFTPARTICLES_ON");
+                kiMat.SetFloat("_CameraFadingEnabled", 0f); kiMat.DisableKeyword("_FADING_ON");   // chỉ vẽ mặt sau: hào quang hiện quanh viền người, không đè lên người
+                mr.sharedMaterial = kiMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            if (!kiAura.activeSelf) kiAura.SetActive(true);
+            float tt = Time.time, h = Body.Height;
+            float flick = 1f + 0.05f * Mathf.Sin(tt * 13f) + 0.03f * Mathf.Sin(tt * 29f + 1f);
+            kiAura.transform.localPosition = Vector3.zero;
+            kiAura.transform.localRotation = Quaternion.Euler(0f, tt * 50f, 0f);
+            kiAura.transform.localScale = new Vector3(h * 1.05f * (0.85f + 0.15f * kiShow), h * 1.45f * flick * kiShow, h * 1.05f * (0.85f + 0.15f * kiShow));
+            kiMat.SetTextureOffset("_BaseMap", new Vector2(tt * 0.05f, -tt * 1.35f));
+            var c = Color.Lerp(Rnd.Hex(BuffColorHex(kiKey)), Color.white, 0.12f);
+            c.a = 0.8f * kiShow;
+            kiMat.SetColor("_BaseColor", c);
+            // đốm khí li ti bay lên quanh người
+            if (on && (kiSpark -= dt) <= 0f)
+            {
+                kiSpark = 0.07f;
+                float a = Random.value * Mathf.PI * 2f, r = h * 0.42f * Scale;
+                var sp = Root.position + new Vector3(Mathf.Cos(a) * r, Height * Random.Range(0.05f, 0.7f), Mathf.Sin(a) * r);
+                F.Burst(sp, BuffColorHex(kiKey), 1, 0.5f, 0.07f * Scale, 0.55f, 3.2f, -5f);
+            }
+        }
+
         public Fighter BurnBy;
         public float IceImmuneT;   // còn bao lâu nữa mới bị nắm đấm băng đóng băng lại được
         public bool FistFrozen;    // đang bị băng do nắm đấm băng (không phải Đóng băng cả đảo)
@@ -258,7 +346,7 @@ namespace DauTruong
             Root.position = new Vector3(p.x, Rnd.Range(10f, 15f), p.y);
             Yaw = Rnd.Range(0f, Mathf.PI * 2f); tiltX = tiltZ = 0f;
             ApplyRotation();
-            Root.localScale = Vector3.one; targetScale = 1f;
+            Root.localScale = Vector3.one; targetScale = 1f; baseScale = 1f; boost = 1f;
             Vel = Vector3.zero;
             State = "drop"; Target = null; retarget = 0f;
             attackCd = Rnd.Range(0.3f, 1f); atkT = -1f; HitT = 0f; HitFreeze = 0f; MoveAmt = 0f;
@@ -294,7 +382,7 @@ namespace DauTruong
                 return s;
             }
         }
-        public float Reach => (B("sword") > 0 ? 2.2f : Cfg.Reach) * Scale * (Body.Height / 2f);
+        public float Reach => (B("sword") > 0 ? 2.2f : Cfg.Reach) * GScale * (Body.Height / 2f);
         // Phân bậc sát thương theo độ lớn hiệu ứng: Băng (x1.3, bù lại có khống chế) < Lửa (x1.5) < Kiếm (x2.2) < Khổng lồ (x2.8) < Robot (x4.0)
         public float DmgMul => (B("ice") > 0 ? 1.3f : 1f) * (B("fire") > 0 ? 1.5f : 1f) * (B("sword") > 0 ? 2.2f : 1f) * (B("giant") > 0 ? 2.8f : 1f) * (B("robot") > 0 ? 4.0f : 1f);
         public float KbMul => (B("sword") > 0 ? 1.6f : 1f) * (B("giant") > 0 ? 1.7f : 1f) * (B("robot") > 0 ? 1.4f : 1f);
@@ -833,8 +921,13 @@ namespace DauTruong
                 return;
             }
             var pos = Root.position;
-            float s = Mathf.Lerp(Root.localScale.x, targetScale, 1f - Mathf.Exp(-5f * dt));
-            Root.localScale = Vector3.one * s;
+            float lerpK = 1f - Mathf.Exp(-5f * dt);
+            baseScale = Mathf.Lerp(baseScale, targetScale, lerpK);
+            // kiếm, bất tử, lửa, băng, lốc xoáy: to x1,3 (khổng lồ và robot đã to sẵn nên giữ nguyên)
+            bool combat = Alive && BodyKey != "robot" && B("giant") <= 0f &&
+                          (B("sword") > 0f || B("invincible") > 0f || B("fire") > 0f || B("ice") > 0f || B("spin") > 0f);
+            boost = Mathf.Lerp(boost, combat ? CombatBoost : 1f, lerpK);
+            Root.localScale = Vector3.one * (baseScale * boost);
 
             if (State == "ko")
             {
@@ -850,6 +943,7 @@ namespace DauTruong
             }
 
             UpdateBurnAura(dt);
+            UpdateKiAura(dt);
             // cháy: mất máu từ từ (kháng hoàn toàn khi đang bất tử)
             if (BurnT > 0f && Alive)
             {
@@ -1018,7 +1112,7 @@ namespace DauTruong
         void Step(ref Vector3 p, float dx, float dz)
         {
             float nx = p.x + dx, nz = p.z + dz;
-            float margin = Cfg.EdgeMargin * Scale;
+            float margin = Cfg.EdgeMargin * GScale;
             if (Isl.SafeFromEdge(nx, nz, margin) ||
                 (!Isl.SafeFromEdge(p.x, p.z, margin) && Mathf.Sqrt(nx * nx + nz * nz) < Mathf.Sqrt(p.x * p.x + p.z * p.z)))
             {
@@ -1050,7 +1144,7 @@ namespace DauTruong
             float dx = t.Pos.x - pos.x, dz = t.Pos.z - pos.z;
             float dist = Mathf.Max(0.001f, Mathf.Sqrt(dx * dx + dz * dz));
             if (B("spin") <= 0f) Yaw = LerpAngle(Yaw, Mathf.Atan2(dx, dz), 1f - Mathf.Exp(-10f * dt));
-            float want = Reach * 0.8f + 0.25f * t.Scale * (t.Body.Height / 2f);
+            float want = Reach * 0.8f + 0.25f * t.GScale * (t.Body.Height / 2f);
             bool spinning = B("spin") > 0f;
             if (spinning) atkT = -1f; // Không để đòn đánh tay trước đó khóa đứng im khi đang xoay lốc xoáy
             if (spinning || (dist > want && atkT < 0f))
@@ -1067,7 +1161,7 @@ namespace DauTruong
                 {
                     spinTick = 0.3f;
                     bool fiery = B("fire") > 0f;
-                    float r = 2.2f * Scale * (Body.Height / 2f);
+                    float r = 2.2f * GScale * (Body.Height / 2f);
                     foreach (var f in G.Snapshot())
                     {
                         if (f == this || !f.Alive) continue;
@@ -1095,7 +1189,7 @@ namespace DauTruong
                 return true;
             }
             attackCd -= dt;
-            if (dist <= Reach + 0.3f * t.Scale && attackCd <= 0f && atkT < 0f)
+            if (dist <= Reach + 0.3f * t.GScale && attackCd <= 0f && atkT < 0f)
             {
                 atkT = 0f; atkHit = false; punchSide = !punchSide;
                 attackCd = Rnd.Range(Cfg.AttackCooldown);
@@ -1189,7 +1283,7 @@ namespace DauTruong
                 if (f == this || !f.Alive) continue;
                 var d = f.Pos - Pos; d.y = 0f;
                 float dist = d.magnitude;
-                if (dist > Reach + 0.5f * f.Scale) continue;
+                if (dist > Reach + 0.5f * f.GScale) continue;
                 if (dist > 0.01f && Vector3.Dot(d / dist, fwd) < 0.35f) continue;   // phải ở phía trước
                 G.Hit(this, f, Rnd.Range(Cfg.PunchDamage), Cfg.PunchKnockback, d.sqrMagnitude > 0f ? d : fwd, now);
                 ApplyFistEffects(f);

@@ -451,7 +451,6 @@ namespace DauTruong
         void UpdateTags()
         {
             if (cam == null) return;
-            float pulse = 0.24f + Mathf.Sin(Time.time * 7f) * 0.08f;
 
             foreach (var kv in tags)
             {
@@ -501,37 +500,34 @@ namespace DauTruong
 
                 if (hasBuff)
                 {
+                    // Bảng tên gọn: không còn khung nền bọc cả tên lẫn thanh máu (che người phía sau).
+                    // Người có hiệu ứng đã nổi nhờ to x1,3 + aura, nên ở đây chỉ còn: nhãn hiệu ứng nhỏ, tên trắng,
+                    // thanh máu và vạch thời gian mảnh màu hiệu ứng ngay dưới.
                     var accent = Rnd.Hex(Fighter.BuffColorHex(primary));
                     tag.group.alpha = 1f;
-                    tag.name.fontSize = 20.5f;
-                    tag.name.color = new Color(1f, 0.97f, 0.86f, 1f);
+                    tag.name.fontSize = 21f;
+                    tag.name.color = Color.white;   // trắng viền đậm như tên thường: nhuộm màu thì khó đọc trên nền sáng
+                    tag.name.rectTransform.anchoredPosition = new Vector2(0f, 15f);
+                    tag.name.rectTransform.sizeDelta = new Vector2(230f, 34f);
 
-                    float nameW = Mathf.Clamp(tag.name.preferredWidth + 28f, 132f, 226f);
-                    float pillW = Mathf.Clamp(tag.buffs.preferredWidth + 24f, 76f, 212f);
-                    float cardW = Mathf.Max(nameW, pillW + 10f);
+                    if (tag.frameRt.gameObject.activeSelf) tag.frameRt.gameObject.SetActive(false);
 
-                    tag.name.rectTransform.anchoredPosition = new Vector2(0f, 18f);
-                    tag.name.rectTransform.sizeDelta = new Vector2(cardW - 14f, 34f);
-
-                    if (!tag.frameRt.gameObject.activeSelf) tag.frameRt.gameObject.SetActive(true);
-                    tag.frameRt.sizeDelta = new Vector2(cardW, 56f);
-                    tag.frameBorder.color = new Color(accent.r, accent.g, accent.b, 0.96f);
-                    tag.frameGlow.color = new Color(accent.r, accent.g, accent.b, pulse);
-
+                    tag.buffs.fontSize = 12.5f;
+                    float pillW = Mathf.Clamp(tag.buffs.preferredWidth + 16f, 46f, 200f);
                     if (!tag.pillRt.gameObject.activeSelf) tag.pillRt.gameObject.SetActive(true);
-                    tag.pillRt.anchoredPosition = new Vector2(0f, 50f);
-                    tag.pillRt.sizeDelta = new Vector2(pillW, 22f);
-                    tag.pillBg.color = Color.Lerp(new Color(0.06f, 0.09f, 0.18f, 0.96f), accent, 0.24f);
-                    tag.pillBorder.color = new Color(accent.r, accent.g, accent.b, 0.95f);
+                    tag.pillRt.anchoredPosition = new Vector2(0f, 40f);
+                    tag.pillRt.sizeDelta = new Vector2(pillW, 18f);
+                    tag.pillBg.color = Color.Lerp(new Color(0.06f, 0.09f, 0.18f, 0.78f), new Color(accent.r, accent.g, accent.b, 0.78f), 0.22f);
+                    tag.pillBorder.color = new Color(accent.r, accent.g, accent.b, 0.85f);
 
-                    float barW = cardW - 22f;
+                    const float barW = 84f;
                     if (!tag.hpBgRt.gameObject.activeSelf) tag.hpBgRt.gameObject.SetActive(true);
-                    tag.hpBgRt.anchoredPosition = new Vector2(0f, 11f);
-                    tag.hpBgRt.sizeDelta = new Vector2(barW, 7.5f);
+                    tag.hpBgRt.anchoredPosition = new Vector2(0f, 6f);
+                    tag.hpBgRt.sizeDelta = new Vector2(barW, 7f);
 
                     if (!tag.timerBgRt.gameObject.activeSelf) tag.timerBgRt.gameObject.SetActive(true);
-                    tag.timerBgRt.anchoredPosition = new Vector2(0f, 4.5f);
-                    tag.timerBgRt.sizeDelta = new Vector2(barW, 4f);
+                    tag.timerBgRt.anchoredPosition = new Vector2(0f, 1f);
+                    tag.timerBgRt.sizeDelta = new Vector2(barW, 3f);
                     tag.timerFill.rectTransform.anchorMax = new Vector2(f.PrimaryBuffFraction, 1f);
                     tag.timerFill.color = accent;
                 }

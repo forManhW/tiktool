@@ -195,6 +195,37 @@ namespace DauTruong
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
+        static Texture2D cachedKiWisp;
+
+        /// <summary>Texture vệt khí cho hào quang "vận khí": các vệt sáng dài dựng đứng, lặp liền theo cả hai chiều để cuộn lên liên tục.</summary>
+        public static Texture2D KiWispTexture(int w = 64, int h = 128)
+        {
+            if (cachedKiWisp != null) return cachedKiWisp;
+            var tex = MakeTex(w, h);
+            tex.wrapMode = TextureWrapMode.Repeat;
+            var rng = new System.Random(7);
+            var blobs = new (float u, float v, float wu, float hv, float k)[34];
+            for (int i = 0; i < blobs.Length; i++)
+                blobs[i] = ((float)rng.NextDouble(), (float)rng.NextDouble(), 0.035f + (float)rng.NextDouble() * 0.05f, 0.14f + (float)rng.NextDouble() * 0.22f, 0.55f + (float)rng.NextDouble() * 0.45f);
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)w, v = y / (float)h, a = 0.22f;   // nền mờ để cả vỏ đọc được thành một khối sáng
+                    foreach (var b in blobs)
+                    {
+                        float du = Mathf.Abs(u - b.u); du = Mathf.Min(du, 1f - du);
+                        float dv = Mathf.Abs(v - b.v); dv = Mathf.Min(dv, 1f - dv);
+                        a += b.k * Mathf.Exp(-(du * du) / (b.wu * b.wu) - (dv * dv) / (b.hv * b.hv));
+                    }
+                    px[y * w + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
+                }
+            tex.SetPixels(px);
+            tex.Apply(false, true);
+            cachedKiWisp = tex;
+            return tex;
+        }
+
         static Texture2D cachedAuraRing;
 
         /// <summary>Texture vòng hào quang phát sáng đặt dưới chân nhân vật đang có hiệu ứng (có 6 vạch xoay nhẹ để nhìn rõ chuyển động).</summary>

@@ -16,7 +16,7 @@ namespace DauTruong
         public static readonly Vector2 AttackCooldown = new Vector2(0.55f, 0.95f);
         public const float EdgeMargin = 1.6f;      // võ sĩ tự tránh mép đảo trong khoảng này
         public const float IceFistFreeze = 1.6f;   // nắm đấm băng: số giây đóng băng người bị đấm
-        public const float IceFistImmune = 2.2f;   // sau khi tan băng được miễn đóng băng thêm chừng này giây (tránh bị khóa mãi)
+        public const float IceFistImmune = 0f;    // không miễn: vừa tan băng mà bị đấm tiếp là đóng băng lại ngay (cú nào trúng cũng băng). Trước 10/12 là 2,2 giây.   // sau khi tan băng được miễn đóng băng thêm chừng này giây (tránh bị khóa mãi)
 
         public static readonly Dictionary<string, float> Durations = new Dictionary<string, float>
         {

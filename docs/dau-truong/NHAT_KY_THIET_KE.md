@@ -86,6 +86,18 @@
 - **Thay đổi:** thời lượng là tham số `seconds` streamer đặt trong mapping TikTool; số trong game chỉ là gợi ý khi mapping không đặt (09/12).
 - **Lý do:** game chỉ đưa ra hành động, streamer tự định giá quà nào ra bao lâu.
 
+## 15. Nắm đấm băng: bỏ thời gian miễn đóng băng
+
+- **Vấn đề:** sau khi tan băng, người bị đấm được miễn đóng băng 2,2 giây, nên 2–3 cú đấm tiếp theo trúng mà không băng. Trên live trông như nắm đấm băng lúc ăn lúc không, người xem tưởng phải đấm mấy cái mới đóng băng.
+- **Thay đổi:** bỏ hẳn thời gian miễn: cú nào trúng cũng đóng băng 1,6 giây, vừa tan mà bị đấm tiếp là băng lại ngay (10/12).
+- **Lý do:** chủ dự án chọn hiệu ứng rõ ràng, dễ hiểu trên live hơn là an toàn cân bằng. Chấp nhận người cầm nắm đấm băng gần như khóa được một đối thủ; người bị khóa chỉ thoát khi hết hiệu ứng, bị đánh văng khỏi đảo, hoặc có Bất tử.
+
+## 16. Người có hiệu ứng to hơn, có aura, bảng tên gọn
+
+- **Vấn đề:** test live thấy nhân vật quá khó nhìn: người đang có hiệu ứng chiến đấu không nổi giữa đám đông, còn bảng tên của họ là khung to bọc cả tên lẫn thanh máu, che người phía sau.
+- **Thay đổi (10/12):** người có kiếm, bất tử, nắm đấm lửa, nắm đấm băng, lốc xoáy to x1,3 (chỉ về hình); thêm aura vận khí màu theo hiệu ứng (không đổi màu nhân vật, bỏ aura riêng cho người chỉ cầm kiếm); bảng tên bỏ khung nền, chỉ còn nhãn hiệu ứng nhỏ, tên trắng, thanh máu, vạch thời gian.
+- **Lý do:** làm nổi người có hiệu ứng bằng chính nhân vật thay vì bằng bảng tên to. Tầm đánh giữ theo cỡ gốc để không đổi cân bằng.
+
 ## Còn mở
 
 - Số tia sét: code nhận 8–14 nhưng TikTool chỉ cho chọn tới 10.

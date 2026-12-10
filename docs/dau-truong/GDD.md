@@ -63,7 +63,7 @@ Không chia ván, không có nút bấm, chỉ dẫn hay phím tắt. Mọi th�
 | Robot bắn laze | 20 giây | Gây x4,0 · Nhận 50% | Đánh văng x1,4 · Bị văng x0,045 | Rơi từ trời xuống, đầy máu; bắn laze xuyên hàng mỗi 1,1 giây (220 sát thương mỗi người trúng) |
 | Lốc xoáy | 6 giây | 8 mỗi 0,3 giây, nhân hệ số các hiệu ứng khác | Lực văng 4 mỗi nhịp · Bị văng x0,30 | Quét mọi người trong bán kính 2,2m |
 | Nắm đấm lửa | 15 giây | Gây x1,5 | Đánh văng x1 · Bị văng x0,30 | Người bị đấm bốc cháy 3 giây, mất 12 máu mỗi 0,5 giây |
-| Nắm đấm băng | 15 giây | Gây x1,3 | Đánh văng x1 · Bị văng x0,30 | Người bị đấm đóng băng 1,6 giây, tan xong được miễn đóng băng 2,2 giây |
+| Nắm đấm băng | 15 giây | Gây x1,3 | Đánh văng x1 · Bị văng x0,30 | Cú nào trúng cũng đóng băng người bị đấm 1,6 giây, không có thời gian miễn: vừa tan mà bị đấm tiếp là đóng băng lại ngay |
 
 "Gây" là hệ số sát thương gây ra, "Nhận" là sát thương nhận vào. "Đánh văng" là hệ số lực văng lên người bị mình đánh, "Bị văng" là hệ số khi mình bị đánh (x1 là như người thường).
 
@@ -107,6 +107,9 @@ Mọi chiêu toàn sân **không bao giờ đánh trúng người tặng**. Mỗ
 ## 10. Hiển thị
 
 - Trên đầu mỗi người: tên, thanh máu, nhãn hiệu ứng đang mang (kèm số lượt chờ).
+- **Người đang có hiệu ứng chiến đấu** (kiếm, bất tử, nắm đấm lửa, nắm đấm băng, lốc xoáy) to **x1,3** chỉ về hình; tầm đánh và va chạm vẫn tính theo cỡ gốc. Khổng lồ và robot đã to sẵn nên giữ nguyên.
+- **Aura vận khí:** quầng khí màu hiệu ứng bao quanh người, vệt sáng chạy ngược lên, chỉ vẽ phía sau người nên không đổi màu nhân vật. Người chỉ cầm kiếm không có aura (kiếm laze đã đủ nổi). Robot không có aura.
+- **Bảng tên người có hiệu ứng gọn:** nhãn hiệu ứng nhỏ viền màu, tên trắng, thanh máu, vạch thời gian màu hiệu ứng. Không có khung nền bọc ngoài để khỏi che người phía sau.
 - Robot, chiêu toàn sân và người trụ lại cuối cùng hiện **banner mỏng** phía trên màn hình trong 2,3 giây. Quà khác chỉ hiện dòng thông báo góc trái.
 - Cửa sổ vuông 1080×1080, chạy nền khi mất focus để OBS ghi.
 
