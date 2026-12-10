@@ -234,9 +234,16 @@ async function startGame() {
     await refresh();
   } catch (e) { notice(e.message, "error"); }
 }
+/* Thay window.confirm(): trên Electron/Windows hộp hỏi gốc làm cửa sổ mất bàn phím, mọi ô nhập sau đó không gõ được. */
+function askConfirm(message) {
+  const dlg = $("#confirm-dialog");
+  $("#confirm-text").textContent = message;
+  dlg.returnValue = "no";
+  return new Promise((resolve) => { dlg.onclose = () => resolve(dlg.returnValue === "yes"); dlg.showModal(); });
+}
 async function stopSession() {
   const s = live();
-  if (!s || !confirm("Dừng phiên game hiện tại?")) return;
+  if (!s || !(await askConfirm("Dừng phiên game hiện tại?"))) return;
   try {
     await api(`/api/sessions/${s.id}/stop`, { method: "POST" });
     if (state.listener.sessionId === s.id) await api("/api/listener/disconnect", { method: "POST" });
@@ -291,7 +298,7 @@ async function testMapping(id) {
   } catch (e) { notice(e.message, "error"); }
 }
 async function removeMapping(id) {
-  if (!confirm("Xóa mapping này?")) return;
+  if (!(await askConfirm("Xóa mapping này?"))) return;
   try {
     await api(`/api/mappings/${id}`, { method: "DELETE" });
     await loadMappings();

@@ -108,6 +108,14 @@
   </form>
 </dialog>
 
+<!-- Hộp hỏi xác nhận vẽ trong trang: window.confirm() của Electron trên Windows làm cửa sổ mất bàn phím, ô nhập không gõ được nữa. -->
+<dialog id="confirm-dialog">
+  <form method="dialog" class="dialog-card">
+    <h2 id="confirm-text"></h2>
+    <div><button value="no" class="button secondary">Hủy</button> <button value="yes" class="button primary">Đồng ý</button></div>
+  </form>
+</dialog>
+
 <dialog id="mapping-dialog">
   <form id="mapping-form" class="dialog-card mapping-dialog">
     <div class="mapping-dialog-head">
