@@ -1,4 +1,5 @@
-/* #17 Tận thế: còi báo động + chữ "TẬN THẾ", rồi cùng lúc: mưa cứt, gián bò (click đập được), sương mù, cửa sổ lỗi. 15 giây.
+/* #17 Tận thế: còi báo động + chữ "TẬN THẾ", rồi cùng lúc: mưa cứt dày đặc, bầy gián (click đập được, tự đẻ thêm),
+   sương mù, cửa sổ lỗi bật liên tục. 15 giây.
    Không vẽ lại gì: gọi đúng các hiệu ứng nem_cut, gian, suong_mu, ma_doc, mỗi cái trên một lớp con riêng. */
 (function () {
   "use strict";
@@ -30,16 +31,21 @@
       var tim = function (id) { return PhaLive.danhSach().filter(function (d) { return d.id === id; })[0]; };
       var stops = [];
 
-      // Lớp con theo thứ tự dưới → trên: cứt, gián, sương mù, cửa sổ lỗi
+      // Lớp con theo thứ tự dưới → trên: sương mù, cửa sổ lỗi, cứt (bắn đè lên cửa sổ), gián (bò trên cùng để còn đập)
       function lop() { var el = document.createElement("div"); el.className = "pha-tt-con"; ctx.layer.appendChild(el); return el; }
-      var lopCut = lop(), lopGian = lop(), lopSuong = lop(), lopLoi = lop();
-      lopSuong.style.opacity = "0.55"; // sương loãng hơn bình thường để còn thấy cứt và gián bên dưới
+      var lopSuong = lop(), lopLoi = lop(), lopCut = lop(), lopGian = lop();
+      lopSuong.style.opacity = "0.55";
 
-      function chay(id, layer) {
+      // thamSo: tham số riêng cho hiệu ứng con (vd. gián đẻ nhiều hơn), không lấy từ quà tận thế
+      function chay(id, layer, thamSo) {
         var def = tim(id);
         if (!def) return;
         var con = Object.create(ctx);
         con.layer = layer;
+        con.thamSo = function (ten, macDinh, min, max) {
+          var v = thamSo && Number.isFinite(thamSo[ten]) ? thamSo[ten] : macDinh;
+          return Math.max(min == null ? -Infinity : min, Math.min(max == null ? Infinity : max, v));
+        };
         con.ketThucSom = function () {}; // hiệu ứng con không được tắt cả tận thế
         con.videoTachNen = function (ten, o) { o = o || {}; o.layer = layer; return ctx.videoTachNen(ten, o); };
         try { var h = def.start(con); if (h && h.stop) stops.push(h.stop); } catch (e) { console.error("Tận thế:", id, e); }
@@ -54,13 +60,19 @@
       if (tatCoi) stops.push(tatCoi);
 
       ctx.after(900, function () { chay("suong_mu", lopSuong); });
-      ctx.after(1200, function () { chay("gian", lopGian); });
-      // Mưa cứt: mỗi ~1,4 giây ném một phát, vết cũ giữ lại cho bẩn dần
+      // Bầy gián: 10 con ngay, tự đẻ thêm mỗi 0,6 giây, tối đa 35 con; không hiện bộ đếm, không tự hết
+      ctx.after(200, function () { chay("gian", lopGian, { soDau: 10, toiDa: 35, themMoi: 6, hienDem: 0, soCon: 9999 }); });
+      // Mưa cứt: mỗi 0,45 giây một phát, thỉnh thoảng 2 phát; vết cũ giữ lại cho bẩn dần
       ctx.after(1500, function () {
         chay("nem_cut", lopCut);
-        ctx.every(1400, function () { if (ctx.conLai() > 1500) chay("nem_cut", lopCut); });
+        ctx.every(450, function () {
+          if (ctx.conLai() < 1200) return;
+          chay("nem_cut", lopCut);
+          if (Math.random() < 0.35) chay("nem_cut", lopCut);
+        });
       });
-      ctx.after(4500, function () { chay("ma_doc", lopLoi); });
+      // Cửa sổ lỗi: rải ngẫu nhiên 7 cái mỗi giây, dồn dần tới kín màn
+      ctx.after(2200, function () { chay("ma_doc", lopLoi, { kinMan: 0, nhip: 7 }); });
 
       return { stop: function () { stops.forEach(function (fn) { try { fn(); } catch (e) {} }); } };
     }

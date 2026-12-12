@@ -15,7 +15,9 @@
 
 **Bàn phím và chuột:** khi Phá Live chạy, TikTool bật một chương trình nhỏ (`nghe-phim.exe`) để biết streamer nhấn Space, gõ phím, click hay di chuột. Chương trình này chỉ nghe, không chặn phím, không ghi lại, không gửi đi đâu, và tự tắt khi đóng Phá Live. Cần thử trước với game hay chơi để chắc anti-cheat không kêu.
 
-**Hiệu ứng tương tác** (xích, khủng long, ổ khóa, gián, mạng nhện) không giới hạn thời gian: streamer làm đủ mức mới hết, trong lúc đó các hiệu ứng khác phải chờ. Mức này chỉnh ngay trong ô gắn quà của TikTool (vd. "Số lần nhấn Space" = 30). Nếu bộ nghe phím không chạy (thiếu `nghe-phim.exe`, game chặn) thì hiệu ứng sẽ kẹt: dùng quà phe cứu (xóa hiệu ứng / khiên) hoặc bấm Test hành động cứu trong TikTool để gỡ.
+**Khảo sát bắt buộc** là ô bấm được thật: streamer phải đưa chuột thật vào bấm "Có". Ô nằm lệch về một góc, không đè tâm ngắm, nên trong game bắn súng (con trỏ bị giữ ở giữa) streamer phải nhả chuột ra (Esc mở menu game, hoặc Alt) rồi mới bấm được. Cửa sổ phủ chỉ nhận chuột khi con trỏ nằm trên ô; ngoài ô, chuột vẫn bấm xuyên xuống game, game không mất focus.
+
+**Hiệu ứng tương tác** (xích, khủng long, ổ khóa, gián, mạng nhện, khảo sát) không giới hạn thời gian: streamer làm đủ mức mới hết, trong lúc đó các hiệu ứng khác phải chờ. Mức này chỉnh ngay trong ô gắn quà của TikTool (vd. "Số lần nhấn Space" = 30). Nếu bộ nghe phím không chạy (thiếu `nghe-phim.exe`, game chặn) thì hiệu ứng sẽ kẹt: dùng quà phe cứu (xóa hiệu ứng / khiên) hoặc bấm Test hành động cứu trong TikTool để gỡ.
 
 **OBS cho hiệu ứng tương tác** (xích, khủng long, ổ khóa, gián, mạng nhện): nên dùng **Display Capture**. Bản Browser Source không nhận phím, nên khán giả sẽ không thấy thanh phá xích tăng lên.
 

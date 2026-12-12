@@ -26,6 +26,8 @@
  *       // ctx.onClick(fn())        click chuột trái
  *       // ctx.onMouse(fn(dx, dy))  chuột di chuyển (đơn vị: pixel tương đối, game FPS khóa con trỏ vẫn có)
  *       // ctx.ketThucSom()         tương tác xong (vd. gõ đúng mã) thì kết thúc trước hạn
+ *       // ctx.vungClick(el)        cho phần tử này bấm chuột THẬT được: TikTool chỉ bắt chuột khi con trỏ nằm trên nó,
+ *       //                          ngoài vùng đó chuột vẫn xuyên xuống game. Dùng sự kiện DOM thường (click, mouseenter).
  *       return { stop() {} };    // (tuỳ chọn) dọn dẹp riêng; lớp sẽ tự mờ đi 0,6s rồi bị xóa
  *     }
  *   });
@@ -77,8 +79,10 @@
     "c.g=min(c.g,max(c.r,c.b)+.04);" +                               // khử viền xanh còn sót
     "gl_FragColor=vec4(c.rgb*a,a);}";
 
+  var videoThieu = {}; // tên video đã 404: lần sau gọi loi() ngay, khỏi tải lại
   function videoTachNen(h, ten, opts) {
     opts = opts || {};
+    if (videoThieu[ten]) { if (opts.loi) opts.loi(); return { el: null, video: null }; }
     var video = document.createElement("video");
     video.muted = !(opts.coTieng && !tatTieng);
     video.playsInline = true;
@@ -99,7 +103,7 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     }
     var daLoi = false;
-    function loi() { if (daLoi) return; daLoi = true; cv.remove(); if (opts.loi) opts.loi(); }
+    function loi() { if (daLoi) return; daLoi = true; if (video.error) videoThieu[ten] = true; cv.remove(); if (opts.loi) opts.loi(); }
     video.addEventListener("error", loi);
     video.addEventListener("loadeddata", function () {
       if (!gl) return loi();
@@ -130,7 +134,7 @@
       var layer = document.createElement("div");
       layer.className = "pha-lop pha-" + muc.id;
       root.appendChild(layer);
-      var h = { id: muc.id, layer: layer, timers: [], frames: [], donDep: [], handle: {}, nghe: { key: [], click: [], mouse: [] } };
+      var h = { id: muc.id, layer: layer, timers: [], frames: [], donDep: [], handle: {}, vung: [], nghe: { key: [], click: [], mouse: [] } };
       var ctx = {
         layer: layer,
         nguoi: muc.nguoi,
@@ -155,6 +159,7 @@
         onKey: function (fn) { h.nghe.key.push(fn); },
         onClick: function (fn) { h.nghe.click.push(fn); },
         onMouse: function (fn) { h.nghe.mouse.push(fn); },
+        vungClick: function (el) { el.style.pointerEvents = "auto"; h.vung.push(el); return el; },
         ketThucSom: function () { if (lan.hienTai === h) apNhip({ ketThuc: lan.lich.xoa(1, nowMs())[0] }); },
         svg: function (chuoi) { var t = document.createElement("div"); t.innerHTML = chuoi.trim(); return t.firstChild; }
       };
@@ -287,6 +292,16 @@
     var d = lanChinh && lanChinh.lich.dangChay();
     return { dangChay: d ? d.id : null, hangCho: lanChinh ? lanChinh.lich.hangCho().length : 0, khienConLai: lanChinh ? lanChinh.lich.khienConLai(nowMs()) : 0 };
   }
+
+  /** TikTool (core/vung-click.js) hỏi đều: các vùng bấm được của hiệu ứng đang chạy, toạ độ CSS px trong cửa sổ. */
+  global.PhaLiveVungClick = function () {
+    var h = lanChinh && lanChinh.hienTai;
+    if (!h || cheDoCam) return [];
+    return h.vung.filter(function (el) { return el.isConnected; }).map(function (el) {
+      var r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    }).filter(function (r) { return r.w > 0 && r.h > 0; });
+  };
 
   global.PhaLive = {
     register: register, khoiDong: khoiDong, play: play, khien: khien, xoa: xoa, dongBo: dongBo, input: input, trangThai: trangThai,

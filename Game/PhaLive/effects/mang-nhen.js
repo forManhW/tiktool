@@ -28,7 +28,8 @@
 
       var goi = document.createElement("div");
       goi.textContent = "DI CHUỘT ĐỂ LAU MẠNG NHỆN!";
-      goi.style.cssText = "position:absolute;left:0;right:0;bottom:7vh;text-align:center;font:900 3.6vh 'Segoe UI',sans-serif;color:#fff;text-shadow:0 .4vh 0 #000";
+      goi.style.cssText = "position:absolute;left:0;right:0;bottom:7vh;text-align:center;font:900 3.6vh 'Segoe UI',sans-serif;";
+      goi.className = "pha-chu-vien";
       ctx.layer.appendChild(goi);
 
       var rG = H * 0.13; // bán kính giẻ

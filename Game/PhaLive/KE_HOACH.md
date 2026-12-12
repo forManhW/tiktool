@@ -37,15 +37,15 @@ Hàng chính (trên màn hình streamer):
 | 3 | `nhieu_tv` | Nhiễu sóng TV + tiếng rè | 5s | | | ✅ xong |
 | 5 | `be_xiu` | Màn hình bé xíu: viền đen bóp vào giữa | 5s | | | ✅ xong |
 | 6 | `mat_mang` | Mất mạng → trò khủng long, nhấn Space nhảy qua đủ số cây thì hết | tới khi xong | Space | khủng long, xương rồng | ✅ số cây chỉnh trong TikTool (mặc định 5); đụng thì choáng, trừ 1 |
-| 7 | `ma_doc` | Mã độc giả: cửa sổ lỗi hoạt hình bật liên tục, chữ ngớ ngẩn | 5s | | khung cửa sổ, virus | ✅ xong (vẽ CSS, có ảnh tự dùng) |
-| 8 | `khao_sat` | "Bạn có thấy mình gà không?" hai nút đều là Có | 5s | | | ✅ xong |
+| 7 | `ma_doc` | Mã độc giả: cửa sổ lỗi bật dồn dập, phủ kín màn hình trong ~2 giây | 5s | | khung cửa sổ, virus | ✅ một hình cửa sổ (khung + virus + 1 dòng chữ) vẽ sẵn rồi đóng dấu 45 cái/giây lên canvas |
+| 8 | `khao_sat` | "Bạn có thấy mình gà không?" ô bấm được THẬT, nút Không né chuột | tới khi bấm | chuột thật | | ✅ cửa sổ phủ chỉ nhận chuột khi con trỏ nằm trên ô (core/vung-click.js); đã thử bằng chuột thật trên cửa sổ phủ |
 | 9 | `o_khoa` | Ổ khóa bắt gõ mã (số hoặc chữ), gõ đúng đủ số mã thì mở | tới khi xong | phím chữ/số | ổ khóa | ✅ số mã chỉnh trong TikTool (mặc định 1); sai thì rung đỏ, gõ lại |
 | 10 | `xich` | Bị xích, nhấn Space đủ số lần để phá | tới khi xong | Space | xích, ổ khóa móc | ✅ số lần chỉnh trong TikTool (mặc định 30) |
 | 11 | `mang_nhen` | Mạng nhện giăng kín, streamer di chuột để giẻ lau sạch | tới khi xong | độ di chuột | mạng nhện, giẻ lau | ✅ % phải lau chỉnh trong TikTool (mặc định 70); còn phải thử trên game thật, không ổn thì bỏ |
 | 14 | `gian` | Gián to bò ngang, click đập thì đẻ thêm gián nhỏ, đập đủ số con thì hết | tới khi xong | click | video `gian-to`, gián nhỏ | ✅ chưa có video thì gián nhỏ phóng to bò ngang; tối đa 15 con cùng lúc; số con phải đập chỉnh trong TikTool (mặc định 15) |
 | 15 | `suong_mu` | Sương mù, chỉ chừa vòng quanh tâm | 5s | | | ✅ xong |
 | 16 | `afk` | Màn hình chữ AFK, vòng loading quay, đếm ngược | 15s | | | ✅ xong |
-| 17 | `tan_the` | Tận thế: mưa cứt + gián + sương mù + cửa sổ lỗi | 15s | | (dùng lại) | ✅ còi + chữ TẬN THẾ, rồi gọi lại 4 hiệu ứng trên lớp con; gián vẫn click đập được |
+| 17 | `tan_the` | Tận thế: mưa cứt + gián + sương mù + cửa sổ lỗi | 15s | | (dùng lại) | ✅ còi + chữ TẬN THẾ, rồi gọi lại 4 hiệu ứng trên lớp con: cứt 2-3 phát/giây, cửa sổ lỗi 7 cái/giây, bầy gián 10 con tự đẻ tới 35; gián vẫn click đập được |
 | 19 | `da_bay` | Đá bay vào màn hình, xong thì mặt streamer trên webcam sưng lên | 2s | | video `da-bay` | ✅ chưa có video thì bàn chân vẽ tạm |
 
 Webcam (chỉ hiện ở Browser Source webcam trong OBS, chạy riêng, không chiếm hàng chính):

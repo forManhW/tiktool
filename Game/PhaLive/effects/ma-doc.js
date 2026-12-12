@@ -1,85 +1,84 @@
-/* #7 Mã độc giả: cửa sổ lỗi hoạt hình bật liên tục với câu ngớ ngẩn. Vừa: 5 giây. */
+/* #7 Mã độc giả: cửa sổ lỗi bật ra dồn dập như máy nhiễm virus thật, phủ kín màn hình. Vừa: 5 giây.
+   Chỉ một hình cửa sổ (khung-cua-so.png + virus-1.png + một dòng chữ) vẽ sẵn một lần, rồi đóng dấu lặp lại
+   lên một canvas phủ toàn màn hình: vài trăm cửa sổ vẫn nhẹ.
+   Tham số nội bộ (tận thế dùng): kinMan = 1 phủ kín theo lưới (mặc định), 0 = rải ngẫu nhiên; nhip = số cửa sổ mỗi giây. */
 (function () {
   "use strict";
+  var CAU = "Máy bạn đã nhiễm 99+ con GÀ!";
 
-  var CAU = [
-    "Phát hiện kỹ năng quá yếu",
-    "Tâm ngắm bị cận 8 độ",
-    "Đã gửi clip thua cho mẹ bạn",
-    "RAM của bạn đang ngủ trưa",
-    "Cập nhật trình độ: THẤT BẠI",
-    "Phát hiện 99+ con gà trong máy",
-    "Tay bạn đang chạy chế độ tiết kiệm pin",
-    "Chuột của bạn xin nghỉ phép",
-    "Đạn bay đi đâu? Không rõ",
-    "Hệ thống đề nghị chơi game nông trại",
-    "Phát hiện đồng đội đang khóc",
-    "Bàn phím báo cáo: bị bấm sai 1000 lần",
-    "Lỗi 404: Không tìm thấy kỹ năng",
-    "Phản xạ đang tải… 2%",
-    "Virus GÀ.exe đã cài thành công",
-    "Bạn có muốn gỡ cài đặt bản thân?",
-    "Khuyến nghị: nhờ em gái chơi hộ",
-    "Card màn hình thở dài",
-    "Đã chặn 1 pha xử lý hay (không tìm thấy)",
-    "Máy tính xin được đổi chủ"
-  ];
-  var VIRUS = ["virus-1.png", "virus-2.png", "virus-3.png"], VIRUS_TAM = ["🦠", "👾", "🤡"];
-  var TOI_DA = 14;
+  // Tải sẵn ảnh ngay khi trang mở để lần đầu đã có ảnh
+  function tai(ten) { var i = new Image(); i.src = "assets/" + ten; return i; }
+  var KHUNG = tai("khung-cua-so.png"), VIRUS = tai("virus-1.png");
+  function coAnh(i) { return i.complete && i.naturalWidth > 0; }
 
-  var style = document.createElement("style");
-  style.textContent =
-    ".pha-md{position:absolute;width:30vh;min-height:17vh;background:#fffef6;border:.45vh solid #222;border-radius:1.6vh;box-shadow:.8vh .8vh 0 rgba(0,0,0,.35);overflow:hidden;font-family:'Segoe UI',Arial,sans-serif}" +
-    ".pha-md.anh{background:center/100% 100% no-repeat;border:0;box-shadow:none;border-radius:0;min-height:19vh;padding-top:4.2vh}" +
-    ".pha-md-tieude{height:3.6vh;background:#d4f53c;border-bottom:.45vh solid #222;display:flex;align-items:center;padding:0 1vh;font:900 1.7vh 'Segoe UI',sans-serif;color:#222}" +
-    ".pha-md.anh .pha-md-tieude{display:none}" +
-    ".pha-md-x{margin-left:auto;width:2.4vh;height:2.4vh;border-radius:50%;background:#ff4d4d;border:.3vh solid #222;color:#fff;font-size:1.4vh;display:flex;align-items:center;justify-content:center}" +
-    ".pha-md-than{display:flex;gap:1.2vh;align-items:center;padding:1.4vh 1.6vh;font-weight:800;font-size:2vh;color:#222;line-height:1.25}" +
-    ".pha-md-virus{width:7vh;height:7vh;flex:none;display:flex;align-items:center;justify-content:center;font-size:5.5vh}" +
-    ".pha-md-virus img{width:100%;height:100%;object-fit:contain}";
-  document.head.appendChild(style);
-
-  // Ảnh đã duyệt có thì dùng, chưa có thì giữ bản vẽ CSS. Tải sẵn ngay khi trang mở để cửa sổ đầu tiên đã có ảnh.
-  var coKhung = false;
-  (function () { var i = new Image(); i.onload = function () { coKhung = true; }; i.src = "assets/khung-cua-so.png"; })();
+  // Vẽ 1 cửa sổ lỗi ra canvas riêng (con dấu)
+  function taoDau(rong) {
+    var cao = Math.round(rong * 0.63), c = document.createElement("canvas");
+    c.width = rong; c.height = cao;
+    var g = c.getContext("2d"), dau = Math.round(cao * 0.22);
+    if (coAnh(KHUNG)) g.drawImage(KHUNG, 0, 0, rong, cao);
+    else {
+      var vien = Math.max(2, rong * 0.015);
+      g.fillStyle = "#222"; g.fillRect(0, 0, rong, cao);
+      g.fillStyle = "#fffef6"; g.fillRect(vien, vien, rong - vien * 2, cao - vien * 2);
+      g.fillStyle = "#d4f53c"; g.fillRect(vien, vien, rong - vien * 2, dau - vien);
+      g.fillStyle = "#222"; g.font = "900 " + Math.round(dau * 0.5) + "px 'Segoe UI',sans-serif"; g.textBaseline = "middle";
+      g.fillText("⚠ CẢNH BÁO", vien * 3, dau / 2 + vien / 2);
+    }
+    var vs = cao * 0.42, vx = rong * 0.07, vy = dau + (cao - dau - vs) / 2;
+    if (coAnh(VIRUS)) g.drawImage(VIRUS, vx, vy, vs, vs);
+    else { g.font = Math.round(vs * 0.8) + "px sans-serif"; g.textBaseline = "top"; g.fillText("🦠", vx, vy); }
+    // Chữ: tự xuống dòng trong phần bên phải con virus
+    var cx = vx + vs + rong * 0.05, rongChu = rong - cx - rong * 0.07, co = Math.round(cao * 0.1);
+    g.fillStyle = "#222"; g.font = "800 " + co + "px 'Segoe UI',Arial,sans-serif"; g.textBaseline = "top";
+    var dong = [], hien = "";
+    CAU.split(" ").forEach(function (t) {
+      var thu = hien ? hien + " " + t : t;
+      if (g.measureText(thu).width > rongChu && hien) { dong.push(hien); hien = t; } else hien = thu;
+    });
+    dong.push(hien);
+    var y0 = dau + (cao - dau - dong.length * co * 1.25) / 2;
+    dong.forEach(function (d, i) { g.fillText(d, cx, y0 + i * co * 1.25); });
+    return c;
+  }
 
   function bip(ctx) {
     var a = ctx.audio(); if (!a) return;
     var t = a.currentTime, o = a.createOscillator(), g = a.createGain();
-    o.type = "square"; o.frequency.setValueAtTime(ctx.rand(700, 1000), t); o.frequency.exponentialRampToValueAtTime(300, t + 0.15);
-    g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.2);
-  }
-
-  function bat(ctx) {
-    if (ctx.layer.children.length >= TOI_DA) ctx.layer.firstChild.remove();
-    var cs = document.createElement("div"), so = Math.floor(Math.random() * 3);
-    cs.className = "pha-md" + (coKhung ? " anh" : "");
-    if (coKhung) cs.style.backgroundImage = "url(" + ctx.anh("khung-cua-so.png") + ")";
-    cs.innerHTML = '<div class="pha-md-tieude">⚠ CẢNH BÁO<div class="pha-md-x">✕</div></div>' +
-      '<div class="pha-md-than"><div class="pha-md-virus"></div><div class="pha-md-chu"></div></div>';
-    cs.querySelector(".pha-md-chu").textContent = CAU[Math.floor(Math.random() * CAU.length)];
-    var virus = cs.querySelector(".pha-md-virus"), img = new Image();
-    img.onerror = function () { virus.textContent = VIRUS_TAM[so]; img.remove(); };
-    img.src = ctx.anh(VIRUS[so]);
-    virus.appendChild(img);
-    var rong = ctx.h() * 0.3;
-    cs.style.left = ctx.rand(0, ctx.w() - rong) + "px";
-    cs.style.top = ctx.rand(0, ctx.h() * 0.78) + "px";
-    var nghieng = ctx.rand(-6, 6);
-    ctx.layer.appendChild(cs);
-    cs.animate([
-      { transform: "scale(.2) rotate(" + nghieng * 3 + "deg)", opacity: 0 },
-      { transform: "scale(1.12) rotate(" + nghieng + "deg)", opacity: 1, offset: 0.6 },
-      { transform: "scale(1) rotate(" + nghieng + "deg)", opacity: 1 }
-    ], { duration: 260, easing: "ease-out", fill: "forwards" });
-    bip(ctx);
+    o.type = "square"; o.frequency.setValueAtTime(ctx.rand(700, 1000), t); o.frequency.exponentialRampToValueAtTime(300, t + 0.12);
+    g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.15);
   }
 
   PhaLive.register({
     id: "ma_doc", ten: "Mã độc giả", icon: "🦠", giay: 5,
     start: function (ctx) {
-      (function lap() { bat(ctx); ctx.after(ctx.rand(250, 450), lap); })();
+      var W = ctx.w(), H = ctx.h(), kinMan = ctx.thamSo("kinMan", 1, 0, 1), nhip = ctx.thamSo("nhip", 45, 1, 120);
+      var cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+      ctx.layer.appendChild(cv);
+      var g = cv.getContext("2d"), dau = taoDau(Math.round(H * 0.34)), dw = dau.width, dh = dau.height;
+
+      // Phủ kín: lưới đè lên nhau 1/4, xáo trộn thứ tự; xong lưới thì rải ngẫu nhiên tiếp
+      var cho = [];
+      if (kinMan) {
+        for (var y = -dh * 0.25; y < H; y += dh * 0.72) for (var x = -dw * 0.25; x < W; x += dw * 0.72) cho.push([x + ctx.rand(-dw, dw) * 0.12, y + ctx.rand(-dh, dh) * 0.12]);
+        for (var i = cho.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = cho[i]; cho[i] = cho[j]; cho[j] = t; }
+      }
+      var no = 0, dem = 0;
+      ctx.frame(function (dt) {
+        no += nhip * dt;
+        while (no >= 1) {
+          no--;
+          var p = cho.length ? cho.shift() : [ctx.rand(-dw * 0.3, W - dw * 0.7), ctx.rand(-dh * 0.3, H - dh * 0.7)];
+          g.save();
+          g.shadowColor = "rgba(0,0,0,.35)"; g.shadowOffsetX = g.shadowOffsetY = dh * 0.04;
+          g.drawImage(dau, p[0], p[1]);
+          g.restore();
+          if (dem++ % 3 === 0) bip(ctx);
+        }
+      });
     }
   });
 }());

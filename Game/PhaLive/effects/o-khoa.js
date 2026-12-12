@@ -7,7 +7,7 @@
   var style = document.createElement("style");
   style.textContent =
     ".pha-ok{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;background:rgba(10,10,20,.45);font-family:'Segoe UI',Arial,sans-serif}" +
-    ".pha-ok-de{font:900 3.6vh 'Segoe UI',sans-serif;color:#fff;text-shadow:0 .4vh 0 #000}" +
+    ".pha-ok-de{font:900 3.6vh 'Segoe UI',sans-serif;color:#fff;text-shadow:-.3vh -.3vh 0 #000,0 -.3vh 0 #000,.3vh -.3vh 0 #000,.3vh 0 0 #000,.3vh .3vh 0 #000,0 .3vh 0 #000,-.3vh .3vh 0 #000,-.3vh 0 0 #000,0 .6vh .2vh #000}" +
     ".pha-ok-ma{font:900 7vh 'Courier New',monospace;letter-spacing:1.4vh;color:#ffd23f;text-shadow:0 .5vh 0 #000}" +
     ".pha-ok-khoa{width:40vh;height:40vh;background:url(assets/o-khoa.png) center/contain no-repeat}" +
     ".pha-ok-o{display:flex;gap:1vh}" +

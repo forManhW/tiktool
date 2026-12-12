@@ -4,6 +4,7 @@ const path = require("path");
 const { spawn } = require("child_process");
 const { resolveNativeLaunch } = require("./core/native-launch");
 const { batNghe } = require("./core/nghe-phim");
+const { batVungClick } = require("./core/vung-click");
 
 const HUB = `http://127.0.0.1:${Number(process.env.PORT || 3090)}`;
 const windows = new Map();
@@ -116,7 +117,9 @@ function openOverlay(gameId, url, size) {
     });
     else console.warn(`Chưa có bộ nghe phím: ${NGHE_PHIM} (chạy scripts/build-nghe-phim.ps1)`);
   }
-  win.on("closed", () => { clearInterval(giuTren); tatNghe(); windows.delete(gameId); });
+  // Ô bấm được thật (vd. khảo sát): chỉ nhận chuột khi con trỏ nằm trên ô đó.
+  const tatVung = batVungClick(win, screen);
+  win.on("closed", () => { clearInterval(giuTren); tatNghe(); tatVung(); windows.delete(gameId); });
   win.loadURL(url);
   win.showInactive();
   if (process.env.TIKTOOL_DEVTOOLS) win.webContents.openDevTools({ mode: "detach" }); /* thử hiệu ứng: cửa sổ phủ không nhận phím nên mở DevTools bằng biến môi trường */

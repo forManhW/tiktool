@@ -15,3 +15,6 @@ body { font-family: "Segoe UI", "Be Vietnam Pro", Arial, sans-serif; pointer-eve
 #pha-huy { position: fixed; top: 2vh; right: 2vh; font-size: 2vh; font-weight: 800; color: #fff; padding: 0.4vh 1.2vh; border-radius: 1vh; background: rgba(20, 20, 30, 0.6); text-shadow: 0 2px 0 #000; white-space: pre; }
 .pha-tb.het { opacity: 0; transform: translateY(-1vh); }
 @keyframes pha-tb-vao { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Chữ thông báo nằm thẳng trên game: trắng viền đen, nền sáng hay tối đều đọc được */
+.pha-chu-vien { color: #fff; text-shadow: -.3vh -.3vh 0 #000, 0 -.3vh 0 #000, .3vh -.3vh 0 #000, .3vh 0 0 #000, .3vh .3vh 0 #000, 0 .3vh 0 #000, -.3vh .3vh 0 #000, -.3vh 0 0 #000, 0 .6vh .2vh #000; }

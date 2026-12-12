@@ -3,7 +3,9 @@
    Không giới hạn thời gian: đập đủ số con (chỉnh trong TikTool, mặc định 15) thì gián còn lại chạy mất và hết. */
 (function () {
   "use strict";
-  var TOI_DA = 15, GIAN_TO_MS = 2600;
+  var GIAN_TO_MS = 2600;
+  // Tham số nội bộ (tận thế dùng): soDau = số gián nhỏ lúc đầu (3), toiDa = tối đa cùng lúc (15),
+  // themMoi = cứ ngần ấy phần mười giây tự đẻ thêm 1 con (0 = không), hienDem = 0 thì ẩn bộ đếm.
 
   var style = document.createElement("style");
   style.textContent =
@@ -12,7 +14,7 @@
   document.head.appendChild(style);
 
   function tao(ctx, ds, x, y, co) {
-    if (ds.length >= TOI_DA) return;
+    if (ds.length >= ds.toiDa) return;
     var el = document.createElement("div");
     el.className = "pha-gian-con";
     el.style.width = el.style.height = co + "px";
@@ -46,13 +48,17 @@
     id: "gian", ten: "Gián bò", icon: "🪳", voHan: true,
     start: function (ctx) {
       var ds = [], vetBep = 0, can = ctx.thamSo("soCon", 15, 1, 500), daDap = 0, xong = false;
+      ds.toiDa = ctx.thamSo("toiDa", 15, 1, 60);
+      var soDau = ctx.thamSo("soDau", 3, 1, 60), themMoi = ctx.thamSo("themMoi", 0, 0, 100);
       var dem = document.createElement("div");
-      dem.style.cssText = "position:absolute;left:0;right:0;bottom:7vh;text-align:center;font:900 3.6vh 'Segoe UI',sans-serif;color:#fff;text-shadow:0 .4vh 0 #000;z-index:2";
+      dem.style.cssText = "position:absolute;left:0;right:0;bottom:7vh;text-align:center;font:900 3.6vh 'Segoe UI',sans-serif;z-index:2";
+      dem.className = "pha-chu-vien";
       dem.textContent = "CLICK ĐẬP GIÁN! 0/" + can;
-      ctx.layer.appendChild(dem);
+      if (ctx.thamSo("hienDem", 1, 0, 1)) ctx.layer.appendChild(dem);
       ctx.videoTachNen("gian-to.mp4", { loi: function () { gianTo(ctx); } });
       ctx.after(1800, function () {
-        for (var i = 0; i < 3; i++) tao(ctx, ds, ctx.rand(0.2, 0.8) * ctx.w(), ctx.rand(0.2, 0.8) * ctx.h(), ctx.h() * 0.11);
+        if (themMoi) ctx.every(themMoi * 100, function () { if (!xong) tao(ctx, ds, Math.random() < 0.5 ? -20 : ctx.w() + 20, ctx.rand(0.1, 0.9) * ctx.h(), ctx.h() * ctx.rand(0.07, 0.11)); });
+        for (var i = 0; i < soDau; i++) tao(ctx, ds, ctx.rand(0.2, 0.8) * ctx.w(), ctx.rand(0.2, 0.8) * ctx.h(), ctx.h() * 0.11);
       });
 
       ctx.onClick(function () {

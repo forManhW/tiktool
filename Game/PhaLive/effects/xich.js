@@ -6,7 +6,7 @@
   style.textContent =
     ".pha-xich-soi{position:absolute;left:50%;top:50%;height:11vh;background:url(assets/xich.png) repeat-x center/auto 100%;transform-origin:50% 50%}" +
     ".pha-xich-khoa{position:absolute;left:50%;top:50%;width:26vh;height:26vh;margin:-13vh 0 0 -13vh;background:url(assets/o-khoa-moc.png) center/contain no-repeat}" +
-    ".pha-xich-bang{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);text-align:center;font:900 3.6vh 'Segoe UI',sans-serif;color:#fff;text-shadow:0 .4vh 0 #000}" +
+    ".pha-xich-bang{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);text-align:center;font:900 3.6vh 'Segoe UI',sans-serif;color:#fff;text-shadow:-.3vh -.3vh 0 #000,0 -.3vh 0 #000,.3vh -.3vh 0 #000,.3vh 0 0 #000,.3vh .3vh 0 #000,0 .3vh 0 #000,-.3vh .3vh 0 #000,-.3vh 0 0 #000,0 .6vh .2vh #000}" +
     ".pha-xich-thanh{width:46vh;height:3.2vh;margin:1.2vh auto 0;border:.45vh solid #fff;border-radius:2vh;background:rgba(0,0,0,.55);overflow:hidden}" +
     ".pha-xich-day{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff7a1a)}";
   document.head.appendChild(style);
