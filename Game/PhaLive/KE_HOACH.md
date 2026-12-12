@@ -45,7 +45,7 @@ Hàng chính (trên màn hình streamer):
 | 14 | `gian` | Gián to bò ngang, click đập thì đẻ thêm gián nhỏ | 10s | click | video `gian-to`, gián nhỏ | ✅ chưa có video thì gián nhỏ phóng to bò ngang; tối đa 15 con |
 | 15 | `suong_mu` | Sương mù, chỉ chừa vòng quanh tâm | 5s | | | ✅ xong |
 | 16 | `afk` | Màn hình chữ AFK, vòng loading quay, đếm ngược | 15s | | | ✅ xong |
-| 17 | `tan_the` | Tận thế: mưa cứt + gián + sương mù + cửa sổ lỗi | 15s | | (dùng lại) | GĐ3 |
+| 17 | `tan_the` | Tận thế: mưa cứt + gián + sương mù + cửa sổ lỗi | 15s | | (dùng lại) | ✅ còi + chữ TẬN THẾ, rồi gọi lại 4 hiệu ứng trên lớp con; gián vẫn click đập được |
 | 19 | `da_bay` | Đá bay vào màn hình, xong thì mặt streamer trên webcam sưng lên | 2s | | video `da-bay` | ✅ chưa có video thì bàn chân vẽ tạm |
 
 Webcam (chỉ hiện ở Browser Source webcam trong OBS, chạy riêng, không chiếm hàng chính):
@@ -87,7 +87,7 @@ Code gọi ảnh bằng đúng tên file trong GIAO_VIEC_CHATGPT. Ảnh chưa c�
 **GĐ2 (Claude):** ✅ xong cả 6 (thử bằng phím/chuột giả trong trình duyệt). Còn: thử trên game thật, thay video vào khi Antigravity làm xong.
 
 **GĐ3:**
-- Claude làm tận thế.
+- ✅ Claude làm tận thế.
 - Thử ở quán net trên game FPS thật: borderless, anti-cheat, độ giật.
 
 ## 6. Rủi ro cần thử

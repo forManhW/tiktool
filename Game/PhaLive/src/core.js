@@ -17,7 +17,7 @@
  *       // ctx.conLai() : số ms còn lại; ctx.nguoi : tên người tặng
  *       // ctx.svg(chuoi) -> phần tử SVG; ctx.rand(a, b)
  *       // ctx.anh(ten) -> "assets/<ten>" (ảnh/video đã duyệt nằm ở Game/PhaLive/assets/)
- *       // ctx.videoTachNen(ten, { loi(), xong(), coTieng }) -> { el, video }: phát video nền xanh #00FF00 trong suốt,
+ *       // ctx.videoTachNen(ten, { loi(), xong(), coTieng, layer }) -> { el, video }: phát video nền xanh #00FF00 trong suốt,
  *       //     phủ kín khung. Video chưa có (404) thì gọi loi() để hiệu ứng tự vẽ tạm.
  *       // Bàn phím/chuột của streamer (chỉ NGHE, không chặn; game vẫn nhận phím như thường):
  *       // ctx.onKey(fn(phim))      phim = "Space", "A".."Z", "0".."9", "Enter", "Backspace"...
@@ -83,7 +83,7 @@
     video.preload = "auto";
     var cv = document.createElement("canvas");
     cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover";
-    h.layer.appendChild(cv);
+    (opts.layer || h.layer).appendChild(cv);
     var gl = cv.getContext("webgl", { premultipliedAlpha: true, alpha: true }), tex = null, sanSang = false;
     if (gl) {
       var mk = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
