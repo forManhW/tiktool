@@ -7,11 +7,9 @@
  *     icon: "🌫️",
  *     giay: 5,                   // thời lượng: nhỏ 1-2s, vừa ~5s, AFK 15s
  *     voHan: true,               // (tuỳ chọn) hiệu ứng tương tác: không giới hạn thời gian, tự gọi ctx.ketThucSom() khi streamer làm đủ
- *     lan: "cam",                // (tuỳ chọn) hiệu ứng webcam: chỉ vẽ ở Browser Source webcam (?cam=1), hàng chờ riêng
  *     start(ctx) {               // chạy khi tới lượt
  *       // ctx.layer   : div phủ toàn khung, của riêng lượt này (tự xóa khi hết)
  *       // ctx.w(), ctx.h(), ctx.center() -> {x, y} (tâm ngắm = giữa màn hình)
- *       // ctx.mat() -> {x, y, co}: chỗ mặt streamer trong khung webcam (co = chiều cao mặt, px). Chỉnh bằng ?matX=&matY=&matCo=
  *       // ctx.after(ms, fn), ctx.every(ms, fn), ctx.frame(fn(dtGiay)) : tự hủy khi hết hiệu ứng
  *       // ctx.sound.splat(), ctx.sound.buzz() -> {set(vol), stop()} : âm thanh tổng hợp, tắt ở bản OBS
  *       // ctx.audio() -> AudioContext để tự tạo âm thanh WebAudio; null khi phải im (bản OBS). Tự dừng nguồn âm trong stop().
@@ -32,17 +30,16 @@
  *     }
  *   });
  *
- * Hai làn, mỗi làn một hàng chờ chạy lần lượt (xem src/lich.js):
- *   - làn chính: hiện trên màn hình streamer (cửa sổ phủ) và Browser Source thường.
- *   - làn cam:   chỉ hiện ở Browser Source webcam (?cam=1). Không cản streamer chơi nên phe cứu không xóa.
- * Phe cứu (chỉ làn chính): PhaLive.khien(giay, nguoi), PhaLive.xoa(soLuong, nguoi).
+ * Một hàng chờ, chạy lần lượt (xem src/lich.js). Hiệu ứng webcam (mặt nạ, mặt sưng) đã gỡ, để bản 2
+ * (cần dò mặt thật); code cũ có trong lịch sử git, commit "làn webcam riêng".
+ * Phe cứu: PhaLive.khien(giay, nguoi), PhaLive.xoa(soLuong, nguoi).
  */
 (function (global) {
   "use strict";
 
   var dinhNghia = {};
-  var tatTieng = false, cheDoCam = false, matCfg = { x: 0.5, y: 0.42, co: 0.45 };
-  var root, thongBao, huy, lanChinh, lanCam, nghe = [];
+  var tatTieng = false;
+  var root, thongBao, huy, lanChinh, nghe = [];
 
   function nowMs() { return Date.now(); }
 
@@ -58,11 +55,10 @@
     dinhNghia[def.id] = def;
   }
 
-  function laCam(id) { return dinhNghia[id] && dinhNghia[id].lan === "cam"; }
   function tenHieuUng(id) { var d = dinhNghia[id]; return d ? (d.icon ? d.icon + " " : "") + (d.ten || id) : id; }
 
   function bao(chu, loai) {
-    if (!thongBao || cheDoCam) return;
+    if (!thongBao) return;
     var el = document.createElement("div");
     el.className = "pha-tb" + (loai ? " " + loai : "");
     el.textContent = chu;
@@ -124,7 +120,7 @@
   }
 
   /* ---------- Một làn = một hàng chờ + hiệu ứng đang hiện ---------- */
-  function taoLan(ten, coPheCuu) {
+  function taoLan(ten) {
     var lan = { ten: ten, hienTai: null, lich: global.PhaLiveLich.taoLich(function (id) { var d = dinhNghia[id]; return d && (d.voHan ? Infinity : d.giay); }) };
 
     function batDau(muc) {
@@ -146,7 +142,6 @@
         w: function () { return global.innerWidth; },
         h: function () { return global.innerHeight; },
         center: function () { return { x: global.innerWidth / 2, y: global.innerHeight / 2 }; },
-        mat: function () { return { x: global.innerWidth * matCfg.x, y: global.innerHeight * matCfg.y, co: global.innerHeight * matCfg.co }; },
         conLai: function () { return Math.max(0, muc.ketThuc - nowMs()); },
         after: function (ms, fn) { h.timers.push(setTimeout(fn, ms)); },
         every: function (ms, fn) { h.timers.push(setInterval(fn, ms)); },
@@ -198,14 +193,13 @@
     };
     lan.boDi = function (ds) { if (ds.some(function (m) { return m.batDau !== undefined; })) ketThuc(); }; // cái đang chạy có batDau
     lan.dungHienTai = function () { lan.lich.xoa(1, nowMs()); ketThuc(); };
-    lan.coPheCuu = coPheCuu;
     return lan;
   }
 
   function doi() { nghe.forEach(function (fn) { try { fn(); } catch (e) {} }); }
 
   function veHuy() {
-    if (!huy || !lanChinh || cheDoCam) return;
+    if (!huy || !lanChinh) return;
     var now = nowMs(), k = lanChinh.lich.khienConLai(now), cho = lanChinh.lich.hangCho().length, chu = [];
     if (k > 0) chu.push("🛡️ Khiên " + Math.ceil(k / 1000) + "s");
     if (cho > 0) chu.push("⏳ Chờ " + cho);
@@ -216,36 +210,25 @@
   function khoiDong(options) {
     options = options || {};
     tatTieng = !!options.tatTieng;
-    cheDoCam = !!options.cam;
-    if (options.mat) for (var k in options.mat) if (Number.isFinite(options.mat[k])) matCfg[k] = options.mat[k];
     dom();
-    if (cheDoCam) document.body.classList.add("pha-che-do-cam");
-    lanChinh = taoLan("chinh", true);
-    lanCam = taoLan("cam", false);
-    setInterval(function () { lanChinh.nhip(); lanCam.nhip(); veHuy(); }, 100);
+    lanChinh = taoLan("chinh");
+    setInterval(function () { lanChinh.nhip(); veHuy(); }, 100);
     var truoc = performance.now();
     (function vong(t) {
       var dt = Math.min(0.1, (t - truoc) / 1000); truoc = t;
-      [lanChinh, lanCam].forEach(function (lan) { if (lan.hienTai) lan.hienTai.frames.forEach(function (fn) { try { fn(dt); } catch (e) { console.error(e); } }); });
+      if (lanChinh.hienTai) lanChinh.hienTai.frames.forEach(function (fn) { try { fn(dt); } catch (e) { console.error(e); } });
       requestAnimationFrame(vong);
     })(truoc);
   }
 
   /**
    * Người xem tặng quà phá. soLan: số lần (vd. tặng 5 bông hồng = 5 lượt xếp hàng). Trả true nếu nhận.
-   * Mỗi trang chỉ VẼ làn của mình: trang thường vẽ làn chính, trang webcam (?cam=1) vẽ làn cam.
-   * Làn không vẽ ở trang này vẫn nhận (trả true) để TikTool không báo lỗi; trang thường hiện tên người tặng.
    */
   function play(id, nguoi, soLan, thamSo) {
     if (!dinhNghia[id] || !lanChinh) return false;
     soLan = Math.max(1, Math.min(30, Math.floor(Number(soLan) || 1)));
-    var cam = laCam(id);
-    if (cam !== cheDoCam) {
-      if (cam) bao(tenHieuUng(id) + (nguoi ? ": " + nguoi : "") + (soLan > 1 ? " x" + soLan : ""));
-      return true;
-    }
-    var lan = cam ? lanCam : lanChinh, viTri = 0;
-    for (var i = 0; i < soLan; i++) viTri = lan.them(id, nguoi, thamSo);
+    var viTri = 0;
+    for (var i = 0; i < soLan; i++) viTri = lanChinh.them(id, nguoi, thamSo);
     bao(tenHieuUng(id) + (nguoi ? ": " + nguoi : "") + (soLan > 1 ? " x" + soLan : "") + (viTri ? " (chờ " + viTri + ")" : ""));
     veHuy();
     return true;
@@ -277,7 +260,7 @@
    *  ngay khi cửa sổ chính đã chuyển sang cái khác (streamer làm xong bên đó, bản OBS không nghe được phím). */
   function dongBo(dangChayChinh) {
     var h = lanChinh && lanChinh.hienTai;
-    if (!h || cheDoCam) return;
+    if (!h) return;
     if (!dangChayChinh || (dinhNghia[h.id] && dinhNghia[h.id].voHan && dangChayChinh !== h.id)) lanChinh.dungHienTai();
   }
 
@@ -296,7 +279,7 @@
   /** TikTool (core/vung-click.js) hỏi đều: các vùng bấm được của hiệu ứng đang chạy, toạ độ CSS px trong cửa sổ. */
   global.PhaLiveVungClick = function () {
     var h = lanChinh && lanChinh.hienTai;
-    if (!h || cheDoCam) return [];
+    if (!h) return [];
     return h.vung.filter(function (el) { return el.isConnected; }).map(function (el) {
       var r = el.getBoundingClientRect();
       return { x: r.left, y: r.top, w: r.width, h: r.height };

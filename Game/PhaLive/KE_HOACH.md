@@ -46,20 +46,13 @@ Hàng chính (trên màn hình streamer):
 | 15 | `suong_mu` | Sương mù, chỉ chừa vòng quanh tâm | 5s | | | ✅ xong |
 | 16 | `afk` | Màn hình chữ AFK, vòng loading quay, đếm ngược | 15s | | | ✅ xong |
 | 17 | `tan_the` | Tận thế: mưa cứt + gián + sương mù + cửa sổ lỗi | 15s | | (dùng lại) | ✅ còi + chữ TẬN THẾ, rồi gọi lại 4 hiệu ứng trên lớp con: cứt 2-3 phát/giây, cửa sổ lỗi 7 cái/giây, bầy gián 10 con tự đẻ tới 35; gián vẫn click đập được |
-| 19 | `da_bay` | Đá bay vào màn hình, xong thì mặt streamer trên webcam sưng lên | 2s | | video `da-bay` | ✅ chưa có video thì bàn chân vẽ tạm |
+| 19 | `da_bay` | Đá bay vào màn hình (bản 2: xong thì mặt streamer trên webcam sưng lên) | 2s | | video `da-bay` | ✅ chưa có video thì bàn chân vẽ tạm |
 
-Webcam (chỉ hiện ở Browser Source webcam trong OBS, chạy riêng, không chiếm hàng chính):
-
-| id | Hiệu ứng | Thời lượng | Ảnh (ChatGPT) | Trạng thái |
-|---|---|---|---|---|
-| `mat_na` | Dán mặt nạ lên mặt streamer | 15s | mặt nạ | ✅ xong |
-| `mat_sung` | Mặt sưng: u đỏ, mắt bầm, băng dán, sao quay quanh đầu. Tự bật sau `da_bay`, cũng tặng riêng được | 10s | u, mắt bầm, băng dán, sao | ✅ xong |
-
-Webcam làm cách đơn giản: streamer kéo Browser Source `&cam=1` cho trùng khung webcam trong OBS. Hiệu ứng đặt ở giữa khung, chỗ mặt thường ngồi. Không cài plugin OBS, hợp máy quán net. Chỗ mặt chỉnh bằng tham số link `&matX=0.5&matY=0.42&matCo=0.45`. Nếu vẫn lệch nhiều mới tính tới dò mặt tự động. Phe cứu không xóa hiệu ứng webcam, vì chúng không cản streamer chơi.
+**Webcam: chuyển sang bản 2 (2026-12-12).** Đã làm thử mặt nạ, mặt sưng (đá bay xong mặt sưng) theo cách đơn giản: Browser Source `&cam=1` đè lên khung webcam trong OBS, hình đặt ở chỗ mặt đoán sẵn. Không đọc camera, không dò mặt, nên streamer không tự thấy gì trên màn hình và mặt nạ không bám theo khi ngồi lệch. Đã gỡ khỏi game và TikTool. Bản 2 tính lại theo hướng dò mặt thật. Code cũ: lịch sử git, commit "làn webcam riêng"; ảnh đã duyệt (`mat-na-*.png`, `u-sung.png`, `mat-bam.png`, `bang-dan.png`, `sao-quay.png`) vẫn để trong `assets/`.
 
 **Đã bỏ:**
 - #12 Mèo đuổi chuột, #13 Khỉ cướp tâm, #18 Coffin Dance.
-- Mọi hiệu ứng nghĩ thêm, trừ mặt nạ webcam.
+- Mọi hiệu ứng nghĩ thêm. Mặt nạ webcam để bản 2.
 - Combo, cộng dồn, thanh Hỗn Loạn.
 - Phím khẩn cấp và trang nút bấm.
 
@@ -82,7 +75,7 @@ Code gọi ảnh bằng đúng tên file trong GIAO_VIEC_CHATGPT. Ảnh chưa c�
 - ✅ nhiễu TV, bé xíu, mã độc, khảo sát, AFK.
 - ✅ Bộ nghe phím/chuột: `tools/nghe-phim/NghePhim.cs` (Raw Input, chỉ nghe) → `core/nghe-phim.js` → `ctx.onKey`, `ctx.onClick`, `ctx.onMouse`. Đã thử: phím, click, độ di chuột tới được hiệu ứng.
 - ✅ `ctx.videoTachNen(ten)`: phát video nền xanh trong suốt (WebGL). Đã thử bằng video nền xanh tự tạo: nền xanh biến mất, không còn viền xanh.
-- ✅ Webcam: Browser Source `&cam=1` (hàng chờ riêng), mặt nạ, mặt sưng, đá bay → mặt sưng.
+- Webcam (mặt nạ, mặt sưng): làm thử rồi gỡ, để bản 2.
 
 **GĐ2 (Claude):** ✅ xong cả 6 (thử bằng phím/chuột giả trong trình duyệt). Còn: thử trên game thật, thay video vào khi Antigravity làm xong.
 

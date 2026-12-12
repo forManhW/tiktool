@@ -154,16 +154,6 @@
       "parameters": {}
     },
     {
-      "id": "mat_na",
-      "name": "Phá Webcam: Mặt nạ (15s)",
-      "parameters": {}
-    },
-    {
-      "id": "mat_sung",
-      "name": "Phá Webcam: Mặt sưng (10s)",
-      "parameters": {}
-    },
-    {
       "id": "khien",
       "name": "Cứu: Khiên xóa mọi hiệu ứng phá trong … giây",
       "parameters": {

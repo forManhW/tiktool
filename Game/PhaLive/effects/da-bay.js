@@ -1,5 +1,5 @@
 /* #19 Đá bay vào màn hình: video assets/da-bay.mp4 (nền xanh); chưa có video thì một bàn chân vẽ tạm lao vào.
-   Lúc trúng: rung màn + tiếng "bốp". Trang webcam tự bật "mặt sưng" khi thấy đá bay bắt đầu (src/main.js). Nhỏ: 2 giây. */
+   Lúc trúng: rung màn + tiếng "bốp". (Bản 2: đá xong mặt streamer trên webcam sưng lên.) Nhỏ: 2 giây. */
 (function () {
   "use strict";
   var TRUNG_MS = 1400; // lúc bàn chân phủ màn

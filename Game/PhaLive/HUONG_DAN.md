@@ -8,8 +8,6 @@
    - Dùng **Display Capture** (quay cả màn hình): khán giả thấy hiệu ứng luôn, không cần thêm gì.
    - Dùng **Game Capture**: thêm Browser Source bằng link overlay của phiên live (1920×1080), đặt trên Game Capture. Bản này im lặng, tiếng đã có từ cửa sổ chính qua Desktop Audio.
    Đừng vừa Display Capture vừa Browser Source, sẽ thấy hiệu ứng 2 lần.
-5. **Webcam** (mặt nạ, mặt sưng, đá bay xong mặt sưng): thêm một Browser Source nữa bằng link overlay, thêm `&cam=1` vào cuối link, đặt trên nguồn webcam và kéo cho trùng khung webcam.
-   Mặt nạ lệch thì thêm vào link: `&matX=0.5` (ngang, 0 = mép trái, 1 = mép phải), `&matY=0.42` (dọc, 0 = mép trên), `&matCo=0.45` (mặt cao bằng bao nhiêu phần khung). Bấm Test mặt nạ trong TikTool để chỉnh tới khi vừa.
 
 **Thử hiệu ứng:** chỉ thử bằng TikTool. Start game Phá Live, tạo mapping cho hiệu ứng muốn thử, bấm nút **Test** của mapping đó trong TikTool. Không có nút bấm hay phím tắt nào trên màn hình live.
 
