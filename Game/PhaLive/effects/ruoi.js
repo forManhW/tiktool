@@ -1,4 +1,5 @@
-/* #2 Đàn ruồi bu: ruồi bay loạn, một con bay vào đậu ngay tâm ngắm. Hiệu ứng vừa: 5 giây. */
+/* #2 Đàn ruồi bu: ruồi bay loạn, một con bay vào đậu ngay tâm ngắm. Hiệu ứng vừa: 5 giây.
+   Ảnh assets/ruoi.png (nhìn từ trên, đầu hướng lên); thiếu ảnh thì dùng hình SVG vẽ tạm. */
 (function () {
   "use strict";
   var style = document.createElement("style");
@@ -6,6 +7,9 @@
     ".pha-ruoi{position:absolute;left:0;top:0;will-change:transform}" +
     ".pha-ruoi .canh{transform-origin:20px 20px;animation:pha-vo-canh .045s infinite alternate}" +
     ".pha-ruoi.dau .canh{animation:none;transform:scaleX(.55)}" +
+    ".pha-ruoi img{width:100%;height:100%;display:block;animation:pha-ruoi-rung .05s infinite alternate}" +
+    ".pha-ruoi.dau img{animation:none}" +
+    "@keyframes pha-ruoi-rung{from{transform:scale(1,1)}to{transform:scale(1.07,.95)}}" +
     "@keyframes pha-vo-canh{from{transform:scaleX(1)}to{transform:scaleX(.35)}}";
   document.head.appendChild(style);
 
@@ -17,10 +21,13 @@
 
   function taoRuoi(ctx, ds) {
     var el = document.createElement("div");
-    var size = ctx.h() * ctx.rand(0.045, 0.065);
+    var size = ctx.h() * ctx.rand(0.06, 0.085); // ảnh có lề trong suốt nên to hơn bản SVG một chút
     el.className = "pha-ruoi";
     el.style.width = el.style.height = size + "px";
-    el.innerHTML = HINH;
+    var img = new Image();
+    img.onerror = function () { el.innerHTML = HINH; };
+    img.src = ctx.anh("ruoi.png");
+    el.appendChild(img);
     ctx.layer.appendChild(el);
     var canh = Math.random() < 0.5;
     ds.push({

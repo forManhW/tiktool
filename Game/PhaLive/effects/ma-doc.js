@@ -39,13 +39,9 @@
     ".pha-md-virus img{width:100%;height:100%;object-fit:contain}";
   document.head.appendChild(style);
 
-  // Ảnh đã duyệt có thì dùng, chưa có thì giữ bản vẽ CSS
-  var coKhung = null;
-  function kiemKhung(ctx) {
-    if (coKhung !== null) return;
-    coKhung = false;
-    var i = new Image(); i.onload = function () { coKhung = true; }; i.src = ctx.anh("khung-cua-so.png");
-  }
+  // Ảnh đã duyệt có thì dùng, chưa có thì giữ bản vẽ CSS. Tải sẵn ngay khi trang mở để cửa sổ đầu tiên đã có ảnh.
+  var coKhung = false;
+  (function () { var i = new Image(); i.onload = function () { coKhung = true; }; i.src = "assets/khung-cua-so.png"; })();
 
   function bip(ctx) {
     var a = ctx.audio(); if (!a) return;
@@ -83,7 +79,6 @@
   PhaLive.register({
     id: "ma_doc", ten: "Mã độc giả", icon: "🦠", giay: 5,
     start: function (ctx) {
-      kiemKhung(ctx);
       (function lap() { bat(ctx); ctx.after(ctx.rand(250, 450), lap); })();
     }
   });
