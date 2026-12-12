@@ -32,7 +32,7 @@ Hàng chính (trên màn hình streamer):
 
 | # | id | Hiệu ứng | Thời lượng | Cần nghe phím/chuột | Ảnh (ChatGPT) / video (Antigravity) | Trạng thái |
 |---|---|---|---|---|---|---|
-| 1 | `nem_cut` | Ném cứt: bay vào, vỡ bẹt, chảy xuống | 2s | | video `cut` | ✅ bản vẽ tạm, chờ video |
+| 1 | `nem_cut` | Ném cứt: bay vào, vỡ bẹt, chảy xuống | 2s | | video `cut` | ✅ có `cut.mp4` thì tự phát video, chưa có thì vẽ bằng code |
 | 2 | `ruoi` | Đàn ruồi bu, một con đậu tâm ngắm | 5s | | `ruoi.png` (đã có, chờ duyệt) | ✅ xong |
 | 3 | `nhieu_tv` | Nhiễu sóng TV + tiếng rè | 5s | | | ✅ xong |
 | 5 | `be_xiu` | Màn hình bé xíu: viền đen bóp vào giữa | 5s | | | ✅ xong |
@@ -46,16 +46,16 @@ Hàng chính (trên màn hình streamer):
 | 15 | `suong_mu` | Sương mù, chỉ chừa vòng quanh tâm | 5s | | | ✅ xong |
 | 16 | `afk` | Màn hình chữ AFK, vòng loading quay, đếm ngược | 15s | | | ✅ xong |
 | 17 | `tan_the` | Tận thế: mưa cứt + gián + sương mù + cửa sổ lỗi | 15s | | (dùng lại) | GĐ3 |
-| 19 | `da_bay` | Đá bay vào màn hình, xong thì mặt streamer trên webcam sưng lên | 2s | | video `da-bay` | GĐ2 |
+| 19 | `da_bay` | Đá bay vào màn hình, xong thì mặt streamer trên webcam sưng lên | 2s | | video `da-bay` | ✅ chưa có video thì bàn chân vẽ tạm |
 
 Webcam (chỉ hiện ở Browser Source webcam trong OBS, chạy riêng, không chiếm hàng chính):
 
 | id | Hiệu ứng | Thời lượng | Ảnh (ChatGPT) | Trạng thái |
 |---|---|---|---|---|
-| `mat_na` | Dán mặt nạ lên mặt streamer | 15s | mặt nạ | GĐ1 |
-| `mat_sung` | Mặt sưng: u đỏ, mắt bầm, băng dán, sao quay quanh đầu. Tự bật sau `da_bay`, cũng tặng riêng được | 10s | u, mắt bầm, băng dán, sao | GĐ1 |
+| `mat_na` | Dán mặt nạ lên mặt streamer | 15s | mặt nạ | ✅ xong |
+| `mat_sung` | Mặt sưng: u đỏ, mắt bầm, băng dán, sao quay quanh đầu. Tự bật sau `da_bay`, cũng tặng riêng được | 10s | u, mắt bầm, băng dán, sao | ✅ xong |
 
-Webcam làm cách đơn giản: streamer kéo Browser Source `&cam=1` cho trùng khung webcam trong OBS. Hiệu ứng đặt ở giữa khung, chỗ mặt thường ngồi. Không cài plugin OBS, hợp máy quán net. Nếu lệch nhiều mới tính tới dò mặt tự động.
+Webcam làm cách đơn giản: streamer kéo Browser Source `&cam=1` cho trùng khung webcam trong OBS. Hiệu ứng đặt ở giữa khung, chỗ mặt thường ngồi. Không cài plugin OBS, hợp máy quán net. Chỗ mặt chỉnh bằng tham số link `&matX=0.5&matY=0.42&matCo=0.45`. Nếu vẫn lệch nhiều mới tính tới dò mặt tự động. Phe cứu không xóa hiệu ứng webcam, vì chúng không cản streamer chơi.
 
 **Đã bỏ:**
 - #12 Mèo đuổi chuột, #13 Khỉ cướp tâm, #18 Coffin Dance.
@@ -81,8 +81,8 @@ Code gọi ảnh bằng đúng tên file trong GIAO_VIEC_CHATGPT. Ảnh chưa c�
 **GĐ1 (Claude, đang làm):**
 - ✅ nhiễu TV, bé xíu, mã độc, khảo sát, AFK.
 - ✅ Bộ nghe phím/chuột: `tools/nghe-phim/NghePhim.cs` (Raw Input, chỉ nghe) → `core/nghe-phim.js` → `ctx.onKey`, `ctx.onClick`, `ctx.onMouse`. Đã thử: phím, click, độ di chuột tới được hiệu ứng.
-- `ctx.videoTachNen(ten)`: phát video nền xanh trong suốt.
-- Webcam: Browser Source `&cam=1`, mặt nạ, mặt sưng.
+- ✅ `ctx.videoTachNen(ten)`: phát video nền xanh trong suốt (WebGL). Đã thử bằng video nền xanh tự tạo: nền xanh biến mất, không còn viền xanh.
+- ✅ Webcam: Browser Source `&cam=1` (hàng chờ riêng), mặt nạ, mặt sưng, đá bay → mặt sưng.
 
 **GĐ2 (Claude):** mất mạng + khủng long, ổ khóa, xích, gián, đá bay, mạng nhện + giẻ lau. Thay video vào khi Antigravity làm xong.
 

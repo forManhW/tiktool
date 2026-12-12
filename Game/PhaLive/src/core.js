@@ -6,15 +6,19 @@
  *     ten: "Sương mù",           // hiện trên thông báo
  *     icon: "🌫️",
  *     giay: 5,                   // thời lượng: nhỏ 1-2s, vừa ~5s, tương tác/AFK 10-15s
+ *     lan: "cam",                // (tuỳ chọn) hiệu ứng webcam: chỉ vẽ ở Browser Source webcam (?cam=1), hàng chờ riêng
  *     start(ctx) {               // chạy khi tới lượt
- *       // ctx.layer   : div phủ toàn màn hình, của riêng lượt này (tự xóa khi hết)
+ *       // ctx.layer   : div phủ toàn khung, của riêng lượt này (tự xóa khi hết)
  *       // ctx.w(), ctx.h(), ctx.center() -> {x, y} (tâm ngắm = giữa màn hình)
+ *       // ctx.mat() -> {x, y, co}: chỗ mặt streamer trong khung webcam (co = chiều cao mặt, px). Chỉnh bằng ?matX=&matY=&matCo=
  *       // ctx.after(ms, fn), ctx.every(ms, fn), ctx.frame(fn(dtGiay)) : tự hủy khi hết hiệu ứng
  *       // ctx.sound.splat(), ctx.sound.buzz() -> {set(vol), stop()} : âm thanh tổng hợp, tắt ở bản OBS
  *       // ctx.audio() -> AudioContext để tự tạo âm thanh WebAudio; null khi phải im (bản OBS). Tự dừng nguồn âm trong stop().
  *       // ctx.conLai() : số ms còn lại; ctx.nguoi : tên người tặng
  *       // ctx.svg(chuoi) -> phần tử SVG; ctx.rand(a, b)
  *       // ctx.anh(ten) -> "assets/<ten>" (ảnh/video đã duyệt nằm ở Game/PhaLive/assets/)
+ *       // ctx.videoTachNen(ten, { loi(), xong(), coTieng }) -> { el, video }: phát video nền xanh #00FF00 trong suốt,
+ *       //     phủ kín khung. Video chưa có (404) thì gọi loi() để hiệu ứng tự vẽ tạm.
  *       // Bàn phím/chuột của streamer (chỉ NGHE, không chặn; game vẫn nhận phím như thường):
  *       // ctx.onKey(fn(phim))      phim = "Space", "A".."Z", "0".."9", "Enter", "Backspace"...
  *       // ctx.onClick(fn())        click chuột trái
@@ -24,17 +28,17 @@
  *     }
  *   });
  *
- * Các hiệu ứng xếp một hàng, chạy lần lượt (xem src/lich.js).
- * Phe cứu: PhaLive.khien(giay, nguoi), PhaLive.xoa(soLuong, nguoi).
+ * Hai làn, mỗi làn một hàng chờ chạy lần lượt (xem src/lich.js):
+ *   - làn chính: hiện trên màn hình streamer (cửa sổ phủ) và Browser Source thường.
+ *   - làn cam:   chỉ hiện ở Browser Source webcam (?cam=1). Không cản streamer chơi nên phe cứu không xóa.
+ * Phe cứu (chỉ làn chính): PhaLive.khien(giay, nguoi), PhaLive.xoa(soLuong, nguoi).
  */
 (function (global) {
   "use strict";
 
   var dinhNghia = {};
-  var hienTai = null; // { id, layer, timers, frames, handle }
-  var lich = null;
-  var tatTieng = false;
-  var root, thongBao, huy;
+  var tatTieng = false, cheDoCam = false, matCfg = { x: 0.5, y: 0.42, co: 0.45 };
+  var root, thongBao, huy, lanChinh, lanCam, nghe = [];
 
   function nowMs() { return Date.now(); }
 
@@ -50,10 +54,11 @@
     dinhNghia[def.id] = def;
   }
 
+  function laCam(id) { return dinhNghia[id] && dinhNghia[id].lan === "cam"; }
   function tenHieuUng(id) { var d = dinhNghia[id]; return d ? (d.icon ? d.icon + " " : "") + (d.ten || id) : id; }
 
   function bao(chu, loai) {
-    if (!thongBao) return;
+    if (!thongBao || cheDoCam) return;
     var el = document.createElement("div");
     el.className = "pha-tb" + (loai ? " " + loai : "");
     el.textContent = chu;
@@ -63,60 +68,133 @@
     while (thongBao.children.length > 4) thongBao.firstChild.remove();
   }
 
-  function batDau(muc) {
-    var def = dinhNghia[muc.id];
-    if (!def) return;
-    dom();
-    var layer = document.createElement("div");
-    layer.className = "pha-lop pha-" + muc.id;
-    root.appendChild(layer);
-    var h = { id: muc.id, layer: layer, timers: [], frames: [], handle: {}, nghe: { key: [], click: [], mouse: [] } };
-    var ctx = {
-      layer: layer,
-      nguoi: muc.nguoi,
-      w: function () { return global.innerWidth; },
-      h: function () { return global.innerHeight; },
-      center: function () { return { x: global.innerWidth / 2, y: global.innerHeight / 2 }; },
-      conLai: function () { return Math.max(0, muc.ketThuc - nowMs()); },
-      after: function (ms, fn) { h.timers.push(setTimeout(fn, ms)); },
-      every: function (ms, fn) { h.timers.push(setInterval(fn, ms)); },
-      frame: function (fn) { h.frames.push(fn); },
-      rand: function (a, b) { return a + Math.random() * (b - a); },
-      sound: global.PhaLiveAmThanh ? global.PhaLiveAmThanh.taoBo(function () { return tatTieng; }) : { splat: function () {}, buzz: function () { return { set: function () {}, stop: function () {} }; } },
-      audio: function () { return tatTieng || !global.PhaLiveAmThanh ? null : global.PhaLiveAmThanh.ctx(); },
-      anh: function (ten) { return "assets/" + ten; },
-      onKey: function (fn) { h.nghe.key.push(fn); },
-      onClick: function (fn) { h.nghe.click.push(fn); },
-      onMouse: function (fn) { h.nghe.mouse.push(fn); },
-      ketThucSom: function () { if (hienTai === h) apNhip({ ketThuc: lich.xoa(1, nowMs())[0] }); },
-      svg: function (chuoi) { var t = document.createElement("div"); t.innerHTML = chuoi.trim(); return t.firstChild; }
+  /* ---------- Video nền xanh → trong suốt (WebGL) ---------- */
+  var VS = "attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
+  var FS = "precision mediump float;varying vec2 uv;uniform sampler2D t;void main(){vec4 c=texture2D(t,uv);" +
+    "float k=c.g-max(c.r,c.b);float a=1.-smoothstep(.06,.22,k);" + // càng xanh lá càng trong suốt
+    "c.g=min(c.g,max(c.r,c.b)+.04);" +                               // khử viền xanh còn sót
+    "gl_FragColor=vec4(c.rgb*a,a);}";
+
+  function videoTachNen(h, ten, opts) {
+    opts = opts || {};
+    var video = document.createElement("video");
+    video.muted = !(opts.coTieng && !tatTieng);
+    video.playsInline = true;
+    video.preload = "auto";
+    var cv = document.createElement("canvas");
+    cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover";
+    h.layer.appendChild(cv);
+    var gl = cv.getContext("webgl", { premultipliedAlpha: true, alpha: true }), tex = null, sanSang = false;
+    if (gl) {
+      var mk = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      var pr = gl.createProgram();
+      gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    }
+    var daLoi = false;
+    function loi() { if (daLoi) return; daLoi = true; cv.remove(); if (opts.loi) opts.loi(); }
+    video.addEventListener("error", loi);
+    video.addEventListener("loadeddata", function () {
+      if (!gl) return loi();
+      cv.width = video.videoWidth; cv.height = video.videoHeight;
+      gl.viewport(0, 0, cv.width, cv.height);
+      sanSang = true;
+      video.play().catch(function () { video.muted = true; video.play().catch(loi); });
+    });
+    video.addEventListener("ended", function () { if (opts.xong) opts.xong(); });
+    h.frames.push(function () {
+      if (!sanSang || video.readyState < 2) return;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    });
+    h.donDep.push(function () { video.pause(); video.removeAttribute("src"); video.load(); });
+    video.src = /^(blob|https?):/.test(ten) ? ten : "assets/" + ten; // blob:/http: dùng khi thử
+    return { el: cv, video: video };
+  }
+
+  /* ---------- Một làn = một hàng chờ + hiệu ứng đang hiện ---------- */
+  function taoLan(ten, coPheCuu) {
+    var lan = { ten: ten, hienTai: null, lich: global.PhaLiveLich.taoLich(function (id) { return dinhNghia[id] && dinhNghia[id].giay; }) };
+
+    function batDau(muc) {
+      var def = dinhNghia[muc.id];
+      if (!def) return;
+      dom();
+      var layer = document.createElement("div");
+      layer.className = "pha-lop pha-" + muc.id;
+      root.appendChild(layer);
+      var h = { id: muc.id, layer: layer, timers: [], frames: [], donDep: [], handle: {}, nghe: { key: [], click: [], mouse: [] } };
+      var ctx = {
+        layer: layer,
+        nguoi: muc.nguoi,
+        w: function () { return global.innerWidth; },
+        h: function () { return global.innerHeight; },
+        center: function () { return { x: global.innerWidth / 2, y: global.innerHeight / 2 }; },
+        mat: function () { return { x: global.innerWidth * matCfg.x, y: global.innerHeight * matCfg.y, co: global.innerHeight * matCfg.co }; },
+        conLai: function () { return Math.max(0, muc.ketThuc - nowMs()); },
+        after: function (ms, fn) { h.timers.push(setTimeout(fn, ms)); },
+        every: function (ms, fn) { h.timers.push(setInterval(fn, ms)); },
+        frame: function (fn) { h.frames.push(fn); },
+        rand: function (a, b) { return a + Math.random() * (b - a); },
+        sound: global.PhaLiveAmThanh ? global.PhaLiveAmThanh.taoBo(function () { return tatTieng; }) : { splat: function () {}, buzz: function () { return { set: function () {}, stop: function () {} }; } },
+        audio: function () { return tatTieng || !global.PhaLiveAmThanh ? null : global.PhaLiveAmThanh.ctx(); },
+        anh: function (ten) { return "assets/" + ten; },
+        videoTachNen: function (ten, opts) { return videoTachNen(h, ten, opts); },
+        onKey: function (fn) { h.nghe.key.push(fn); },
+        onClick: function (fn) { h.nghe.click.push(fn); },
+        onMouse: function (fn) { h.nghe.mouse.push(fn); },
+        ketThucSom: function () { if (lan.hienTai === h) apNhip({ ketThuc: lan.lich.xoa(1, nowMs())[0] }); },
+        svg: function (chuoi) { var t = document.createElement("div"); t.innerHTML = chuoi.trim(); return t.firstChild; }
+      };
+      lan.hienTai = h;
+      try { h.handle = def.start(ctx) || {}; } catch (e) { console.error("Hiệu ứng lỗi:", muc.id, e); }
+      doi();
+    }
+
+    function ketThuc() {
+      var h = lan.hienTai;
+      if (!h) return;
+      lan.hienTai = null;
+      try { if (h.handle.stop) h.handle.stop(); } catch (e) { console.error(e); }
+      h.layer.classList.add("het");
+      setTimeout(function () {
+        h.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+        h.frames.length = 0;
+        h.donDep.forEach(function (fn) { try { fn(); } catch (e) {} });
+        h.layer.remove();
+      }, 650);
+      doi();
+    }
+
+    function apNhip(kq) {
+      if (kq.ketThuc) ketThuc();
+      (kq.biChan || []).forEach(function (m) { bao("🛡️ Chặn: " + tenHieuUng(m.id) + (m.nguoi ? " của " + m.nguoi : ""), "cuu"); });
+      if (kq.batDau) batDau(kq.batDau);
+    }
+
+    lan.nhip = function () { apNhip(lan.lich.nhip(nowMs())); };
+    lan.them = function (id, nguoi) {
+      var kq = lan.lich.them(id, nguoi, nowMs());
+      if (kq.biChan) { apNhip({ biChan: [kq.biChan] }); return 0; }
+      if (kq.batDau) { if (lan.hienTai) ketThuc(); batDau(kq.batDau); }
+      return kq.viTri;
     };
-    hienTai = h;
-    try { h.handle = def.start(ctx) || {}; } catch (e) { console.error("Hiệu ứng lỗi:", muc.id, e); }
+    lan.boDi = function (ds) { if (ds.some(function (m) { return m.batDau !== undefined; })) ketThuc(); }; // cái đang chạy có batDau
+    lan.dungHienTai = function () { lan.lich.xoa(1, nowMs()); ketThuc(); };
+    lan.coPheCuu = coPheCuu;
+    return lan;
   }
 
-  function ketThuc() {
-    var h = hienTai;
-    if (!h) return;
-    hienTai = null;
-    try { if (h.handle.stop) h.handle.stop(); } catch (e) { console.error(e); }
-    h.layer.classList.add("het");
-    setTimeout(function () {
-      h.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
-      h.frames.length = 0;
-      h.layer.remove();
-    }, 650);
-  }
-
-  function apNhip(kq) {
-    if (kq.ketThuc) ketThuc();
-    (kq.biChan || []).forEach(function (m) { bao("🛡️ Chặn: " + tenHieuUng(m.id) + (m.nguoi ? " của " + m.nguoi : ""), "cuu"); });
-    if (kq.batDau) batDau(kq.batDau);
-  }
+  function doi() { nghe.forEach(function (fn) { try { fn(); } catch (e) {} }); }
 
   function veHuy() {
-    if (!huy || !lich) return;
-    var now = nowMs(), k = lich.khienConLai(now), cho = lich.hangCho().length, chu = [];
+    if (!huy || !lanChinh || cheDoCam) return;
+    var now = nowMs(), k = lanChinh.lich.khienConLai(now), cho = lanChinh.lich.hangCho().length, chu = [];
     if (k > 0) chu.push("🛡️ Khiên " + Math.ceil(k / 1000) + "s");
     if (cho > 0) chu.push("⏳ Chờ " + cho);
     huy.textContent = chu.join("   ");
@@ -126,74 +204,84 @@
   function khoiDong(options) {
     options = options || {};
     tatTieng = !!options.tatTieng;
+    cheDoCam = !!options.cam;
+    if (options.mat) for (var k in options.mat) if (Number.isFinite(options.mat[k])) matCfg[k] = options.mat[k];
     dom();
-    lich = global.PhaLiveLich.taoLich(function (id) { return dinhNghia[id] && dinhNghia[id].giay; });
-    setInterval(function () { apNhip(lich.nhip(nowMs())); veHuy(); }, 100);
+    if (cheDoCam) document.body.classList.add("pha-che-do-cam");
+    lanChinh = taoLan("chinh", true);
+    lanCam = taoLan("cam", false);
+    setInterval(function () { lanChinh.nhip(); lanCam.nhip(); veHuy(); }, 100);
     var truoc = performance.now();
     (function vong(t) {
       var dt = Math.min(0.1, (t - truoc) / 1000); truoc = t;
-      if (hienTai) hienTai.frames.forEach(function (fn) { try { fn(dt); } catch (e) { console.error(e); } });
+      [lanChinh, lanCam].forEach(function (lan) { if (lan.hienTai) lan.hienTai.frames.forEach(function (fn) { try { fn(dt); } catch (e) { console.error(e); } }); });
       requestAnimationFrame(vong);
     })(truoc);
   }
 
-  /** Người xem tặng quà phá. soLan: số lần (vd. tặng 5 bông hồng = 5 lượt xếp hàng). Trả true nếu nhận. */
+  /**
+   * Người xem tặng quà phá. soLan: số lần (vd. tặng 5 bông hồng = 5 lượt xếp hàng). Trả true nếu nhận.
+   * Mỗi trang chỉ VẼ làn của mình: trang thường vẽ làn chính, trang webcam (?cam=1) vẽ làn cam.
+   * Làn không vẽ ở trang này vẫn nhận (trả true) để TikTool không báo lỗi; trang thường hiện tên người tặng.
+   */
   function play(id, nguoi, soLan) {
-    if (!dinhNghia[id] || !lich) return false;
+    if (!dinhNghia[id] || !lanChinh) return false;
     soLan = Math.max(1, Math.min(30, Math.floor(Number(soLan) || 1)));
-    var viTri = 0;
-    for (var i = 0; i < soLan; i++) {
-      var kq = lich.them(id, nguoi, nowMs());
-      if (kq.biChan) { apNhip({ biChan: [kq.biChan] }); continue; }
-      if (kq.batDau) { if (hienTai) ketThuc(); batDau(kq.batDau); }
-      viTri = kq.viTri;
+    var cam = laCam(id);
+    if (cam !== cheDoCam) {
+      if (cam) bao(tenHieuUng(id) + (nguoi ? ": " + nguoi : "") + (soLan > 1 ? " x" + soLan : ""));
+      return true;
     }
+    var lan = cam ? lanCam : lanChinh, viTri = 0;
+    for (var i = 0; i < soLan; i++) viTri = lan.them(id, nguoi);
     bao(tenHieuUng(id) + (nguoi ? ": " + nguoi : "") + (soLan > 1 ? " x" + soLan : "") + (viTri ? " (chờ " + viTri + ")" : ""));
     veHuy();
     return true;
   }
 
-  function boDi(ds, nguoi, kieu) {
-    if (ds.some(function (m) { return m.batDau !== undefined; })) ketThuc(); // cái đang chạy có batDau, cái trong hàng chờ thì không
-    if (ds.length) bao(kieu + (nguoi ? " " + nguoi : "") + " xóa " + ds.length + " hiệu ứng", "cuu");
-  }
-
-  /** Phe cứu 1: trong `giay` giây, mọi hiệu ứng phá đều bị xóa. */
+  /** Phe cứu 1: trong `giay` giây, mọi hiệu ứng phá (làn chính) đều bị xóa. */
   function khien(giay, nguoi) {
-    if (!lich) return false;
+    if (!lanChinh) return false;
     giay = Math.max(1, Number(giay) || 5);
-    var ds = lich.khien(giay, nowMs());
+    var ds = lanChinh.lich.khien(giay, nowMs());
     bao("🛡️ " + (nguoi ? nguoi + " " : "") + "bảo vệ streamer " + Math.round(giay) + "s", "cuu");
-    boDi(ds, "", "🛡️");
+    lanChinh.boDi(ds);
+    if (ds.length) bao("🛡️ xóa " + ds.length + " hiệu ứng", "cuu");
     veHuy();
     return true;
   }
 
-  /** Phe cứu 2: xóa `soLuong` hiệu ứng phá (đang chạy trước, rồi tới hàng chờ). */
+  /** Phe cứu 2: xóa `soLuong` hiệu ứng phá làn chính (đang chạy trước, rồi tới hàng chờ). */
   function xoa(soLuong, nguoi) {
-    if (!lich) return false;
-    var ds = lich.xoa(Math.max(1, Number(soLuong) || 1), nowMs());
-    if (ds.length) boDi(ds, nguoi, "🧹"); else bao("🧹 " + (nguoi ? nguoi + ": " : "") + "không có gì để xóa", "cuu");
+    if (!lanChinh) return false;
+    var ds = lanChinh.lich.xoa(Math.max(1, Number(soLuong) || 1), nowMs());
+    lanChinh.boDi(ds);
+    bao("🧹 " + (nguoi ? nguoi + " " : "") + (ds.length ? "xóa " + ds.length + " hiệu ứng" : "không có gì để xóa"), "cuu");
     veHuy();
     return true;
   }
 
-  /** Bản OBS: cửa sổ chính không còn chạy gì thì bản OBS cũng tắt (vd. streamer bấm xóa hết). */
+  /** Bản OBS: cửa sổ chính không còn chạy gì thì bản OBS cũng tắt. */
   function dongBo(dangChayChinh) {
-    if (!lich || dangChayChinh || !hienTai) return;
-    lich.xoa(1, nowMs()); ketThuc();
+    if (!lanChinh || cheDoCam || dangChayChinh || !lanChinh.hienTai) return;
+    lanChinh.dungHienTai();
   }
 
   /** Bộ nghe phím/chuột (tools/nghe-phim → desktop.js → window.PhaLiveInput) gọi vào đây: loai = "key" | "click" | "mouse". */
   function input(loai, a, b) {
-    if (!hienTai || !hienTai.nghe[loai]) return;
-    hienTai.nghe[loai].forEach(function (fn) { try { fn(a, b); } catch (e) { console.error(e); } });
+    var h = lanChinh && lanChinh.hienTai;
+    if (!h || !h.nghe[loai]) return;
+    h.nghe[loai].forEach(function (fn) { try { fn(a, b); } catch (e) { console.error(e); } });
   }
 
   function trangThai() {
-    var d = lich && lich.dangChay();
-    return { dangChay: d ? d.id : null, hangCho: lich ? lich.hangCho().length : 0, khienConLai: lich ? lich.khienConLai(nowMs()) : 0 };
+    var d = lanChinh && lanChinh.lich.dangChay();
+    return { dangChay: d ? d.id : null, hangCho: lanChinh ? lanChinh.lich.hangCho().length : 0, khienConLai: lanChinh ? lanChinh.lich.khienConLai(nowMs()) : 0 };
   }
 
-  global.PhaLive = { register: register, khoiDong: khoiDong, play: play, khien: khien, xoa: xoa, dongBo: dongBo, input: input, trangThai: trangThai, danhSach: function () { return Object.keys(dinhNghia).map(function (k) { return dinhNghia[k]; }); } };
+  global.PhaLive = {
+    register: register, khoiDong: khoiDong, play: play, khien: khien, xoa: xoa, dongBo: dongBo, input: input, trangThai: trangThai,
+    onDoi: function (fn) { nghe.push(fn); },
+    danhSach: function () { return Object.keys(dinhNghia).map(function (k) { return dinhNghia[k]; }); }
+  };
 }(window));

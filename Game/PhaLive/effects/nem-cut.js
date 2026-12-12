@@ -1,4 +1,4 @@
-/* #1 Ném cứt (tạm vẽ bằng code; có video thì thay phần bay + vỡ bằng video). Hiệu ứng nhỏ: 2 giây. */
+/* #1 Ném cứt: video assets/cut.mp4 (nền xanh); chưa có video thì vẽ bằng code. Hiệu ứng nhỏ: 2 giây. */
 (function () {
   "use strict";
   var MAU = "#5b3516", MAU_SANG = "#7d4c23";
@@ -55,7 +55,8 @@
   PhaLive.register({
     id: "nem_cut", ten: "Ném cứt", icon: "💩", giay: 2,
     start: function (ctx) {
-      nem(ctx);
+      // Có video assets/cut.mp4 (nền xanh) thì phát video, chưa có thì vẽ bằng code như cũ
+      ctx.videoTachNen("cut.mp4", { loi: function () { nem(ctx); } });
     }
   });
 }());
