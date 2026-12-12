@@ -11,7 +11,8 @@
     "port": 8765
   },
   "window": {
-    "overlay": true
+    "overlay": true,
+    "ngheBanPhim": true
   },
   "triggers": [
     "gift",

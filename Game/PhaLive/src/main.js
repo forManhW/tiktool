@@ -23,6 +23,8 @@
     onEffect: function (action, params) { lam(action, params); },
     onState: function (state) { PhaLive.dongBo(state && state.dangChay); }
   });
+  // TikTool (desktop.js) gọi vào đây khi streamer nhấn phím / click / di chuột: loai = key | click | mouse.
+  window.PhaLiveInput = function (loai, a, b) { PhaLive.input(loai, a, b); };
   // Báo trạng thái đều đặn để bản OBS tắt đúng lúc cửa sổ chính tắt.
   setInterval(function () { live.emit(); }, 1000);
 }());

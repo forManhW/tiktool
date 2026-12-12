@@ -11,3 +11,9 @@
 5. **Webcam** (mặt nạ, mặt sưng): thêm một Browser Source nữa bằng link overlay, thêm `&cam=1` vào cuối link, kéo cho trùng khung webcam. (Phần này chưa làm xong.)
 
 **Thử hiệu ứng:** chỉ thử bằng TikTool. Start game Phá Live, tạo mapping cho hiệu ứng muốn thử, bấm nút **Test** của mapping đó trong TikTool. Không có nút bấm hay phím tắt nào trên màn hình live.
+
+**Bàn phím và chuột:** khi Phá Live chạy, TikTool bật một chương trình nhỏ (`nghe-phim.exe`) để biết streamer nhấn Space, gõ phím, click hay di chuột. Chương trình này chỉ nghe, không chặn phím, không ghi lại, không gửi đi đâu, và tự tắt khi đóng Phá Live. Cần thử trước với game hay chơi để chắc anti-cheat không kêu.
+
+**OBS cho hiệu ứng tương tác** (xích, khủng long, ổ khóa, gián, mạng nhện): nên dùng **Display Capture**. Bản Browser Source không nhận phím, nên khán giả sẽ không thấy thanh phá xích tăng lên.
+
+**Máy dev:** chạy `npm run build:nghe-phim` một lần để có `vendor/nghe-phim/nghe-phim.exe`. Bộ cài (`npm run dist`) tự build.

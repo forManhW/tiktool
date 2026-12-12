@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
 const { resolveNativeLaunch } = require("./core/native-launch");
+const { batNghe } = require("./core/nghe-phim");
 
 const HUB = `http://127.0.0.1:${Number(process.env.PORT || 3090)}`;
 const windows = new Map();
@@ -11,6 +12,8 @@ let mainWindow, hub;
 // Bản cài đặt: thư mục cài (Program Files, app.asar) chỉ đọc, nên dữ liệu (mapping, session, DB, ảnh) nằm ở %APPDATA%/TikTool.
 // Chạy dev (`npm run desktop`) giữ ./data như cũ.
 const DATA_DIR = app.isPackaged ? app.getPath("userData") : path.join(__dirname, "data");
+// Bộ nghe phím/chuột cho game phủ màn hình (tools/nghe-phim, build: scripts/build-nghe-phim.ps1).
+const NGHE_PHIM = app.isPackaged ? path.join(process.resourcesPath, "nghe-phim", "nghe-phim.exe") : path.join(__dirname, "vendor", "nghe-phim", "nghe-phim.exe");
 const ADAPTER = app.isPackaged ? path.join(process.resourcesPath, "tiktok-adapter", "tiktok-adapter.exe") : path.join(__dirname, "vendor", "tiktok-adapter", "tiktok-adapter.exe");
 process.env.TIKTOOL_DATA_DIR = DATA_DIR;
 if (fs.existsSync(ADAPTER)) process.env.TIKTOOL_ADAPTER = ADAPTER;
@@ -88,14 +91,14 @@ ipcMain.handle("launch-game", async (_, { gameId, url, window: size }) => {
   if (!String(url).startsWith(HUB)) throw new Error("Game URL phải nằm trên hub local");
   if (await launchNative(gameId, url)) return;
   if (windows.has(gameId)) { const open = windows.get(gameId); open.loadURL(url); if (!size?.overlay) open.focus(); return; } /* Start Game lại: nạp session mới + code game mới */
-  if (size?.overlay) return openOverlay(gameId, url);
+  if (size?.overlay) return openOverlay(gameId, url, size);
   const game = new BrowserWindow({ ...gameWindowSize(size), title: "TikTool Game", autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
   lockNavigation(game);
   windows.set(gameId, game); game.on("closed", () => windows.delete(gameId)); game.loadURL(url);
 });
 // Game dạng phủ màn hình (manifest.window.overlay, vd. Phá Live): cửa sổ trong suốt, luôn nằm trên cùng, chuột bấm xuyên qua,
 // phủ màn hình chính để vẽ đè lên game khác. Game phía dưới phải để chế độ Borderless/Windowed fullscreen.
-function openOverlay(gameId, url) {
+function openOverlay(gameId, url, size) {
   const { bounds } = screen.getPrimaryDisplay();
   const win = new BrowserWindow({ ...bounds, show: false, transparent: true, frame: false, resizable: false, movable: false, focusable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, backgroundColor: "#00000000", title: "TikTool Overlay", webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, autoplayPolicy: "no-user-gesture-required", backgroundThrottling: false } });
   win.setAlwaysOnTop(true, "screen-saver");
@@ -105,7 +108,15 @@ function openOverlay(gameId, url) {
   // Game toàn màn hình có thể đẩy cửa sổ xuống dưới; đều đặn kéo lại lên trên (không lấy focus).
   const giuTren = setInterval(() => { if (!win.isDestroyed()) win.moveTop(); }, 3000);
   windows.set(gameId, win);
-  win.on("closed", () => { clearInterval(giuTren); windows.delete(gameId); });
+  // manifest.window.ngheBanPhim: chuyển phím/click/độ di chuột của streamer vào trang (chỉ nghe, game vẫn nhận phím).
+  let tatNghe = () => {};
+  if (size?.ngheBanPhim) {
+    if (fs.existsSync(NGHE_PHIM)) tatNghe = batNghe(NGHE_PHIM, ({ loai, a, b }) => {
+      if (!win.isDestroyed()) win.webContents.executeJavaScript(`window.PhaLiveInput && window.PhaLiveInput(${JSON.stringify(loai)}, ${JSON.stringify(a ?? null)}, ${JSON.stringify(b ?? null)})`).catch(() => {});
+    });
+    else console.warn(`Chưa có bộ nghe phím: ${NGHE_PHIM} (chạy scripts/build-nghe-phim.ps1)`);
+  }
+  win.on("closed", () => { clearInterval(giuTren); tatNghe(); windows.delete(gameId); });
   win.loadURL(url);
   win.showInactive();
   if (process.env.TIKTOOL_DEVTOOLS) win.webContents.openDevTools({ mode: "detach" }); /* thử hiệu ứng: cửa sổ phủ không nhận phím nên mở DevTools bằng biến môi trường */

@@ -38,6 +38,9 @@ asarUnpack:
 extraResources:
   - from: vendor/tiktok-adapter
     to: tiktok-adapter
+  # Bộ nghe phím/chuột của Phá Live (npm run build:nghe-phim), exe phải nằm ngoài asar.
+  - from: vendor/nghe-phim
+    to: nghe-phim
   # Dữ liệu khởi đầu từ data/ (npm run build:seed): danh sách quà + ảnh quà, mapping, ảnh hiệu ứng.
   - from: vendor/seed
     to: seed

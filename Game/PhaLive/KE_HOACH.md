@@ -80,7 +80,7 @@ Code gọi ảnh bằng đúng tên file trong GIAO_VIEC_CHATGPT. Ảnh chưa c�
 
 **GĐ1 (Claude, đang làm):**
 - ✅ nhiễu TV, bé xíu, mã độc, khảo sát, AFK.
-- Bộ nghe phím/chuột (`ctx.onKey`, `ctx.onClick`, `ctx.onMouse`; khung đã có sẵn, chưa bắn sự kiện).
+- ✅ Bộ nghe phím/chuột: `tools/nghe-phim/NghePhim.cs` (Raw Input, chỉ nghe) → `core/nghe-phim.js` → `ctx.onKey`, `ctx.onClick`, `ctx.onMouse`. Đã thử: phím, click, độ di chuột tới được hiệu ứng.
 - `ctx.videoTachNen(ten)`: phát video nền xanh trong suốt.
 - Webcam: Browser Source `&cam=1`, mặt nạ, mặt sưng.
 

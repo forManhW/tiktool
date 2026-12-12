@@ -184,7 +184,7 @@
     lich.xoa(1, nowMs()); ketThuc();
   }
 
-  /** Bộ nghe phím/chuột (Claude nối sau) gọi vào đây: loai = "key" | "click" | "mouse". */
+  /** Bộ nghe phím/chuột (tools/nghe-phim → desktop.js → window.PhaLiveInput) gọi vào đây: loai = "key" | "click" | "mouse". */
   function input(loai, a, b) {
     if (!hienTai || !hienTai.nghe[loai]) return;
     hienTai.nghe[loai].forEach(function (fn) { try { fn(a, b); } catch (e) { console.error(e); } });

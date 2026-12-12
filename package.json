@@ -12,10 +12,11 @@
     "test": "node --test test/*.test.js",
     "build:adapter": "powershell -ExecutionPolicy Bypass -File scripts/build-adapter.ps1",
     "pack": "electron-builder --dir",
-    "dist": "npm run build:seed && npm run build:tts && electron-builder --win",
+    "dist": "npm run build:seed && npm run build:tts && npm run build:nghe-phim && electron-builder --win",
     "build:seed": "node scripts/build-seed.js",
     "build:tts": "node scripts/fetch-tts.js",
-    "import:players": "node scripts/import-players.js"
+    "import:players": "node scripts/import-players.js",
+    "build:nghe-phim": "powershell -ExecutionPolicy Bypass -File scripts/build-nghe-phim.ps1"
   },
   "dependencies": {
     "tiktok-live-connector": "2.5.0",
