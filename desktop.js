@@ -87,9 +87,27 @@ app.on("will-quit", () => { for (const child of nativeGames.values()) try { chil
 ipcMain.handle("launch-game", async (_, { gameId, url, window: size }) => {
   if (!String(url).startsWith(HUB)) throw new Error("Game URL phải nằm trên hub local");
   if (await launchNative(gameId, url)) return;
-  if (windows.has(gameId)) { const open = windows.get(gameId); open.loadURL(url); open.focus(); return; } /* Start Game lại: nạp session mới + code game mới */
+  if (windows.has(gameId)) { const open = windows.get(gameId); open.loadURL(url); if (!size?.overlay) open.focus(); return; } /* Start Game lại: nạp session mới + code game mới */
+  if (size?.overlay) return openOverlay(gameId, url);
   const game = new BrowserWindow({ ...gameWindowSize(size), title: "TikTool Game", autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
   lockNavigation(game);
   windows.set(gameId, game); game.on("closed", () => windows.delete(gameId)); game.loadURL(url);
 });
+// Game dạng phủ màn hình (manifest.window.overlay, vd. Phá Live): cửa sổ trong suốt, luôn nằm trên cùng, chuột bấm xuyên qua,
+// phủ màn hình chính để vẽ đè lên game khác. Game phía dưới phải để chế độ Borderless/Windowed fullscreen.
+function openOverlay(gameId, url) {
+  const { bounds } = screen.getPrimaryDisplay();
+  const win = new BrowserWindow({ ...bounds, show: false, transparent: true, frame: false, resizable: false, movable: false, focusable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, backgroundColor: "#00000000", title: "TikTool Overlay", webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, autoplayPolicy: "no-user-gesture-required", backgroundThrottling: false } });
+  win.setAlwaysOnTop(true, "screen-saver");
+  win.setIgnoreMouseEvents(true);
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  lockNavigation(win);
+  // Game toàn màn hình có thể đẩy cửa sổ xuống dưới; đều đặn kéo lại lên trên (không lấy focus).
+  const giuTren = setInterval(() => { if (!win.isDestroyed()) win.moveTop(); }, 3000);
+  windows.set(gameId, win);
+  win.on("closed", () => { clearInterval(giuTren); windows.delete(gameId); });
+  win.loadURL(url);
+  win.showInactive();
+  if (process.env.TIKTOOL_DEVTOOLS) win.webContents.openDevTools({ mode: "detach" }); /* thử hiệu ứng: cửa sổ phủ không nhận phím nên mở DevTools bằng biến môi trường */
+}
 ipcMain.handle("pick-image", async () => { const result = await dialog.showOpenDialog({ title: "Chọn ảnh", properties: ["openFile"], filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] }] }); if (result.canceled) return null; const source = result.filePaths[0], ext = path.extname(source).toLowerCase(), name = `${Date.now()}-${Math.random().toString(16).slice(2)}${ext}`, target = path.join(DATA_DIR, "assets", name); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.copyFileSync(source, target); return { url: `/assets/${name}`, name: path.basename(source) }; });
