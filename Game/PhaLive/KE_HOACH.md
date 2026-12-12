@@ -36,13 +36,13 @@ Hàng chính (trên màn hình streamer):
 | 2 | `ruoi` | Đàn ruồi bu, một con đậu tâm ngắm | 5s | | `ruoi.png` (đã có, chờ duyệt) | ✅ xong |
 | 3 | `nhieu_tv` | Nhiễu sóng TV + tiếng rè | 5s | | | ✅ xong |
 | 5 | `be_xiu` | Màn hình bé xíu: viền đen bóp vào giữa | 5s | | | ✅ xong |
-| 6 | `mat_mang` | Mất mạng → trò khủng long, nhấn Space nhảy qua 5 chướng ngại thì hết | 15s | Space | khủng long, xương rồng | GĐ2 |
+| 6 | `mat_mang` | Mất mạng → trò khủng long, nhấn Space nhảy qua 5 chướng ngại thì hết | 15s | Space | khủng long, xương rồng | ✅ đụng thì choáng, đếm lại |
 | 7 | `ma_doc` | Mã độc giả: cửa sổ lỗi hoạt hình bật liên tục, chữ ngớ ngẩn | 5s | | khung cửa sổ, virus | ✅ xong (vẽ CSS, có ảnh tự dùng) |
 | 8 | `khao_sat` | "Bạn có thấy mình gà không?" hai nút đều là Có | 5s | | | ✅ xong |
-| 9 | `o_khoa` | Ổ khóa bắt gõ mã (số hoặc chữ), gõ đúng thì mở sớm | 15s | phím chữ/số | ổ khóa | GĐ2 |
-| 10 | `xich` | Bị xích, nhấn Space liên tục để phá | 10s | Space | xích, ổ khóa móc | GĐ2 |
-| 11 | `mang_nhen` | Mạng nhện giăng kín, streamer di chuột để giẻ lau sạch | 15s | độ di chuột | mạng nhện, giẻ lau | GĐ2, thử trên game thật; không ổn thì bỏ |
-| 14 | `gian` | Gián to bò ngang, click đập thì đẻ thêm gián nhỏ | 10s | click | video `gian-to`, gián nhỏ | GĐ2 |
+| 9 | `o_khoa` | Ổ khóa bắt gõ mã (số hoặc chữ), gõ đúng thì mở sớm | 15s | phím chữ/số | ổ khóa | ✅ sai thì rung đỏ, gõ lại |
+| 10 | `xich` | Bị xích, nhấn Space liên tục để phá | 10s | Space | xích, ổ khóa móc | ✅ mỗi lần +6%, tự tụt 10%/giây |
+| 11 | `mang_nhen` | Mạng nhện giăng kín, streamer di chuột để giẻ lau sạch | 15s | độ di chuột | mạng nhện, giẻ lau | ✅ lau 70% thì hết; còn phải thử trên game thật, không ổn thì bỏ |
+| 14 | `gian` | Gián to bò ngang, click đập thì đẻ thêm gián nhỏ | 10s | click | video `gian-to`, gián nhỏ | ✅ chưa có video thì gián nhỏ phóng to bò ngang; tối đa 15 con |
 | 15 | `suong_mu` | Sương mù, chỉ chừa vòng quanh tâm | 5s | | | ✅ xong |
 | 16 | `afk` | Màn hình chữ AFK, vòng loading quay, đếm ngược | 15s | | | ✅ xong |
 | 17 | `tan_the` | Tận thế: mưa cứt + gián + sương mù + cửa sổ lỗi | 15s | | (dùng lại) | GĐ3 |
@@ -84,7 +84,7 @@ Code gọi ảnh bằng đúng tên file trong GIAO_VIEC_CHATGPT. Ảnh chưa c�
 - ✅ `ctx.videoTachNen(ten)`: phát video nền xanh trong suốt (WebGL). Đã thử bằng video nền xanh tự tạo: nền xanh biến mất, không còn viền xanh.
 - ✅ Webcam: Browser Source `&cam=1` (hàng chờ riêng), mặt nạ, mặt sưng, đá bay → mặt sưng.
 
-**GĐ2 (Claude):** mất mạng + khủng long, ổ khóa, xích, gián, đá bay, mạng nhện + giẻ lau. Thay video vào khi Antigravity làm xong.
+**GĐ2 (Claude):** ✅ xong cả 6 (thử bằng phím/chuột giả trong trình duyệt). Còn: thử trên game thật, thay video vào khi Antigravity làm xong.
 
 **GĐ3:**
 - Claude làm tận thế.
