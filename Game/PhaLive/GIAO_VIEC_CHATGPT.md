@@ -1,8 +1,6 @@
-# Giao việc ChatGPT: ảnh và video cho Phá Live
+# Giao việc ChatGPT: ảnh cho Phá Live
 
-Chủ dự án dán từng phần dưới đây cho ChatGPT. Kết quả lưu vào:
-- Ảnh: `Game/PhaLive/raw/anh/<tên file>`
-- Video: `Game/PhaLive/raw/video/<tên file>`
+Chủ dự án dán từng phần dưới đây cho ChatGPT. Ảnh lưu vào `Game/PhaLive/raw/anh/<tên file>`. Video do Antigravity làm, xem [GIAO_VIEC_ANTIGRAVITY.md](GIAO_VIEC_ANTIGRAVITY.md).
 
 Duyệt xong thì chép ảnh sang `Game/PhaLive/assets/`, **giữ nguyên tên file**. Code đã gọi sẵn đúng các tên này.
 
@@ -49,26 +47,7 @@ Duyệt xong thì chép ảnh sang `Game/PhaLive/assets/`, **giữ nguyên tên 
 
 ---
 
-## Video (dùng ChatGPT/Sora hoặc công cụ video khác)
-
-Quy ước: **nền xanh lá đặc #00FF00**, máy quay đứng yên, không bóng đổ lên nền, 16:9, 1080p, MP4. Phong cách giống ảnh ở trên. Prompt viết tiếng Anh cho công cụ hiểu tốt hơn.
-
-Đoạn đầu chung (dán trước mỗi prompt):
-> Stylized 3D cartoon, glossy plastic toy look, bright saturated colors, clean edges. Solid pure green background (#00FF00), no shadows on background, static locked-off camera, no camera movement, 16:9, 1080p.
-
-**`cut.mp4`** (2 giây)
-> 2 seconds. A cartoon swirl-shaped brown poop emoji with a goofy face flies in fast from the far right edge, spinning, and slams flat against the camera lens in the center of the frame as if hitting glass. It splats into a flat brown blob, then starts dripping downward in thick streaks. Comedic, not realistic, no gore.
-
-**`gian-to.mp4`** (4 giây)
-> 4 seconds. A giant cartoon cockroach, as tall as half the frame, scuttles from the left edge to the right edge across the middle of the frame, legs moving fast, antennae waving, cheeky expression. Side view. It fully exits on the right at the end.
-
-**`da-bay.mp4`** (2 giây)
-> 2 seconds. A skinny cartoon man in a white tank top and shorts sprints toward the camera from deep in the background, leaps, and performs a flying kick straight at the viewer. His foot grows to fill the whole frame at the moment of impact; the clip ends on the sole of the foot covering the screen. Original character, comedic.
-
----
-
 ## Khi duyệt
 
 - **Ảnh lệch phong cách:** yêu cầu "vẽ lại cùng phong cách với ảnh `<tên ảnh đã duyệt>`" và đính kèm ảnh đó.
 - **Ảnh không trong suốt thật** (nền caro trắng xám bị vẽ vào ảnh): bắt vẽ lại.
-- **Video có nền không đều màu hoặc máy quay rung:** tạo lại, vì tách nền sẽ bị lem.
