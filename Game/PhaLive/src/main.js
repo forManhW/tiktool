@@ -17,7 +17,7 @@
     params = params || {};
     if (action === "khien") return PhaLive.khien(params.seconds, nguoi);
     if (action === "xoa_hieu_ung") return PhaLive.xoa(params.amount, nguoi);
-    return PhaLive.play(action, nguoi, params.count);
+    return PhaLive.play(action, nguoi, params.count, params);
   }
 
   // Trang webcam: khi cửa sổ chính bắt đầu chạy "đá bay" thì mặt streamer sưng lên đúng lúc bàn chân trúng.

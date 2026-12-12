@@ -1,15 +1,15 @@
-/* #11 Mạng nhện + giẻ lau: mạng nhện giăng kín màn hình, streamer DI CHUỘT để cái giẻ lau sạch. 15 giây.
+/* #11 Mạng nhện + giẻ lau: mạng nhện giăng kín màn hình, streamer DI CHUỘT để cái giẻ lau sạch. Không giới hạn thời gian.
    Game bắn súng khóa con trỏ nên giẻ đi theo độ di chuột thô (ctx.onMouse), không theo vị trí con trỏ.
-   Lau sạch khoảng 70% thì hết sớm. */
+   Lau đủ phần trăm màn hình (chỉnh trong TikTool, mặc định 70%) thì hết. */
 (function () {
   "use strict";
   var NHAY = 0.9;      // độ di chuột → pixel giẻ đi
-  var CAN_SACH = 0.7;  // phần màn hình phải lau
   var O = 24;          // chia màn hình 24 x 14 ô để tính đã lau bao nhiêu
 
   PhaLive.register({
-    id: "mang_nhen", ten: "Mạng nhện", icon: "🕸️", giay: 15,
+    id: "mang_nhen", ten: "Mạng nhện", icon: "🕸️", voHan: true,
     start: function (ctx) {
+      var CAN_SACH = ctx.thamSo("phanTram", 70, 10, 95) / 100; // phần màn hình phải lau
       var W = ctx.w(), H = ctx.h();
       var cv = document.createElement("canvas");
       cv.width = W; cv.height = H;

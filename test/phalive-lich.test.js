@@ -50,3 +50,15 @@ test("xóa n: cái đang chạy trước rồi tới đầu hàng chờ", () => 
   assert.equal(l.nhip(100 + NGHI_MS).batDau.nguoi, "C");
   assert.equal(l.xoa(99, 200).length, 2);
 });
+
+test("hiệu ứng tương tác không giới hạn thời gian: chỉ hết khi tự xong (xoa 1) hoặc phe cứu xóa; mang theo tham số", () => {
+  const l = taoLich((id) => (id === "xich" ? Infinity : GIAY[id]));
+  const dau = l.them("xich", "A", 0, { soLan: 50 }).batDau;
+  assert.equal(dau.thamSo.soLan, 50);
+  assert.equal(l.them("cut", "B", 10, { count: 1 }).viTri, 1);
+  assert.equal(l.nhip(10 * 60 * 1000).ketThuc, null); // 10 phút vẫn chạy
+  assert.equal(l.xoa(1, 600000)[0].id, "xich");       // streamer làm đủ → hiệu ứng tự xoa(1)
+  const sau = l.nhip(600000 + NGHI_MS).batDau;
+  assert.equal(sau.id, "cut");
+  assert.deepEqual(sau.thamSo, { count: 1 });
+});

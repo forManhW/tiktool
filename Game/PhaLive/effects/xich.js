@@ -1,5 +1,5 @@
-/* #10 Bị xích: hai sợi xích bắt chéo qua màn hình, ổ khóa móc ở giữa. Nhấn SPACE liên tục để phá. 10 giây.
-   Mỗi lần Space +6%, tự tụt 10%/giây; đầy thì xích đứt văng ra và hết sớm. */
+/* #10 Bị xích: hai sợi xích bắt chéo qua màn hình, ổ khóa móc ở giữa. Không giới hạn thời gian:
+   nhấn SPACE đủ số lần (chỉnh trong TikTool, mặc định 30) thì xích đứt văng ra và hết. */
 (function () {
   "use strict";
   var style = document.createElement("style");
@@ -23,7 +23,7 @@
   }
 
   PhaLive.register({
-    id: "xich", ten: "Bị xích", icon: "⛓️", giay: 10,
+    id: "xich", ten: "Bị xích", icon: "⛓️", voHan: true,
     start: function (ctx) {
       var dai = Math.hypot(ctx.w(), ctx.h()) * 1.1, goc = Math.atan2(ctx.h(), ctx.w()) * 180 / Math.PI;
       var soi = [goc, -goc].map(function (g) {
@@ -42,21 +42,18 @@
 
       var bang = document.createElement("div");
       bang.className = "pha-xich-bang";
-      bang.innerHTML = "Nhấn SPACE để phá xích!<div class='pha-xich-thanh'><div class='pha-xich-day'></div></div>";
+      bang.innerHTML = "Nhấn SPACE để phá xích! <span class='pha-xich-so'></span><div class='pha-xich-thanh'><div class='pha-xich-day'></div></div>";
       ctx.layer.appendChild(bang);
-      var day = bang.querySelector(".pha-xich-day");
+      var day = bang.querySelector(".pha-xich-day"), so = bang.querySelector(".pha-xich-so");
 
-      var tien = 0, xong = false;
+      var can = ctx.thamSo("soLan", 30, 1, 1000), da = 0, xong = false;
+      function ve() { day.style.width = (da / can * 100) + "%"; so.textContent = da + "/" + can; }
+      ve();
       ctx.onKey(function (k) {
         if (k !== "Space" || xong) return;
-        tien = Math.min(1, tien + 0.06);
-        if (tien >= 1) return pha();
+        da++; ve();
+        if (da >= can) return pha();
         khoa.animate([{ transform: "rotate(-8deg)" }, { transform: "rotate(8deg)" }, { transform: "rotate(0)" }], { duration: 120 });
-      });
-      ctx.frame(function (dt) {
-        if (xong) return;
-        tien = Math.max(0, tien - 0.1 * dt);
-        day.style.width = (tien * 100) + "%";
       });
       function pha() {
           xong = true;

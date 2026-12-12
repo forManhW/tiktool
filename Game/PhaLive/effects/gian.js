@@ -1,5 +1,6 @@
 /* #14 Gián bò: mở đầu gián to bò ngang (video assets/gian-to.mp4; chưa có thì gián vẽ to), rồi 3 gián nhỏ chạy lung tung.
-   Mỗi lần CLICK (game bắn súng ngắm ở giữa): con gần tâm nhất bị đập bẹp, đẻ ra 2 con nhỏ hơn. Tối đa 15 con. 10 giây. */
+   Mỗi lần CLICK (game bắn súng ngắm ở giữa): con gần tâm nhất bị đập bẹp, đẻ ra 2 con nhỏ hơn. Tối đa 15 con cùng lúc.
+   Không giới hạn thời gian: đập đủ số con (chỉnh trong TikTool, mặc định 15) thì gián còn lại chạy mất và hết. */
 (function () {
   "use strict";
   var TOI_DA = 15, GIAN_TO_MS = 2600;
@@ -42,16 +43,20 @@
   }
 
   PhaLive.register({
-    id: "gian", ten: "Gián bò", icon: "🪳", giay: 10,
+    id: "gian", ten: "Gián bò", icon: "🪳", voHan: true,
     start: function (ctx) {
-      var ds = [], vetBep = 0;
+      var ds = [], vetBep = 0, can = ctx.thamSo("soCon", 15, 1, 500), daDap = 0, xong = false;
+      var dem = document.createElement("div");
+      dem.style.cssText = "position:absolute;left:0;right:0;bottom:7vh;text-align:center;font:900 3.6vh 'Segoe UI',sans-serif;color:#fff;text-shadow:0 .4vh 0 #000;z-index:2";
+      dem.textContent = "CLICK ĐẬP GIÁN! 0/" + can;
+      ctx.layer.appendChild(dem);
       ctx.videoTachNen("gian-to.mp4", { loi: function () { gianTo(ctx); } });
       ctx.after(1800, function () {
         for (var i = 0; i < 3; i++) tao(ctx, ds, ctx.rand(0.2, 0.8) * ctx.w(), ctx.rand(0.2, 0.8) * ctx.h(), ctx.h() * 0.11);
       });
 
       ctx.onClick(function () {
-        if (!ds.length) return;
+        if (!ds.length || xong) return;
         var c = ctx.center(), gan = 0, dGan = Infinity;
         ds.forEach(function (g, i) { var d = Math.hypot(g.x - c.x, g.y - c.y); if (d < dGan) { dGan = d; gan = i; } });
         var g = ds.splice(gan, 1)[0];
@@ -63,6 +68,16 @@
         ctx.layer.insertBefore(bep, ctx.layer.firstChild);
         bep.animate([{ transform: "scale(.3)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 200 });
         if (++vetBep > 12) ctx.layer.querySelector(".pha-gian-bep").remove();
+        daDap++;
+        dem.textContent = "CLICK ĐẬP GIÁN! " + daDap + "/" + can;
+        if (daDap >= can) {
+          // Đủ rồi: gián còn lại chạy tán loạn ra ngoài, xong thì hết
+          xong = true;
+          dem.textContent = "SẠCH GIÁN! 🧹";
+          ds.forEach(function (g) { g.v *= 3; g.chay = true; });
+          ctx.after(1000, ctx.ketThucSom);
+          return;
+        }
         var coMoi = Math.max(ctx.h() * 0.045, g.co * 0.75);
         tao(ctx, ds, g.x, g.y, coMoi); tao(ctx, ds, g.x, g.y, coMoi);
       });
@@ -73,7 +88,8 @@
           g.t += dt;
           // đổi hướng lắt léo như gián thật
           var goc = Math.atan2(g.vy, g.vx) + ctx.rand(-4, 4) * dt;
-          if (g.x < g.co || g.x > w - g.co || g.y < g.co || g.y > h - g.co) goc = Math.atan2(h / 2 - g.y, w / 2 - g.x) + ctx.rand(-0.6, 0.6);
+          if (g.chay) goc = Math.atan2(g.y - h / 2, g.x - w / 2);
+          else if (g.x < g.co || g.x > w - g.co || g.y < g.co || g.y > h - g.co) goc = Math.atan2(h / 2 - g.y, w / 2 - g.x) + ctx.rand(-0.6, 0.6);
           g.vx = Math.cos(goc) * g.v; g.vy = Math.sin(goc) * g.v;
           g.x += g.vx * dt; g.y += g.vy * dt;
           g.el.style.backgroundImage = "url(" + ctx.anh(Math.floor(g.t * 12) % 2 ? "gian-nho-2.png" : "gian-nho-1.png") + ")";

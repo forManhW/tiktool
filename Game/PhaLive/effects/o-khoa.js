@@ -1,4 +1,5 @@
-/* #9 Ổ khóa: ổ khóa to giữa màn, bắt gõ mã (4 số hoặc một chữ). Gõ đúng thì mở và hết sớm; sai thì rung đỏ, gõ lại. 15 giây. */
+/* #9 Ổ khóa: ổ khóa to giữa màn, bắt gõ mã (4 số hoặc một chữ). Sai thì rung đỏ, gõ lại; đúng thì ra mã mới.
+   Không giới hạn thời gian: gõ đúng đủ số mã (chỉnh trong TikTool, mặc định 1) thì khóa bật ra và hết. */
 (function () {
   "use strict";
   var CHU = ["TOIGA", "XINLOI", "NGUQUA", "BOTAY", "CUUTOI"];
@@ -24,15 +25,25 @@
   }
 
   PhaLive.register({
-    id: "o_khoa", ten: "Ổ khóa", icon: "🔒", giay: 15,
+    id: "o_khoa", ten: "Ổ khóa", icon: "🔒", voHan: true,
     start: function (ctx) {
-      var ma = Math.random() < 0.5 ? String(1000 + Math.floor(Math.random() * 9000)) : CHU[Math.floor(Math.random() * CHU.length)];
+      function maMoi(cu) {
+        var m;
+        do { m = Math.random() < 0.5 ? String(1000 + Math.floor(Math.random() * 9000)) : CHU[Math.floor(Math.random() * CHU.length)]; } while (m === cu);
+        return m;
+      }
+      var can = ctx.thamSo("soMa", 1, 1, 20), daDung = 0, ma = maMoi();
       var man = document.createElement("div");
       man.className = "pha-ok";
-      man.innerHTML = "<div class='pha-ok-de'>Gõ mã để mở khóa:</div><div class='pha-ok-ma'></div><div class='pha-ok-khoa'></div><div class='pha-ok-o'></div>";
-      man.querySelector(".pha-ok-ma").textContent = ma;
+      man.innerHTML = "<div class='pha-ok-de'>Gõ mã để mở khóa<span class='pha-ok-dem'></span>:</div><div class='pha-ok-ma'></div><div class='pha-ok-khoa'></div><div class='pha-ok-o'></div>";
       var hang = man.querySelector(".pha-ok-o"), khoa = man.querySelector(".pha-ok-khoa");
-      for (var i = 0; i < ma.length; i++) hang.appendChild(document.createElement("div"));
+      function datMa() {
+        man.querySelector(".pha-ok-ma").textContent = ma;
+        man.querySelector(".pha-ok-dem").textContent = can > 1 ? " (" + (daDung + 1) + "/" + can + ")" : "";
+        hang.innerHTML = "";
+        for (var i = 0; i < ma.length; i++) hang.appendChild(document.createElement("div"));
+      }
+      datMa();
       ctx.layer.appendChild(man);
       khoa.animate([{ transform: "translateY(-60vh)" }, { transform: "translateY(2vh)", offset: .8 }, { transform: "translateY(0)" }], { duration: 450, easing: "ease-in" });
 
@@ -44,7 +55,13 @@
         if (k.length !== 1) return;
         go += k; ve(); tieng(ctx, 900, 900, 0.04);
         if (go.length < ma.length) return;
-        if (go === ma) {
+        if (go === ma && ++daDung < can) {
+          // đúng nhưng chưa đủ: ra mã mới
+          xong = true;
+          hang.classList.add("dung");
+          tieng(ctx, 700, 1100, 0.15, "triangle");
+          ctx.after(450, function () { ma = maMoi(ma); go = ""; xong = false; hang.classList.remove("dung"); datMa(); });
+        } else if (go === ma) {
           xong = true;
           hang.classList.add("dung");
           tieng(ctx, 600, 1500, 0.25, "triangle");

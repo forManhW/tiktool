@@ -1,9 +1,9 @@
 /* #6 Mất mạng: 1,5s màn hình "Không có kết nối Internet", rồi trò khủng long: nhấn SPACE để nhảy qua xương rồng.
-   Qua đủ 5 cái thì "CÓ MẠNG LẠI RỒI!" và hết sớm; đụng thì choáng 0,5s, đếm lại từ 0. 15 giây.
+   Không giới hạn thời gian: qua đủ số cây (chỉnh trong TikTool, mặc định 5) thì "CÓ MẠNG LẠI RỒI!" và hết.
+   Đụng thì choáng 0,5s và bị trừ 1 cây.
    Khủng long và xương rồng là hình tự thiết kế (assets/khung-long-*.png, xuong-rong.png), không phải hình của Chrome. */
 (function () {
   "use strict";
-  var CAN_QUA = 5;
 
   var style = document.createElement("style");
   style.textContent =
@@ -35,8 +35,9 @@
   }
 
   PhaLive.register({
-    id: "mat_mang", ten: "Mất mạng", icon: "📡", giay: 15,
+    id: "mat_mang", ten: "Mất mạng", icon: "📡", voHan: true,
     start: function (ctx) {
+      var CAN_QUA = ctx.thamSo("soCay", 5, 1, 200);
       var mat = document.createElement("div");
       mat.className = "pha-mm-mat";
       mat.innerHTML = WIFI + "<b>Không có kết nối Internet</b><span>Thử: rút dây mạng ra cắm lại · cầu nguyện · nhảy qua xương rồng</span>";
@@ -89,9 +90,9 @@
           c.el.style.transform = "translateX(" + c.x + "px)";
           var xrTrai = c.x + cao * 0.08, xrPhai = c.x + cao * 0.22, xrCao = cao * 0.32;
           if (!c.qua && choang <= 0 && xrPhai > klTrai && xrTrai < klPhai && klDay < xrCao) {
-            // Đụng: choáng, đếm lại
-            c.qua = true; choang = 0.5; qua = 0; kl.classList.add("choang"); bip(ctx, 150, 0.25);
-            dem.textContent = "Qua 0/" + CAN_QUA;
+            // Đụng: choáng, trừ 1 cây
+            c.qua = true; choang = 0.5; qua = Math.max(0, qua - 1); kl.classList.add("choang"); bip(ctx, 150, 0.25);
+            dem.textContent = "Qua " + qua + "/" + CAN_QUA;
           } else if (!c.qua && xrPhai < klTrai) {
             c.qua = true; qua++; bip(ctx, 990, 0.06);
             dem.textContent = "Qua " + qua + "/" + CAN_QUA;

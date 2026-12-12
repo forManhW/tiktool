@@ -5,7 +5,8 @@
  *     id: "suong_mu",            // trùng id action trong manifest.json
  *     ten: "Sương mù",           // hiện trên thông báo
  *     icon: "🌫️",
- *     giay: 5,                   // thời lượng: nhỏ 1-2s, vừa ~5s, tương tác/AFK 10-15s
+ *     giay: 5,                   // thời lượng: nhỏ 1-2s, vừa ~5s, AFK 15s
+ *     voHan: true,               // (tuỳ chọn) hiệu ứng tương tác: không giới hạn thời gian, tự gọi ctx.ketThucSom() khi streamer làm đủ
  *     lan: "cam",                // (tuỳ chọn) hiệu ứng webcam: chỉ vẽ ở Browser Source webcam (?cam=1), hàng chờ riêng
  *     start(ctx) {               // chạy khi tới lượt
  *       // ctx.layer   : div phủ toàn khung, của riêng lượt này (tự xóa khi hết)
@@ -14,7 +15,8 @@
  *       // ctx.after(ms, fn), ctx.every(ms, fn), ctx.frame(fn(dtGiay)) : tự hủy khi hết hiệu ứng
  *       // ctx.sound.splat(), ctx.sound.buzz() -> {set(vol), stop()} : âm thanh tổng hợp, tắt ở bản OBS
  *       // ctx.audio() -> AudioContext để tự tạo âm thanh WebAudio; null khi phải im (bản OBS). Tự dừng nguồn âm trong stop().
- *       // ctx.conLai() : số ms còn lại; ctx.nguoi : tên người tặng
+ *       // ctx.conLai() : số ms còn lại (Infinity nếu voHan); ctx.nguoi : tên người tặng
+ *       // ctx.thamSo(ten, macDinh, min, max) : tham số chỉnh trong TikTool (manifest.json), vd. số lần nhấn Space
  *       // ctx.svg(chuoi) -> phần tử SVG; ctx.rand(a, b)
  *       // ctx.anh(ten) -> "assets/<ten>" (ảnh/video đã duyệt nằm ở Game/PhaLive/assets/)
  *       // ctx.videoTachNen(ten, { loi(), xong(), coTieng, layer }) -> { el, video }: phát video nền xanh #00FF00 trong suốt,
@@ -119,7 +121,7 @@
 
   /* ---------- Một làn = một hàng chờ + hiệu ứng đang hiện ---------- */
   function taoLan(ten, coPheCuu) {
-    var lan = { ten: ten, hienTai: null, lich: global.PhaLiveLich.taoLich(function (id) { return dinhNghia[id] && dinhNghia[id].giay; }) };
+    var lan = { ten: ten, hienTai: null, lich: global.PhaLiveLich.taoLich(function (id) { var d = dinhNghia[id]; return d && (d.voHan ? Infinity : d.giay); }) };
 
     function batDau(muc) {
       var def = dinhNghia[muc.id];
@@ -132,6 +134,11 @@
       var ctx = {
         layer: layer,
         nguoi: muc.nguoi,
+        thamSo: function (ten, macDinh, min, max) {
+          var v = Math.round(Number(muc.thamSo && muc.thamSo[ten]));
+          if (!Number.isFinite(v)) v = macDinh;
+          return Math.max(min == null ? -Infinity : min, Math.min(max == null ? Infinity : max, v));
+        },
         w: function () { return global.innerWidth; },
         h: function () { return global.innerHeight; },
         center: function () { return { x: global.innerWidth / 2, y: global.innerHeight / 2 }; },
@@ -178,8 +185,8 @@
     }
 
     lan.nhip = function () { apNhip(lan.lich.nhip(nowMs())); };
-    lan.them = function (id, nguoi) {
-      var kq = lan.lich.them(id, nguoi, nowMs());
+    lan.them = function (id, nguoi, thamSo) {
+      var kq = lan.lich.them(id, nguoi, nowMs(), thamSo);
       if (kq.biChan) { apNhip({ biChan: [kq.biChan] }); return 0; }
       if (kq.batDau) { if (lan.hienTai) ketThuc(); batDau(kq.batDau); }
       return kq.viTri;
@@ -224,7 +231,7 @@
    * Mỗi trang chỉ VẼ làn của mình: trang thường vẽ làn chính, trang webcam (?cam=1) vẽ làn cam.
    * Làn không vẽ ở trang này vẫn nhận (trả true) để TikTool không báo lỗi; trang thường hiện tên người tặng.
    */
-  function play(id, nguoi, soLan) {
+  function play(id, nguoi, soLan, thamSo) {
     if (!dinhNghia[id] || !lanChinh) return false;
     soLan = Math.max(1, Math.min(30, Math.floor(Number(soLan) || 1)));
     var cam = laCam(id);
@@ -233,7 +240,7 @@
       return true;
     }
     var lan = cam ? lanCam : lanChinh, viTri = 0;
-    for (var i = 0; i < soLan; i++) viTri = lan.them(id, nguoi);
+    for (var i = 0; i < soLan; i++) viTri = lan.them(id, nguoi, thamSo);
     bao(tenHieuUng(id) + (nguoi ? ": " + nguoi : "") + (soLan > 1 ? " x" + soLan : "") + (viTri ? " (chờ " + viTri + ")" : ""));
     veHuy();
     return true;
@@ -261,10 +268,12 @@
     return true;
   }
 
-  /** Bản OBS: cửa sổ chính không còn chạy gì thì bản OBS cũng tắt. */
+  /** Bản OBS đi theo cửa sổ chính: cửa sổ chính không còn chạy gì thì tắt; hiệu ứng tương tác (voHan) thì tắt
+   *  ngay khi cửa sổ chính đã chuyển sang cái khác (streamer làm xong bên đó, bản OBS không nghe được phím). */
   function dongBo(dangChayChinh) {
-    if (!lanChinh || cheDoCam || dangChayChinh || !lanChinh.hienTai) return;
-    lanChinh.dungHienTai();
+    var h = lanChinh && lanChinh.hienTai;
+    if (!h || cheDoCam) return;
+    if (!dangChayChinh || (dinhNghia[h.id] && dinhNghia[h.id].voHan && dangChayChinh !== h.id)) lanChinh.dungHienTai();
   }
 
   /** Bộ nghe phím/chuột (tools/nghe-phim → desktop.js → window.PhaLiveInput) gọi vào đây: loai = "key" | "click" | "mouse". */

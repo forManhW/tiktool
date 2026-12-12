@@ -45,8 +45,19 @@
     },
     {
       "id": "mat_mang",
-      "name": "Phá: Mất mạng + khủng long (15s)",
-      "parameters": {}
+      "name": "Phá: Mất mạng + khủng long (nhảy qua đủ số cây mới hết)",
+      "parameters": {
+        "soCay": {
+          "type": "number",
+          "required": true,
+          "default": 5,
+          "minimum": 1,
+          "maximum": 50,
+          "step": 1,
+          "scale": false,
+          "label": "Số xương rồng phải nhảy qua"
+        }
+      }
     },
     {
       "id": "ma_doc",
@@ -60,23 +71,67 @@
     },
     {
       "id": "o_khoa",
-      "name": "Phá: Ổ khóa bắt nhập mã (15s)",
-      "parameters": {}
+      "name": "Phá: Ổ khóa (gõ đúng đủ số mã mới hết)",
+      "parameters": {
+        "soMa": {
+          "type": "number",
+          "required": true,
+          "default": 1,
+          "minimum": 1,
+          "maximum": 10,
+          "step": 1,
+          "scale": false,
+          "label": "Số mã phải gõ đúng"
+        }
+      }
     },
     {
       "id": "xich",
-      "name": "Phá: Bị xích (10s)",
-      "parameters": {}
+      "name": "Phá: Bị xích (nhấn Space đủ số lần mới hết)",
+      "parameters": {
+        "soLan": {
+          "type": "number",
+          "required": true,
+          "default": 30,
+          "minimum": 5,
+          "maximum": 500,
+          "step": 1,
+          "scale": false,
+          "label": "Số lần nhấn Space"
+        }
+      }
     },
     {
       "id": "mang_nhen",
-      "name": "Phá: Mạng nhện + giẻ lau (15s)",
-      "parameters": {}
+      "name": "Phá: Mạng nhện + giẻ lau (lau đủ % mới hết)",
+      "parameters": {
+        "phanTram": {
+          "type": "number",
+          "required": true,
+          "default": 70,
+          "minimum": 10,
+          "maximum": 95,
+          "step": 1,
+          "scale": false,
+          "label": "Phần trăm màn hình phải lau"
+        }
+      }
     },
     {
       "id": "gian",
-      "name": "Phá: Gián bò (10s)",
-      "parameters": {}
+      "name": "Phá: Gián bò (đập đủ số con mới hết)",
+      "parameters": {
+        "soCon": {
+          "type": "number",
+          "required": true,
+          "default": 15,
+          "minimum": 1,
+          "maximum": 200,
+          "step": 1,
+          "scale": false,
+          "label": "Số gián phải đập"
+        }
+      }
     },
     {
       "id": "suong_mu",
